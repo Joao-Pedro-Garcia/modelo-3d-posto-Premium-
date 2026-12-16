@@ -1,0 +1,265 @@
+// =============================================================================
+// station.config.js — ARQUIVO CENTRAL DE CONFIGURAÇÃO ARQUITETÔNICA
+// -----------------------------------------------------------------------------
+// Unidade: METROS. Sistema de coordenadas (vista de cima):
+//   +X = leste (lado da rua lateral leste / totem)
+//   +Z = sul   (lado da avenida principal)
+//   +Y = altura. Y=0 é o piso do pátio de abastecimento.
+//   rot em GRAUS (rotação em torno de Y = rot[1]).
+//
+// Cada elemento possui:
+//   id        identificador único e PERMANENTE (não renomear)
+//   nome      descrição legível
+//   tipo      construtor (src/builders/index.js)
+//   ambiente  ambiente ao qual pertence
+//   pos/rot/escala   transformação no mundo
+//   dims      dimensões próprias do objeto (w = largura X local, h = altura,
+//             d = profundidade Z local) — alterá-las reconstrói SÓ este elemento
+//   material  nome do material (src/core/Materials.js)
+//   medida    'confirmada' | 'estimada'  (nenhuma medida foi feita no local:
+//             todas as dimensões vêm de estimativas por escala nas fotos)
+//   status    'fiel' (reproduzido conforme referência), 'parcial' (parte
+//             documentada, parte estimada), 'estimado' (não documentado,
+//             completado de forma coerente) ou 'criado' (liberdade criativa
+//             autorizada: testeira, rua, veículos, frentistas, interior da loja)
+//   fonte     referências fotográficas/vídeos usados
+//   relacao   elemento do qual depende (informativo)
+//
+// Referências de escala usadas nas estimativas: portas (2,10 m), bombas
+// (≈2,3 m), pessoas (≈1,75 m), carros (Ford Ranger ≈ 5,37 m), cones (0,75 m),
+// motos, peças cerâmicas (30×60 e 60×60), caixas de extintor.
+// =============================================================================
+
+// ------------------------------------------------------------ CONSTANTES ----
+export const SITE = {
+  pisoEdificio: 0.15,         // degrau entre pátio e edificação (estimado)
+  peDireito: 2.9,             // altura interna até o forro (estimado)
+  alturaFachada: 4.4,         // topo da platibanda (estimado)
+  // Ala A (fachada voltada para o pátio/sul): Loja · Sanitários · Troca de Óleo · Caixa
+  alaA: { x0: -16, x1: 8, zFachada: -12, zFundo: -18 },
+  // Ala B (fachada voltada para oeste): Escritório · Administração
+  alaB: { x0: 8, x1: 15, z0: -18, z1: -3 },
+  cobertura: { x0: -18, x1: 7.6, z0: -9.6, z1: 9.0, alturaLivre: 5.2, testeira: 1.1, curvaSul: 1.2 },
+  ilhas: { z: 0, centros: [-13, -5, 3], comprimento: 5.0, largura: 1.25, altura: 0.2 },
+  // Limites do terreno e ruas (ruas = criação autorizada)
+  lote: { x0: -18.5, x1: 17, z0: -18, z1: 11.5 },
+  avenida: { calcada: [11.5, 14], pista1: [14, 21.5], canteiro: [21.5, 26], pista2: [26, 33.5], calcada2: [33.5, 36] },
+  ruaLeste: { calcada: [17, 19.5], pista: [19.5, 26.5], calcada2: [26.5, 29] },
+  ruaOeste: { calcada: [-18.5, -21], pista: [-21, -28], calcada2: [-28, -30.5] },
+};
+
+const E = [];
+const add = (o) => { E.push({ rot: [0, 0, 0], escala: [1, 1, 1], medida: 'estimada', status: 'fiel', fonte: [], ...o }); return o; };
+
+// Parede reta entre dois pontos (planta). Aberturas: {em (m a partir do início), larg, y0, y1, ref}
+function parede(id, nome, ambiente, [x0, z0], [x1, z1], { h = SITE.peDireito, t = 0.15, ext = 'pintura_branca', int = 'pintura_branca', aberturas = [], y = SITE.pisoEdificio, status = 'parcial', fonte = [] } = {}) {
+  const len = Math.hypot(x1 - x0, z1 - z0);
+  const ang = Math.atan2(-(z1 - z0), x1 - x0) * 180 / Math.PI;
+  return add({ id, nome, tipo: 'parede', ambiente, pos: [x0, y, z0], rot: [0, ang, 0], dims: { w: len, h, d: t }, material: ext, materialInterno: int, aberturas, status, fonte });
+}
+
+const A = SITE.alaA, B = SITE.alaB, P = SITE.pisoEdificio, H = SITE.peDireito;
+
+// =============================================================== TERRENO ====
+add({ id: 'TERRENO_001', nome: 'Piso do pátio (concreto)', tipo: 'piso_patio', ambiente: 'Pátio', pos: [0, 0, 0], dims: { x0: SITE.lote.x0, x1: SITE.lote.x1, z0: -10.6, z1: SITE.lote.z1 }, material: 'concreto_patio', status: 'parcial', fonte: ['foto02', 'foto06', 'foto09'] });
+add({ id: 'CALCADA_FACHADA_001', nome: 'Passeio elevado em frente à Ala A', tipo: 'passeio', ambiente: 'Pátio', pos: [0, 0, 0], dims: { x0: A.x0, x1: A.x1, z0: A.zFachada, z1: -10.6, h: P }, material: 'concreto_patio', status: 'parcial', fonte: ['foto04', 'foto07'] });
+add({ id: 'CANALETA_001', nome: 'Canaleta de drenagem com grelha', tipo: 'canaleta', ambiente: 'Pátio', pos: [9.2, 0, 3.5], dims: { w: 0.25, d: 15 }, material: 'metal_cinza', status: 'parcial', fonte: ['foto02', 'foto09'] });
+add({ id: 'CANALETA_002', nome: 'Canaleta de drenagem frontal', tipo: 'canaleta', ambiente: 'Pátio', pos: [-4, 0, -9.9], rot: [0, 90, 0], dims: { w: 0.25, d: 26 }, material: 'metal_cinza', status: 'estimado', fonte: ['foto07'] });
+add({ id: 'FOSSO_001', nome: 'Tampa metálica de caixa/fosso (frente da Troca de Óleo)', tipo: 'tampa_piso', ambiente: 'Pátio', pos: [3.6, 0, -8.6], dims: { w: 1.4, d: 3.2 }, material: 'metal_cinza', status: 'parcial', fonte: ['foto07'] });
+add({ id: 'RUAS_001', nome: 'Avenida, ruas laterais, calçadas e canteiro (fictício)', tipo: 'ruas', ambiente: 'Externo', pos: [0, 0, 0], dims: {}, material: 'asfalto', status: 'criado', fonte: [] });
+add({ id: 'ENTORNO_001', nome: 'Edificações e vegetação do entorno (complemento)', tipo: 'entorno', ambiente: 'Externo', pos: [0, 0, 0], dims: {}, material: 'pintura_branca', status: 'criado', fonte: ['foto02', 'foto05', 'foto06'], obs: 'Volumes genéricos inspirados no entorno visível; sem marcas de terceiros.' });
+
+// ============================================================= COBERTURA ====
+add({ id: 'COBERTURA_001', nome: 'Cobertura principal (forro de lâminas brancas)', tipo: 'cobertura', ambiente: 'Pátio', pos: [0, 0, 0], dims: { ...SITE.cobertura }, material: 'acm_branco', status: 'parcial', fonte: ['foto02', 'foto05', 'foto06', 'foto09'], obs: 'Borda sul levemente curva conforme fotos 02/06. Planta exata estimada.' });
+add({ id: 'TESTEIRA_001', nome: 'Testeira Shell (projeto novo)', tipo: 'testeira', ambiente: 'Pátio', pos: [0, 0, 0], dims: { ...SITE.cobertura }, material: 'acm_amarelo', status: 'criado', relacao: 'COBERTURA_001', obs: 'Criada conforme autorização. Não altera a cobertura existente.' });
+add({ id: 'CLARABOIA_001', nome: 'Claraboia em arcos de policarbonato', tipo: 'claraboia', ambiente: 'Pátio', pos: [0, 0, 0], dims: { x0: A.x0, x1: SITE.cobertura.x1, z0: A.zFachada, z1: SITE.cobertura.z0, yBase: SITE.alturaFachada, yTopo: 5.9, vaos: 1.6 }, material: 'policarbonato', status: 'parcial', fonte: ['foto01', 'foto04', 'foto07'] });
+
+// ===================================================== ILHAS / BOMBAS =======
+SITE.ilhas.centros.forEach((cx, i) => {
+  const n = i + 1, id3 = String(n).padStart(3, '0');
+  const posNorte = i * 2 + 1, posSul = i * 2 + 2;
+  add({ id: `ILHA_${id3}`, nome: `Ilha de abastecimento ${n} (posições ${posNorte}/${posSul})`, tipo: 'ilha', ambiente: 'Pátio', pos: [cx, 0, SITE.ilhas.z], dims: { w: SITE.ilhas.comprimento, h: SITE.ilhas.altura, d: SITE.ilhas.largura }, material: 'concreto_patio', status: 'parcial', fonte: ['foto02', 'foto05', 'foto06'] });
+  add({ id: `COLUNA_${id3}`, nome: `Coluna da cobertura ${n} (placas ${posNorte}|${posSul})`, tipo: 'coluna', ambiente: 'Pátio', pos: [cx + 1.45, SITE.ilhas.altura, SITE.ilhas.z], dims: { w: 0.5, h: SITE.cobertura.alturaLivre - SITE.ilhas.altura, d: 0.5 }, material: 'metal_branco', numeros: [posNorte, posSul], status: 'fiel', relacao: `ILHA_${id3}`, fonte: ['foto03', 'foto05', 'foto06'] });
+  add({ id: `BOMBA_${id3}`, nome: `Bomba (dispenser) ${n} — atende posições ${posNorte} e ${posSul}`, tipo: 'bomba', ambiente: 'Pátio', pos: [cx - 0.5, SITE.ilhas.altura, SITE.ilhas.z], dims: { w: 1.3, h: 2.35, d: 0.62 }, material: 'metal_branco', posicoes: [posNorte, posSul], codigoBox: ['833 601', '833 603', '833 605'][i], status: 'parcial', relacao: `ILHA_${id3}`, fonte: ['foto03', 'foto05', 'foto06'], obs: 'Leiaute geral, cores e quantidade de bicos conforme fotos; displays e teclado simplificados.' });
+  add({ id: `PLACA_VP_${id3}`, nome: `Placa suspensa Shell V-Power ${n}`, tipo: 'placa_vpower', ambiente: 'Pátio', pos: [cx + 0.3, SITE.cobertura.alturaLivre, SITE.ilhas.z], dims: { w: 1.8, h: 1.05, d: 0.12 }, material: 'acm_vermelho', status: 'fiel', fonte: ['foto02', 'foto03', 'foto05'] });
+  add({ id: `ACESS_ILHA_${id3}`, nome: `Acessórios da ilha ${n} (extintor, sinalização, BOX, mangueira, lixeira)`, tipo: 'acessorios_ilha', ambiente: 'Pátio', pos: [cx, SITE.ilhas.altura, SITE.ilhas.z], dims: {}, material: 'metal_branco', codigoBox: ['833 601', '833 603', '833 605'][i], status: 'parcial', relacao: `ILHA_${id3}`, fonte: ['foto03', 'foto05', 'foto06'] });
+});
+add({ id: 'PLACA_PROD_001', nome: 'Placa de produtos (V-Power · Gasolina Comum · Evolux Diesel S-10)', tipo: 'placa_produtos', ambiente: 'Pátio', pos: [-2.2, 0, 1.0], rot: [0, -20, 0], dims: { w: 0.85, h: 1.55, d: 0.05 }, material: 'acm_amarelo', status: 'fiel', fonte: ['foto05'] });
+
+// ============================================================ TOTEM ==========
+add({ id: 'TOTEM_001', nome: 'Totem Shell (esquina)', tipo: 'totem', ambiente: 'Pátio', pos: [13.6, 0, 9.6], rot: [0, -35, 0], dims: { w: 1.9, h: 7.2, d: 0.6 }, material: 'acm_branco', status: 'parcial', fonte: ['foto02', 'foto06', 'foto09'], obs: 'Topo com concha, painéis Diesel S-10 Aditivado / Gasolina Comum / Shell V-Power. Preços do totem não legíveis: valores configuráveis.' });
+add({ id: 'PAINEL_PRECOS_001', nome: 'Painel de preços (Gasolina Comum, Aditivada, Diesel)', tipo: 'painel_precos', ambiente: 'Pátio', pos: [11.6, 0, 8.4], rot: [0, -35, 0], dims: { w: 1.45, h: 2.4, d: 0.4 }, material: 'acm_branco', status: 'fiel', fonte: ['foto06', 'foto09'] });
+add({ id: 'BASE_TOTEM_001', nome: 'Base zebrada (amarelo/preto) do totem', tipo: 'base_zebrada', ambiente: 'Pátio', pos: [12.7, 0, 9.0], rot: [0, -35, 0], dims: { w: 5.2, h: 0.45, d: 1.3 }, material: 'pintura_amarela', status: 'fiel', fonte: ['foto06', 'foto09'] });
+add({ id: 'PLACA_SAIDA_001', nome: 'Placa “Proibido estacionar — área saída de veículos”', tipo: 'placa_pedestal', ambiente: 'Pátio', pos: [14.4, 0.45, 8.3], rot: [0, -35, 0], dims: { w: 0.55, h: 0.8 }, texto: 'saida', status: 'fiel', fonte: ['foto06', 'foto09'] });
+
+// ============================================== EDIFICAÇÃO — ALA A ==========
+// Fachada da Ala A dividida em módulos: Loja | Sanitários | Troca de Óleo | Caixa
+add({ id: 'PISO_INTERNO_001', nome: 'Pisos internos (porcelanato)', tipo: 'pisos_internos', ambiente: 'Edificação', pos: [0, 0, 0], dims: {}, material: 'porcelanato_bege', status: 'parcial', fonte: ['foto13', 'video01'] });
+add({ id: 'FORROS_001', nome: 'Forros e lajes de cobertura da edificação', tipo: 'forros', ambiente: 'Edificação', pos: [0, 0, 0], dims: {}, material: 'gesso_forro', status: 'estimado' });
+add({ id: 'FACHADA_A_001', nome: 'Fachada Ala A — testeiras amarelo/vermelho, pilastras e platibanda', tipo: 'fachada_a', ambiente: 'Fachada', pos: [0, 0, 0], dims: {}, material: 'ceramica_branca', status: 'parcial', fonte: ['foto01', 'foto04', 'foto07', 'foto10'] });
+add({ id: 'FACHADA_B_001', nome: 'Fachada Ala B — Escritório e Administração', tipo: 'fachada_b', ambiente: 'Fachada', pos: [0, 0, 0], dims: {}, material: 'ceramica_branca', status: 'parcial', fonte: ['foto07'] });
+
+// Paredes externas
+parede('PAREDE_001', 'Fachada Loja (vitrine — estrutura)', 'Shell Select', [A.x0, A.zFachada], [-7.5, A.zFachada], { h: SITE.alturaFachada - P, ext: 'ceramica_branca', aberturas: [{ em: 0.35, larg: 8.0, y0: 0.0, y1: 2.95, ref: 'VITRINE_LOJA_001' }], fonte: ['foto10'] });
+parede('PAREDE_002', 'Fachada Sanitários', 'Sanitários', [-7.5, A.zFachada], [-1.5, A.zFachada], { h: SITE.alturaFachada - P, ext: 'ceramica_branca', aberturas: [{ em: 1.55, larg: 0.9, y0: 0, y1: 2.1, ref: 'PORTA_WCM_001' }, { em: 1.55, larg: 0.9, y0: 2.2, y1: 2.75, ref: 'BANDEIRA_WCM' }, { em: 3.55, larg: 0.9, y0: 0, y1: 2.1, ref: 'PORTA_WCF_001' }, { em: 3.55, larg: 0.9, y0: 2.2, y1: 2.75, ref: 'BANDEIRA_WCF' }], fonte: ['foto04', 'foto12'] });
+parede('PAREDE_003', 'Fachada Troca de Óleo', 'Troca de Óleo', [-1.5, A.zFachada], [4.5, A.zFachada], { h: SITE.alturaFachada - P, ext: 'ceramica_branca', int: 'ceramica_branca', aberturas: [{ em: 0.6, larg: 4.8, y0: 0, y1: 2.85, ref: 'PORTA_ENROLAR_001' }], fonte: ['foto01', 'foto04'] });
+parede('PAREDE_004', 'Fachada Caixa (dois guichês)', 'Caixa', [4.5, A.zFachada], [B.x0, A.zFachada], { h: SITE.alturaFachada - P, ext: 'ceramica_branca', aberturas: [{ em: 0.25, larg: 1.45, y0: 0.95, y1: 2.55, ref: 'GUICHE_001' }, { em: 1.85, larg: 1.45, y0: 0.95, y1: 2.55, ref: 'GUICHE_002' }], fonte: ['foto01', 'foto07', 'foto08'] });
+parede('PAREDE_005', 'Parede lateral oeste (Loja)', 'Shell Select', [A.x0, A.zFundo], [A.x0, A.zFachada], { h: SITE.alturaFachada - P, ext: 'ceramica_branca', status: 'estimado' });
+parede('PAREDE_006', 'Parede de fundos Ala A', 'Edificação', [B.x0, A.zFundo], [A.x0, A.zFundo], { h: SITE.alturaFachada - P, ext: 'pintura_branca', status: 'estimado' });
+// Paredes internas Ala A
+parede('PAREDE_007', 'Divisa Loja | Sanitário masculino', 'Sanitários', [-7.5, A.zFachada], [-7.5, A.zFundo], { int: 'ceramica_branca', ext: 'pintura_branca', status: 'estimado' });
+parede('PAREDE_008', 'Divisa Sanitário masc. | fem.', 'Sanitários', [-4.5, A.zFachada], [-4.5, A.zFundo], { ext: 'ceramica_branca', int: 'ceramica_branca', status: 'estimado' });
+parede('PAREDE_009', 'Divisa Sanitário fem. | Troca de Óleo', 'Troca de Óleo', [-1.5, A.zFundo], [-1.5, A.zFachada], { ext: 'ceramica_branca', int: 'ceramica_branca', status: 'estimado' });
+parede('PAREDE_010', 'Divisa Troca de Óleo | Caixa', 'Caixa', [4.5, A.zFundo], [4.5, A.zFachada], { ext: 'ceramica_branca', int: 'pintura_bege', status: 'estimado' });
+parede('PAREDE_011', 'Fundo do Caixa', 'Caixa', [4.5, -15], [B.x0, -15], { ext: 'pintura_bege', int: 'pintura_branca', status: 'estimado', aberturas: [{ em: 2.3, larg: 0.8, y0: 0, y1: 2.1, ref: 'PORTA_CX_DEP' }] });
+
+// ============================================== EDIFICAÇÃO — ALA B ==========
+parede('PAREDE_012', 'Fachada Escritório (porta de vidro)', 'Escritório', [B.x0, -12], [B.x0, -9.8], { h: SITE.alturaFachada - P, ext: 'ceramica_branca', aberturas: [{ em: 0.7, larg: 0.95, y0: 0, y1: 2.2, ref: 'PORTA_ESC_001' }], fonte: ['foto07', 'video01'] });
+parede('PAREDE_013', 'Fachada Administração (vidro fumê)', 'Administração', [B.x0, -9.8], [B.x0, B.z1], { h: SITE.alturaFachada - P, ext: 'ceramica_branca', int: 'pintura_bege', aberturas: [{ em: 0.4, larg: 5.6, y0: 0.35, y1: 2.65, ref: 'VIDRO_ADM_001' }], fonte: ['foto07', 'foto15'] });
+parede('PAREDE_014', 'Parede sul Ala B', 'Administração', [B.x0, B.z1], [B.x1, B.z1], { h: SITE.alturaFachada - P, ext: 'ceramica_branca', int: 'pintura_bege', status: 'estimado' });
+parede('PAREDE_015', 'Parede leste Ala B', 'Administração', [B.x1, B.z1], [B.x1, B.z0], { h: SITE.alturaFachada - P, ext: 'pintura_branca', int: 'pintura_bege', status: 'estimado' });
+parede('PAREDE_016', 'Divisa Caixa | Escritório', 'Escritório', [B.x0, -15.2], [B.x0, -12], { ext: 'pintura_branca', int: 'pintura_branca', status: 'estimado', aberturas: [{ em: 0.6, larg: 0.8, y0: 0, y1: 2.1, ref: 'PORTA_CX_ESC' }] });
+parede('PAREDE_017', 'Divisa Escritório | Administração', 'Administração', [B.x0, -9.8], [B.x1, -9.8], { ext: 'pintura_branca', int: 'pintura_bege', aberturas: [{ em: 2.6, larg: 0.82, y0: 0, y1: 2.1, ref: 'PORTA_ADM_001' }], fonte: ['video01', 'video09'] });
+parede('PAREDE_018', 'Divisa Escritório | Sala de apoio (porta de vidro)', 'Escritório', [11.8, -9.8], [11.8, -15.2], { aberturas: [{ em: 2.6, larg: 0.9, y0: 0, y1: 2.1, ref: 'PORTA_ESC_002' }], fonte: ['video01'] });
+parede('PAREDE_019', 'Corredor de fundos — Escritório | WC / Rack', 'Escritório', [B.x1, -15.2], [B.x0, -15.2], { aberturas: [{ em: 5.9, larg: 0.8, y0: 0, y1: 2.1, ref: 'PORTA_WCESC_001' }, { em: 1.2, larg: 0.8, y0: 0, y1: 2.1, ref: 'PORTA_RACK_001' }], fonte: ['video01', 'video07'] });
+parede('PAREDE_020', 'Divisa WC funcionários | Depósito', 'Escritório', [10.6, -15.2], [10.6, A.zFundo], { status: 'estimado' });
+parede('PAREDE_021', 'Arquivo da Administração', 'Administração', [12.9, -9.8], [12.9, -7.4], { int: 'pintura_bege', ext: 'pintura_bege', status: 'estimado', aberturas: [{ em: 1.2, larg: 0.8, y0: 0, y1: 2.1, ref: 'PORTA_ARQ_001' }], fonte: ['video08'] });
+parede('PAREDE_022', 'Arquivo da Administração (frente)', 'Administração', [12.9, -7.4], [B.x1, -7.4], { int: 'pintura_bege', ext: 'pintura_bege', status: 'estimado' });
+
+// ================================================================ PORTAS ====
+// pos = dobradiça; rot[1] = direção da folha fechada; abre = ângulo de abertura
+const porta = (id, nome, ambiente, pos, rotY, { w = 0.8, h = 2.1, estilo = 'mel', abre = 95, fonte = [], status = 'parcial' } = {}) =>
+  add({ id, nome, tipo: 'porta', ambiente, pos, rot: [0, rotY, 0], dims: { w, h, d: 0.04 }, estilo, abre, material: estilo === 'mel' ? 'madeira_mel' : estilo === 'texturizada' ? 'porcelanato_textura' : 'vidro_fume', fonte, status });
+
+porta('PORTA_LOJA_001', 'Porta de vidro da loja (folha esquerda)', 'Shell Select', [-12.1, P, A.zFachada], 0, { w: 0.95, h: 2.25, estilo: 'vidro_loja', abre: -90, fonte: ['foto10'] });
+porta('PORTA_LOJA_002', 'Porta de vidro da loja (folha direita)', 'Shell Select', [-10.2, P, A.zFachada], 180, { w: 0.95, h: 2.25, estilo: 'vidro_loja', abre: 90, fonte: ['foto10'] });
+porta('PORTA_WCM_001', 'Porta Sanitário Masculino', 'Sanitários', [-5.95, P, A.zFachada], 0, { w: 0.9, estilo: 'texturizada', abre: 100, fonte: ['foto04', 'foto12'], status: 'fiel' });
+porta('PORTA_WCF_001', 'Porta Sanitário Feminino', 'Sanitários', [-3.95, P, A.zFachada], 0, { w: 0.9, estilo: 'texturizada', abre: 100, fonte: ['foto04'] });
+porta('PORTA_ESC_001', 'Porta de vidro com grade “ESCRITÓRIO”', 'Escritório', [B.x0, P, -11.3], -90, { w: 0.95, h: 2.2, estilo: 'vidro_grade', abre: 95, fonte: ['foto07', 'video04'], status: 'fiel' });
+porta('PORTA_ESC_002', 'Porta de vidro (perfil preto) para sala de apoio', 'Escritório', [11.8, P, -12.4], 90, { w: 0.9, estilo: 'vidro_preto', abre: -95, fonte: ['video03', 'video05'], status: 'fiel' });
+porta('PORTA_ADM_001', 'Porta de madeira mel — Escritório/Administração', 'Administração', [10.6, P, -9.8], 0, { w: 0.82, estilo: 'mel', abre: 95, fonte: ['video07', 'video09'], status: 'fiel' });
+porta('PORTA_WCESC_001', 'Porta de madeira mel — WC funcionários', 'Escritório', [9.1, P, -15.2], 180, { w: 0.8, estilo: 'mel', abre: -95, fonte: ['video11'], status: 'fiel' });
+porta('PORTA_RACK_001', 'Porta de madeira mel — Depósito', 'Escritório', [13.8, P, -15.2], 180, { w: 0.8, estilo: 'mel', abre: -95, fonte: ['video08'] });
+porta('PORTA_ARQ_001', 'Porta de madeira mel — Arquivo', 'Administração', [12.9, P, -8.6], -90, { w: 0.8, estilo: 'mel', abre: -95, fonte: ['video09', 'video10'] });
+porta('PORTA_CX_ESC', 'Porta Caixa/Escritório', 'Caixa', [B.x0, P, -14.6], -90, { w: 0.8, estilo: 'mel', abre: 95, status: 'estimado' });
+porta('PORTA_CX_DEP', 'Porta Caixa/Depósito', 'Caixa', [6.8, P, -15], 0, { w: 0.8, estilo: 'mel', abre: -95, status: 'estimado' });
+add({ id: 'PORTA_ENROLAR_001', nome: 'Porta de aço de enrolar — Troca de Óleo', tipo: 'porta_enrolar', ambiente: 'Troca de Óleo', pos: [1.5, P, A.zFachada], dims: { w: 4.8, h: 2.85 }, material: 'metal_cinza', aberta: true, status: 'fiel', fonte: ['foto01'] });
+
+// ============================================== VIDROS / CAIXILHOS ==========
+add({ id: 'VITRINE_LOJA_001', nome: 'Vitrine de vidro da loja (caixilhos de alumínio)', tipo: 'vitrine', ambiente: 'Shell Select', pos: [A.x0 + 0.35, P, A.zFachada], dims: { w: 8.0, h: 2.95, montantes: [0, 1.9, 3.55, 5.45, 6.6, 8.0], porta: [3.55, 5.45] }, material: 'vidro', status: 'fiel', fonte: ['foto10'] });
+add({ id: 'GUICHE_001', nome: 'Guichê do caixa 1 (vidro fumê, grade, letreiro CAIXA)', tipo: 'guiche', ambiente: 'Caixa', pos: [5.475, P, A.zFachada], dims: { w: 1.45, h: 1.6, y0: 0.95 }, material: 'vidro_fume', status: 'fiel', fonte: ['foto01', 'foto07', 'foto08'] });
+add({ id: 'GUICHE_002', nome: 'Guichê do caixa 2', tipo: 'guiche', ambiente: 'Caixa', pos: [7.075, P, A.zFachada], dims: { w: 1.45, h: 1.6, y0: 0.95 }, material: 'vidro_fume', status: 'fiel', fonte: ['foto07'] });
+add({ id: 'VIDRO_ADM_001', nome: 'Vidro fumê da Administração com grade interna', tipo: 'vidro_adm', ambiente: 'Administração', pos: [B.x0, P, -9.4], rot: [0, -90, 0], dims: { w: 5.6, h: 2.3, y0: 0.35 }, material: 'vidro_fume', status: 'fiel', fonte: ['foto07', 'foto15'] });
+
+// ======================================================== COMUNICAÇÃO ====
+add({ id: 'PLACAS_FACHADA_001', nome: 'Placas de informação da fachada (ANP, CDC, avisos)', tipo: 'placas_fachada', ambiente: 'Fachada', pos: [0, 0, 0], dims: {}, material: 'acm_branco', status: 'parcial', fonte: ['foto01', 'foto04', 'foto07'] });
+add({ id: 'EXPOSITOR_HELIX_001', nome: 'Expositor refrigerado Shell Helix (“Já checou o óleo?”)', tipo: 'expositor_helix', ambiente: 'Fachada', pos: [-1.05, P, -11.0], rot: [0, 0, 0], dims: { w: 0.7, h: 1.75, d: 0.6 }, material: 'plastico_branco', status: 'fiel', fonte: ['foto04', 'foto07'] });
+add({ id: 'VASOS_ADM_001', nome: 'Vasos vermelhos com dracenas (Administração)', tipo: 'vaso_planta', ambiente: 'Fachada', pos: [7.35, P, -8.9], dims: { h: 0.95 }, material: 'vaso_vermelho', status: 'fiel', fonte: ['foto07'] });
+add({ id: 'VASOS_ADM_002', nome: 'Vaso vermelho com dracena 2', tipo: 'vaso_planta', ambiente: 'Fachada', pos: [7.35, P, -4.6], dims: { h: 1.15 }, material: 'vaso_vermelho', status: 'fiel', fonte: ['foto07'] });
+add({ id: 'EXTINTOR_CARRETA_001', nome: 'Extintor sobre carreta', tipo: 'extintor_carreta', ambiente: 'Pátio', pos: [7.3, 0, -3.6], rot: [0, -90, 0], dims: {}, material: 'pintura_vermelha', status: 'fiel', fonte: ['foto07'] });
+add({ id: 'CONES_001', nome: 'Cones e corrente (frente da Troca de Óleo)', tipo: 'cones', ambiente: 'Pátio', pos: [-0.6, 0, -9.4], dims: {}, material: 'cone_laranja', status: 'fiel', fonte: ['foto07'] });
+add({ id: 'PLANTA_FACHADA_001', nome: 'Palmeira ráfia em vaso (junto ao Caixa)', tipo: 'vaso_planta', ambiente: 'Fachada', pos: [8.6, 0, -12.5], dims: { h: 1.0, grande: true }, material: 'ceramica_vaso', status: 'parcial', fonte: ['foto01'] });
+
+// =========================================================== SANITÁRIOS ====
+add({ id: 'WC_MASC_001', nome: 'Sanitário Masculino (bancada lateral, mictórios à frente, 3 cabines na lateral)', tipo: 'sanitario', ambiente: 'Sanitários', pos: [-6.0, P, -15], dims: { x0: -7.5, x1: -4.5, z0: A.zFundo, z1: A.zFachada, mictorios: 3, cabines: 3, lado: 'masc' }, material: 'porcelanato_textura', status: 'parcial', fonte: ['foto12', 'foto13', 'foto14'], obs: 'Bancada/pia e divisórias conforme fotos. Mictórios e cabines conforme descrição do proprietário.' });
+add({ id: 'WC_FEM_001', nome: 'Sanitário Feminino (bancada lateral, 3 cabines, sem mictórios)', tipo: 'sanitario', ambiente: 'Sanitários', pos: [-3.0, P, -15], dims: { x0: -4.5, x1: -1.5, z0: A.zFundo, z1: A.zFachada, mictorios: 0, cabines: 3, lado: 'fem' }, material: 'porcelanato_textura', status: 'estimado', obs: 'Conforme descrição do proprietário (sem fotos internas).' });
+
+// ========================================================= TROCA DE ÓLEO ====
+add({ id: 'TROCA_OLEO_001', nome: 'Box da Troca de Óleo (armários, quadros, inversores, tambores)', tipo: 'troca_oleo', ambiente: 'Troca de Óleo', pos: [1.5, P, -15], dims: { x0: -1.5, x1: 4.5, z0: A.zFundo, z1: A.zFachada }, material: 'ceramica_branca', status: 'parcial', fonte: ['foto01'] });
+
+// ================================================================ CAIXA ====
+add({ id: 'CAIXA_001', nome: 'Caixa — bancada em L de granito, armários com vidro, PDV', tipo: 'caixa', ambiente: 'Caixa', pos: [6.25, P, -13.5], dims: { x0: 4.5, x1: B.x0, z0: -15, z1: A.zFachada }, material: 'granito_preto', status: 'fiel', fonte: ['foto08', 'foto11'] });
+add({ id: 'DEPOSITO_001', nome: 'Depósito atrás do Caixa', tipo: 'deposito', ambiente: 'Caixa', pos: [6.25, P, -16.5], dims: { x0: 4.5, x1: B.x0, z0: A.zFundo, z1: -15 }, material: 'pintura_branca', status: 'estimado' });
+
+// ============================================================ ESCRITÓRIO ====
+const esc = (o) => add({ ambiente: 'Escritório', status: 'fiel', fonte: ['video01', 'video02', 'video03'], ...o });
+esc({ id: 'ARMARIO_ESC_001', nome: 'Armário alto preto com puxadores de alumínio', tipo: 'armario_alto', pos: [11.44, P, -11.0], rot: [0, -90, 0], dims: { w: 1.1, h: 2.05, d: 0.55 }, material: 'mdf_preto_madeirado', fonte: ['video01'] });
+esc({ id: 'MESA_ESC_001', nome: 'Mesa em L (tampo preto + carvalho) com painel preto ao fundo', tipo: 'mesa_l', pos: [10.5, P, -14.6], rot: [0, 0, 0], dims: { w: 2.2, h: 0.75, d: 0.7, retorno: 1.3 }, material: 'madeira_carvalho', fonte: ['video02'] });
+esc({ id: 'PAINEL_ESC_001', nome: 'Painel preto de parede (atrás da mesa)', tipo: 'painel_parede', pos: [10.55, P, -15.1], dims: { w: 1.9, h: 2.6, d: 0.03 }, material: 'mdf_preto', fonte: ['video02'] });
+esc({ id: 'IMPRESSORA_ESC_001', nome: 'Multifuncional laser', tipo: 'impressora', pos: [9.75, P + 0.75, -14.6], rot: [0, 0, 0], dims: { w: 0.45, h: 0.42, d: 0.4 }, material: 'plastico_preto', fonte: ['video02'] });
+esc({ id: 'PC_ESC_001', nome: 'Computador (monitor, teclado)', tipo: 'computador', pos: [10.7, P + 0.75, -14.75], rot: [0, 0, 0], dims: {}, material: 'plastico_preto', fonte: ['video02'] });
+esc({ id: 'CADEIRA_ESC_001', nome: 'Cadeira de escritório', tipo: 'cadeira_escritorio', pos: [10.6, P, -13.8], rot: [0, 180, 0], dims: {}, material: 'tecido_preto', fonte: ['video02'] });
+esc({ id: 'CADEIRA_ESC_002', nome: 'Cadeira de visitante', tipo: 'cadeira_escritorio', pos: [9.6, P, -12.7], rot: [0, 20, 0], dims: {}, material: 'tecido_preto', fonte: ['video01'] });
+esc({ id: 'EXTINTOR_ESC_001', nome: 'Extintor PQS (parede)', tipo: 'extintor', pos: [9.0, P, -9.9], rot: [0, 180, 0], dims: {}, material: 'pintura_vermelha', fonte: ['video01'] });
+esc({ id: 'EXTINTOR_ESC_002', nome: 'Extintor CO2 (parede)', tipo: 'extintor', pos: [11.72, P, -10.15], rot: [0, -90, 0], dims: {}, material: 'pintura_vermelha', fonte: ['video01'] });
+esc({ id: 'QUADROS_ESC_001', nome: 'Quadros de alvarás/licenças acima da porta de vidro', tipo: 'quadros_docs', pos: [11.72, P + 2.25, -13.0], rot: [0, -90, 0], dims: { w: 1.6, linhas: 2, colunas: 4 }, material: 'aluminio', fonte: ['video03'] });
+esc({ id: 'AC_ESC_001', nome: 'Ar-condicionado split', tipo: 'ar_condicionado', pos: [11.68, P + 2.45, -11.3], rot: [0, -90, 0], dims: {}, material: 'plastico_branco', fonte: ['video01', 'video07'] });
+esc({ id: 'QUADRO_LUZ_ESC_001', nome: 'Quadro de iluminação + placa “Quadro de iluminação”', tipo: 'quadro_eletrico', pos: [11.72, P + 1.2, -14.4], rot: [0, -90, 0], dims: {}, material: 'metal_branco', fonte: ['video03'] });
+esc({ id: 'MESA_ESC2_001', nome: 'Bancada preta com computadores (sala de apoio)', tipo: 'bancada_trabalho', pos: [14.6, P, -12.5], rot: [0, -90, 0], dims: { w: 3.0, h: 0.75, d: 0.65, pcs: 2 }, material: 'mdf_preto', fonte: ['video06'] });
+esc({ id: 'ARMARIO_ESC2_001', nome: 'Armário aéreo (preto + vidro jateado + nichos)', tipo: 'armario_aereo', pos: [14.73, P + 1.75, -12.5], rot: [0, -90, 0], dims: { w: 3.0, h: 0.75, d: 0.38 }, material: 'mdf_preto', fonte: ['video06'] });
+esc({ id: 'CADEIRA_ESC2_001', nome: 'Cadeira giratória', tipo: 'cadeira_escritorio', pos: [13.75, P, -13.2], rot: [0, -100, 0], dims: {}, material: 'tecido_preto', fonte: ['video06'] });
+esc({ id: 'CADEIRA_ESC2_002', nome: 'Cadeira giratória 2', tipo: 'cadeira_escritorio', pos: [13.8, P, -11.7], rot: [0, -70, 0], dims: {}, material: 'tecido_preto', fonte: ['video06'] });
+esc({ id: 'RACK_001', nome: 'Rack de rede (parede) sobre espelho do WC', tipo: 'rack_rede', pos: [9.3, P + 2.05, -17.72], dims: {}, material: 'metal_preto', fonte: ['video08'] });
+esc({ id: 'WC_ESC_001', nome: 'WC dos funcionários (pia, espelho, vaso)', tipo: 'wc_simples', pos: [9.3, P, -16.6], dims: { x0: B.x0, x1: 10.6, z0: A.zFundo, z1: -15.2 }, material: 'louca_branca', status: 'parcial', fonte: ['video11', 'video12'] });
+
+// ========================================================= ADMINISTRAÇÃO ====
+const adm = (o) => add({ ambiente: 'Administração', status: 'fiel', fonte: ['video08', 'video09', 'foto15', 'foto16'], ...o });
+adm({ id: 'LAMBRI_ADM_001', nome: 'Lambri/painel de madeira tabaco (meia parede)', tipo: 'lambri', pos: [B.x1 - 0.09, P, -5.25], rot: [0, -90, 0], dims: { w: 4.3, h: 2.2 }, material: 'madeira_tabaco', fonte: ['video08'] });
+adm({ id: 'MESA_ADM_001', nome: 'Mesa diretoria (MDF café) com papéis', tipo: 'mesa_diretoria', pos: [11.2, P, -6.0], rot: [0, -90, 0], dims: { w: 1.9, h: 0.76, d: 0.85 }, material: 'madeira_cafe', fonte: ['video08', 'video09'] });
+adm({ id: 'APARADOR_ADM_001', nome: 'Aparador/gaveteiro atrás da mesa', tipo: 'aparador', pos: [14.62, P, -5.6], rot: [0, -90, 0], dims: { w: 2.0, h: 0.75, d: 0.5 }, material: 'madeira_tabaco', fonte: ['video08'] });
+adm({ id: 'CADEIRA_ADM_001', nome: 'Cadeira presidente (couro preto)', tipo: 'cadeira_presidente', pos: [12.15, P, -6.0], rot: [0, -90, 0], dims: {}, material: 'couro_preto', fonte: ['video08'] });
+adm({ id: 'CADEIRA_ADM_002', nome: 'Cadeira de visitante (couro preto)', tipo: 'cadeira_visitante', pos: [10.1, P, -6.5], rot: [0, 90, 0], dims: {}, material: 'couro_preto', fonte: ['video09'] });
+adm({ id: 'CADEIRA_ADM_003', nome: 'Cadeira de visitante 2', tipo: 'cadeira_visitante', pos: [10.1, P, -5.5], rot: [0, 90, 0], dims: {}, material: 'couro_preto', fonte: ['video09'] });
+adm({ id: 'SOFA_ADM_001', nome: 'Sofá 2 lugares azul-marinho', tipo: 'sofa', pos: [9.6, P, -3.55], rot: [0, 180, 0], dims: { w: 1.75 }, material: 'couro_azul', fonte: ['video10'] });
+adm({ id: 'TV_ADM_001', nome: 'TV com monitoramento (CFTV 25 canais) em painel de madeira + DVR', tipo: 'tv_cftv', pos: [9.5, P, -9.7], rot: [0, 0, 0], dims: {}, material: 'madeira_tabaco', fonte: ['foto16'] });
+adm({ id: 'PERSIANA_ADM_001', nome: 'Persiana horizontal de alumínio', tipo: 'persiana', pos: [B.x0 + 0.12, P, -9.4], rot: [0, -90, 0], dims: { w: 5.6, h: 2.3, y0: 0.35 }, material: 'aluminio', fonte: ['foto15', 'foto16'] });
+adm({ id: 'PLANTA_ADM_001', nome: 'Planta (dracena) em vaso alto', tipo: 'vaso_planta', pos: [13.75, P, -3.5], dims: { h: 0.75, alto: true }, material: 'ceramica_vaso', fonte: ['video09'] });
+adm({ id: 'FRIGOBAR_ADM_001', nome: 'Frigobar', tipo: 'frigobar', pos: [14.55, P, -3.5], rot: [0, -90, 0], dims: {}, material: 'plastico_branco', fonte: ['video09'] });
+adm({ id: 'AC_ADM_001', nome: 'Ar-condicionado split', tipo: 'ar_condicionado', pos: [B.x1 - 0.12, P + 2.45, -5.2], rot: [0, -90, 0], dims: {}, material: 'plastico_branco', status: 'estimado' });
+adm({ id: 'ARQUIVO_ADM_001', nome: 'Arquivo (estantes)', tipo: 'estante_arquivo', pos: [13.95, P, -8.6], dims: {}, material: 'metal_cinza', status: 'estimado', fonte: ['video10'] });
+
+// ============================================================ SHELL SELECT ====
+// Interior: liberdade criativa autorizada (~50 m²), fachada preservada.
+const loja = (o) => add({ ambiente: 'Shell Select', status: 'criado', fonte: ['ia_select'], ...o });
+loja({ id: 'LOJA_SINAL_001', nome: 'Letreiro da fachada da loja (conforme foto: pralevar / Bem-vindo)', tipo: 'letreiro_loja', pos: [-12.1, 0, A.zFachada], dims: { marca: 'pralevar' }, material: 'acm_branco', status: 'fiel', fonte: ['foto10'], obs: 'Marca configurável: "pralevar" (foto) ou "shellselect".' });
+loja({ id: 'CAFE_BALCAO_001', nome: 'Balcão de apoio do café (parede, com máquina e utensílios)', tipo: 'balcao_cafe', pos: [-7.9, P, -15.6], rot: [0, -90, 0], dims: { w: 3.2, h: 0.92, d: 0.6 }, material: 'madeira_balcao' });
+loja({ id: 'CAFE_MAQUINA_001', nome: 'Máquina de café espresso profissional (2 grupos)', tipo: 'maquina_cafe', pos: [-7.95, P + 0.92, -16.3], rot: [0, -90, 0], dims: {}, material: 'inox' });
+loja({ id: 'CAFE_ATEND_001', nome: 'Balcão de atendimento com vitrine de salgados e pão de queijo', tipo: 'balcao_atendimento', pos: [-9.45, P, -15.6], rot: [0, -90, 0], dims: { w: 2.4, h: 1.0, d: 0.62 }, material: 'madeira_balcao' });
+loja({ id: 'LOJA_CAIXA_001', nome: 'Caixa da loja (PDV) com expositor de balas', tipo: 'caixa_loja', pos: [-9.45, P, -13.95], rot: [0, -90, 0], dims: { w: 0.9, h: 1.0, d: 0.62 }, material: 'madeira_balcao' });
+loja({ id: 'CAFE_CARDAPIO_001', nome: 'Cardápio luminoso', tipo: 'cardapio', pos: [-7.6, P + 2.05, -15.6], rot: [0, -90, 0], dims: { w: 2.6, h: 0.7 }, material: 'mdf_preto' });
+loja({ id: 'GELADEIRA_001', nome: 'Refrigerador comercial 1 (águas)', tipo: 'geladeira', pos: [-14.2, P, -17.55], dims: { w: 0.78, h: 2.05, d: 0.75, bebida: 'agua' }, material: 'metal_preto' });
+loja({ id: 'GELADEIRA_002', nome: 'Refrigerador comercial 2 (refrigerantes)', tipo: 'geladeira', pos: [-13.4, P, -17.55], dims: { w: 0.78, h: 2.05, d: 0.75, bebida: 'refri' }, material: 'metal_preto' });
+loja({ id: 'GELADEIRA_003', nome: 'Refrigerador comercial 3 (sucos e chás gelados)', tipo: 'geladeira', pos: [-12.6, P, -17.55], dims: { w: 0.78, h: 2.05, d: 0.75, bebida: 'suco' }, material: 'metal_preto' });
+loja({ id: 'GELADEIRA_004', nome: 'Refrigerador comercial 4 (energéticos)', tipo: 'geladeira', pos: [-11.8, P, -17.55], dims: { w: 0.78, h: 2.05, d: 0.75, bebida: 'energetico' }, material: 'metal_preto' });
+loja({ id: 'GELADEIRA_005', nome: 'Refrigerador comercial 5 (isotônicos e diversos)', tipo: 'geladeira', pos: [-11.0, P, -17.55], dims: { w: 0.78, h: 2.05, d: 0.75, bebida: 'mix' }, material: 'metal_preto' });
+loja({ id: 'GONDOLA_001', nome: 'Gôndola de snacks (parede oeste)', tipo: 'gondola', pos: [-15.68, P, -16.75], rot: [0, 90, 0], dims: { w: 2.0, h: 1.8, d: 0.45 }, material: 'mdf_preto' });
+[[-14.2, -15.5], [-11.8, -15.5], [-14.2, -13.95], [-11.8, -13.95]].forEach(([x, z], i) =>
+  loja({ id: `MESA_LOJA_00${i + 1}`, nome: `Mesa ${i + 1} (4 lugares)`, tipo: 'mesa_loja', pos: [x, P, z], dims: { w: 0.7, d: 0.7 }, material: 'madeira_carvalho' }));
+loja({ id: 'BANCADA_VIDRO_001', nome: 'Bancada de apoio junto ao vidro (banquetas altas)', tipo: 'bancada_vidro', pos: [-11.775, P, -12.3], dims: { w: 8.05, h: 1.08, d: 0.4, vaoPorta: [3.45, 5.85], bancos: 5 }, material: 'madeira_carvalho' });
+loja({ id: 'LOJA_DECOR_001', nome: 'Acabamentos internos da loja (faixas, painéis, iluminação)', tipo: 'loja_decor', pos: [0, 0, 0], dims: { x0: A.x0, x1: -7.5, z0: A.zFundo, z1: A.zFachada }, material: 'acm_amarelo' });
+
+// ============================================== VEÍCULOS E FRENTISTAS ======
+// Criação autorizada: 1 veículo esportivo + 1 frentista por posição.
+const carModels = [
+  { modelo: 'gt', cor: 0xc8101a, nome: 'Cupê GT vermelho' },
+  { modelo: 'super', cor: 0xf2c200, nome: 'Superesportivo amarelo' },
+  { modelo: 'super', cor: 0x0d0f12, nome: 'Superesportivo preto' },
+  { modelo: 'gt', cor: 0xe8e9ea, nome: 'Cupê GT branco pérola' },
+  { modelo: 'hot', cor: 0x0f3a8a, nome: 'Esportivo compacto azul' },
+  { modelo: 'gt', cor: 0x2a4a33, nome: 'Cupê GT verde britânico' },
+];
+SITE.ilhas.centros.forEach((cx, i) => {
+  [-1, 1].forEach((lado, k) => {
+    const posNum = i * 2 + 1 + k, id3 = String(posNum).padStart(3, '0');
+    const m = carModels[posNum - 1];
+    add({ id: `VEICULO_${id3}`, nome: `${m.nome} — posição ${posNum}`, tipo: 'veiculo', ambiente: 'Pátio', pos: [cx - 0.2, 0, lado * 2.6], rot: [0, lado < 0 ? 0 : 180, 0], dims: { modelo: m.modelo, cor: m.cor }, material: 'pintura_carro', posicao: posNum, bomba: `BOMBA_${String(i + 1).padStart(3, '0')}`, status: 'criado' });
+    add({ id: `FRENTISTA_${id3}`, nome: `Frentista da posição ${posNum}`, tipo: 'frentista', ambiente: 'Pátio', pos: [cx + 0.75, 0, lado * 1.25], rot: [0, lado < 0 ? 200 : -20, 0], dims: { variante: posNum }, material: 'tecido_preto', posicao: posNum, status: 'criado' });
+  });
+});
+
+// ============================================================== ILUMINAÇÃO ====
+add({ id: 'ILUMINACAO_001', nome: 'Sistema de iluminação (sol, céu, luminárias por ambiente)', tipo: 'iluminacao', ambiente: 'Geral', pos: [0, 0, 0], dims: {}, material: 'emissivo_branco', status: 'parcial' });
+
+export const ELEMENTS = E;
+
+// Ambientes (para navegação rápida / teletransporte)
+export const AMBIENTES = [
+  { nome: 'Pátio de abastecimento', pos: [-1, 1.7, 5.5], olhar: [-1, 1.6, 0] },
+  { nome: 'Shell Select (loja)', pos: [-11.5, 1.85, -10.8], olhar: [-11.5, 1.7, -16] },
+  { nome: 'Sanitários', pos: [-4.5, 1.85, -10.3], olhar: [-4.5, 1.6, -12] },
+  { nome: 'Troca de Óleo', pos: [1.5, 1.85, -10.0], olhar: [1.5, 1.4, -16] },
+  { nome: 'Caixa', pos: [6.3, 1.85, -14.2], olhar: [6.3, 1.5, -12] },
+  { nome: 'Escritório', pos: [9.0, 1.85, -10.6], olhar: [10.5, 1.5, -14.5] },
+  { nome: 'Administração', pos: [9.0, 1.85, -4.0], olhar: [13, 1.4, -7] },
+  { nome: 'Totem / esquina', pos: [10, 1.7, 14.5], olhar: [13.5, 3, 9] },
+];

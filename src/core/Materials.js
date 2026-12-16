@@ -1,0 +1,148 @@
+// =============================================================================
+// Materials.js — biblioteca central de materiais PBR, referenciados por NOME
+// no arquivo de configuração. Alterar um material aqui altera todos os objetos
+// que o utilizam; o painel de inspeção também pode trocar o material por nome.
+// =============================================================================
+import * as THREE from 'three';
+import * as T from './Textures.js';
+
+const lib = new Map();
+const descr = new Map();
+
+function std(name, params, desc) {
+  const m = new THREE.MeshStandardMaterial(params);
+  m.name = name;
+  lib.set(name, m);
+  descr.set(name, desc || name);
+  return m;
+}
+function phys(name, params, desc) {
+  const m = new THREE.MeshPhysicalMaterial(params);
+  m.name = name;
+  lib.set(name, m);
+  descr.set(name, desc || name);
+  return m;
+}
+
+export function initMaterials() {
+  if (lib.size) return;
+  const conc = T.concreteSlab();
+  std('concreto_patio', { ...T.withRepeat(conc, 1, 1), color: 0xffffff, roughness: 1, normalScale: new THREE.Vector2(0.6, 0.6) }, 'Concreto polido do pátio (placas 4×4 m)');
+  std('asfalto', { ...T.withRepeat(T.asphalt(), 1, 1), roughness: 1, normalScale: new THREE.Vector2(0.8, 0.8) }, 'Asfalto (CBUQ)');
+  std('calcada', { ...T.withRepeat(T.sidewalk(), 1, 1), roughness: 1 }, 'Calçada de concreto');
+  std('meio_fio', { color: 0xb9b6ae, roughness: 0.85 }, 'Meio-fio de concreto');
+  std('grama', { ...T.withRepeat(T.grass(), 1, 1), roughness: 1 }, 'Grama');
+  std('terra', { color: 0x6b5641, roughness: 1 }, 'Terra');
+  std('gabiao', { ...T.withRepeat(T.gabion(), 1, 1), roughness: 1 }, 'Muro de gabião');
+
+  std('porcelanato_bege', { ...T.withRepeat(T.porcelainFloor(), 1, 1), roughness: 1, envMapIntensity: 0.6 }, 'Porcelanato bege 60×60 polido');
+  std('porcelanato_claro', { ...T.withRepeat(T.porcelainFloor('porc2', '#ece6db'), 1, 1), roughness: 1, envMapIntensity: 0.6 }, 'Porcelanato claro 60×60');
+  std('ceramica_branca', { ...T.withRepeat(T.wallTileWhite(), 1, 1), roughness: 1, envMapIntensity: 0.7 }, 'Revestimento cerâmico branco 30×60');
+  std('pintura_branca', { ...T.withRepeat(T.paintedWall('br', '#eceae4'), 1, 1), roughness: 1, envMapIntensity: 0.3 }, 'Pintura acrílica branco gelo');
+  std('pintura_cinza_claro', { ...T.withRepeat(T.paintedWall('cz', '#dcdcd8'), 1, 1), roughness: 1, envMapIntensity: 0.3 }, 'Pintura acrílica cinza claro');
+  std('pintura_bege', { ...T.withRepeat(T.paintedWall('bg', '#d9cbb7'), 1, 1), roughness: 1, envMapIntensity: 0.3 }, 'Pintura acrílica bege (Administração)');
+  std('gesso_forro', { color: 0xf3f2ee, roughness: 0.95, envMapIntensity: 0.2 }, 'Forro de gesso');
+  std('porcelanato_textura', { ...T.withRepeat(T.textileTile(), 1, 1), roughness: 1, envMapIntensity: 0.5 }, 'Porcelanato bege texturizado (divisórias WC)');
+
+  std('madeira_carvalho', { ...T.withRepeat(T.wood('oak', '#b58a5a', '#8a6038'), 1, 1), roughness: 1, envMapIntensity: 0.5 }, 'MDF carvalho claro');
+  std('madeira_tabaco', { ...T.withRepeat(T.wood('tab', '#5b3d2a', '#3a2519', { gloss: 0.35 }), 1, 1), roughness: 1, envMapIntensity: 0.6 }, 'MDF tabaco (marrom escuro)');
+  std('madeira_mel', { ...T.withRepeat(T.wood('mel', '#c4762e', '#8f4a16', { gloss: 0.28, scale: 0.7 }), 1, 1), roughness: 1, envMapIntensity: 0.8 }, 'Madeira maciça envernizada cor mel (portas)');
+  std('madeira_cafe', { ...T.withRepeat(T.wood('cafe', '#4a3022', '#2d1b12', { gloss: 0.2 }), 1, 1), roughness: 1, envMapIntensity: 0.9 }, 'MDF café brilhante (mesa diretoria)');
+  std('madeira_balcao', { ...T.withRepeat(T.wood('balc', '#a77b52', '#7d5534'), 1, 1), roughness: 1, envMapIntensity: 0.5 }, 'Madeira do balcão da loja');
+  std('mdf_preto', { color: 0x161616, roughness: 0.45, envMapIntensity: 0.5 }, 'MDF preto');
+  std('mdf_preto_madeirado', { ...T.withRepeat(T.wood('pret', '#2a2826', '#121110', { gloss: 0.35 }), 1, 1), roughness: 1, envMapIntensity: 0.5 }, 'MDF preto madeirado (armário)');
+  std('granito_preto', { ...T.withRepeat(T.graniteBlack(), 1, 1), roughness: 1, envMapIntensity: 1.0 }, 'Granito preto polido');
+
+  const brushed = T.brushedMetal();
+  std('aluminio', { ...T.withRepeat(brushed, 1, 1), color: 0xd7d9dc, metalness: 1, roughness: 1 }, 'Alumínio escovado');
+  std('inox', { ...T.withRepeat(brushed, 1, 1), color: 0xeceef0, metalness: 1, roughness: 0.7 }, 'Aço inox');
+  std('cromado', { color: 0xffffff, metalness: 1, roughness: 0.08 }, 'Cromado');
+  std('metal_preto', { color: 0x202224, metalness: 0.6, roughness: 0.45 }, 'Metalon pintado preto');
+  std('metal_branco', { color: 0xf2f2ef, metalness: 0.2, roughness: 0.35 }, 'Chapa pintada branca (eletrostática)');
+  std('metal_cinza', { color: 0x8c9096, metalness: 0.5, roughness: 0.5 }, 'Chapa galvanizada');
+  std('acm_branco', { color: 0xf6f6f3, metalness: 0.1, roughness: 0.3 }, 'ACM branco');
+  std('acm_amarelo', { color: 0xfbce07, metalness: 0.05, roughness: 0.38 }, 'ACM amarelo Shell (Pantone 116C)');
+  std('acm_vermelho', { color: 0xdd1d21, metalness: 0.05, roughness: 0.38 }, 'ACM vermelho Shell (Pantone 485C)');
+  std('pintura_amarela', { color: 0xf6c400, roughness: 0.6 }, 'Pintura amarela de demarcação');
+  std('pintura_vermelha', { color: 0xc81a1e, roughness: 0.5 }, 'Pintura vermelha');
+  std('borracha', { color: 0x151515, roughness: 0.9 }, 'Borracha');
+  std('plastico_preto', { color: 0x1a1a1a, roughness: 0.4 }, 'Plástico preto');
+  std('plastico_branco', { color: 0xeeeeea, roughness: 0.35 }, 'Plástico branco');
+  std('plastico_bege', { color: 0xe8dcc0, roughness: 0.4 }, 'Plástico bege (dispensers)');
+  std('couro_preto', { color: 0x141416, roughness: 0.55, envMapIntensity: 0.6 }, 'Couro sintético preto');
+  std('couro_azul', { color: 0x1a2234, roughness: 0.5, envMapIntensity: 0.6 }, 'Couro sintético azul-marinho (sofá)');
+  std('tecido_preto', { color: 0x1c1c1e, roughness: 0.95 }, 'Tecido/mesh preto (cadeiras)');
+  std('louca_branca', { color: 0xf8f8f6, roughness: 0.08, envMapIntensity: 1.0 }, 'Louça sanitária branca');
+  std('marmore_sintetico', { color: 0xe9e1cf, roughness: 0.2 }, 'Mármore sintético bege (bancada WC)');
+  std('ceramica_vaso', { color: 0x4a3426, roughness: 0.6 }, 'Vaso cerâmico marrom');
+  std('vaso_vermelho', { color: 0xb3171a, roughness: 0.25 }, 'Vaso vermelho brilhante');
+  std('folha', { color: 0x2f6b25, roughness: 0.6, side: THREE.DoubleSide }, 'Folhagem');
+  std('tronco', { color: 0x5a4636, roughness: 0.95 }, 'Tronco de árvore');
+  std('cone_laranja', { color: 0xf05a1a, roughness: 0.5 }, 'Plástico laranja (cone)');
+  std('mangueira_laranja', { color: 0xe8601c, roughness: 0.5 }, 'Mangueira de lavagem laranja');
+  std('mangueira_preta', { color: 0x0d0d0d, roughness: 0.45 }, 'Mangueira de combustível');
+  std('emissivo_branco', { color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 1.6, roughness: 0.5 }, 'Luminária LED');
+  std('tela_preta', { color: 0x050607, roughness: 0.1, metalness: 0.2 }, 'Tela desligada');
+  std('lixeira_cinza', { color: 0x3a3d40, roughness: 0.5 }, 'Lixeira cinza grafite');
+
+  phys('vidro', { color: 0xffffff, metalness: 0, roughness: 0.02, transmission: 0, transparent: true, opacity: 0.18, envMapIntensity: 1.4, depthWrite: false, side: THREE.DoubleSide }, 'Vidro temperado incolor 10 mm');
+  phys('vidro_fume', { color: 0x30363a, metalness: 0.1, roughness: 0.04, transparent: true, opacity: 0.78, envMapIntensity: 1.6, depthWrite: true, side: THREE.DoubleSide }, 'Vidro fumê escuro (Administração/Caixa)');
+  phys('vidro_jateado', { color: 0xf2f4f4, roughness: 0.6, transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide }, 'Vidro jateado/espelho fosco');
+  phys('espelho', { color: 0xdfe5e8, metalness: 1, roughness: 0.02, envMapIntensity: 1.5 }, 'Espelho');
+  phys('policarbonato', { color: 0xfaf9f2, roughness: 0.5, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false, emissive: 0xfffff4, emissiveIntensity: 0.35 }, 'Policarbonato alveolar leitoso (claraboia)');
+  phys('pintura_carro', { color: 0xc00000, metalness: 0.55, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.03 }, 'Pintura automotiva metálica com verniz');
+}
+
+export function M(name) {
+  if (!lib.size) initMaterials();
+  const m = lib.get(name);
+  if (!m) { console.warn('Material desconhecido:', name); return lib.get('pintura_branca'); }
+  return m;
+}
+export function materialNames() { return [...lib.keys()]; }
+export function materialDescription(name) { return descr.get(name) || name; }
+export function registerMaterial(name, mat, desc) { mat.name = name; lib.set(name, mat); descr.set(name, desc || name); return mat; }
+
+// Material com textura UV ajustada ao tamanho real do objeto (metros).
+// texSize = tamanho em metros coberto por uma repetição da textura.
+const sized = new Map();
+export function Msized(name, w, h, texSize = 1, rot = 0) {
+  const base = M(name);
+  if (!base.map) return base;
+  const rx = Math.max(0.01, w / texSize), ry = Math.max(0.01, h / texSize);
+  const key = `${name}|${rx.toFixed(2)}|${ry.toFixed(2)}|${rot}`;
+  if (sized.has(key)) return sized.get(key);
+  const m = base.clone();
+  m.name = name;
+  for (const k of ['map', 'roughnessMap', 'normalMap']) {
+    if (base[k]) { m[k] = base[k].clone(); m[k].repeat.set(rx, ry); m[k].rotation = rot; m[k].needsUpdate = true; }
+  }
+  sized.set(key, m);
+  return m;
+}
+
+// Material de pintura automotiva com cor específica
+const paints = new Map();
+export function carPaint(color, { metallic = true, matte = false } = {}) {
+  const key = `${color}|${metallic}|${matte}`;
+  if (paints.has(key)) return paints.get(key);
+  const m = new THREE.MeshPhysicalMaterial({
+    color, metalness: metallic ? 0.6 : 0.05, roughness: matte ? 0.55 : metallic ? 0.3 : 0.18,
+    clearcoat: matte ? 0.2 : 1, clearcoatRoughness: matte ? 0.4 : 0.03, envMapIntensity: 1.3,
+  });
+  m.name = 'pintura_carro';
+  paints.set(key, m);
+  return m;
+}
+
+// Materiais emissivos controláveis (luzes de ambientes)
+const emissives = new Map();
+export function emissiveFor(group, color = 0xffffff, intensity = 1.6) {
+  if (emissives.has(group)) return emissives.get(group);
+  const m = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: intensity, roughness: 0.5 });
+  m.name = 'luminaria_' + group;
+  m.userData.baseIntensity = intensity;
+  emissives.set(group, m);
+  return m;
+}
+export function allEmissives() { return emissives; }

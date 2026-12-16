@@ -1,0 +1,93 @@
+// =============================================================================
+// Interaction.js — detecção do objeto apontado (centro da tela em 1ª/3ª
+// pessoa, ponteiro do mouse/toque nos demais modos), aviso "E — ação" e
+// seleção de elementos no modo inspeção.
+// =============================================================================
+import * as THREE from 'three';
+
+const isOccluder = (e) => !e.walk && /^(PAREDE|PORTA|FACHADA|VITRINE|GUICHE|VIDRO)/.test(e.elementId || '');
+
+export class Interaction {
+  constructor(engine, ctx, player, input, ui) {
+    this.engine = engine; this.ctx = ctx; this.player = player; this.input = input; this.ui = ui;
+    this.ray = new THREE.Raycaster();
+    this.mouse = new THREE.Vector2();
+    this.hover = null; this.acc = 0;
+    this.onSelect = null;
+    const dom = engine.renderer.domElement;
+    let down = null;
+    dom.addEventListener('pointermove', (e) => { const r = dom.getBoundingClientRect(); this.mouse.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); });
+    dom.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY }; });
+    dom.addEventListener('pointerup', (e) => {
+      if (!down) return; const moved = Math.abs(e.clientX - down.x) + Math.abs(e.clientY - down.y); down = null;
+      if (moved > 6 || e.button !== 0) return;
+      const m = this.player.mode;
+      if (m === 'inspect') this.selectAt(e);
+      else if (m === 'orbit') { this.updateHover(true); this.trigger(); }
+    });
+  }
+  interactables() { return this.ctx.interactables.filter((e) => e.obj.visible !== false).map((e) => e.obj); }
+
+  pick(ndc, maxDist) {
+    this.ray.setFromCamera(ndc, this.engine.camera);
+    this.ray.far = maxDist;
+    const hits = this.ray.intersectObjects(this.interactables(), true);
+    for (const h of hits) {
+      let o = h.object, spec = null;
+      while (o && !spec) { spec = o.userData.interact; o = o.parent; }
+      if (!spec) continue;
+      // oclusão por paredes/portas (AABB)
+      const a = this.ray.ray.origin, dir = this.ray.ray.direction;
+      const end = a.clone().addScaledVector(dir, Math.max(0, h.distance - 0.25));
+      if (this.ctx.collision.segmentHit(a, end, isOccluder) < a.distanceTo(end) - 0.01) return null;
+      return { spec, hit: h };
+    }
+    return null;
+  }
+  updateHover(force = false) {
+    const m = this.player.mode;
+    if (m === 'cine' || m === 'inspect') { this.setHover(null); return; }
+    let ndc, maxDist;
+    if (m === 'fp' || m === 'tp') {
+      if (this.input.touch && this.input.tapPoint && force) { const r = this.engine.renderer.domElement.getBoundingClientRect(); ndc = new THREE.Vector2(((this.input.tapPoint.x - r.left) / r.width) * 2 - 1, -((this.input.tapPoint.y - r.top) / r.height) * 2 + 1); }
+      else ndc = new THREE.Vector2(0, 0);
+      maxDist = m === 'fp' ? 3.2 : 3.2 + this.player.tpDist;
+    } else { ndc = this.mouse; maxDist = 400; }
+    this.setHover(this.pick(ndc, maxDist));
+  }
+  setHover(h) {
+    this.hover = h;
+    if (!h) { this.ui.prompt(null); return; }
+    const label = typeof h.spec.label === 'function' ? h.spec.label(h.hit) : h.spec.label;
+    this.ui.prompt({ label, icon: h.spec.icon });
+  }
+  trigger() {
+    if (!this.hover) return false;
+    try { this.hover.spec.action(this.hover.hit); } catch (e) { console.error(e); }
+    this.ctx.services.audio?.click();
+    this.acc = 1; // força atualização
+    return true;
+  }
+  update(dt) {
+    this.acc += dt;
+    if (this.acc > 0.1) { this.acc = 0; this.updateHover(); }
+    if (this.input.consumeAction('tap')) { this.updateHover(true); this.trigger(); this.input.tapPoint = null; }
+    if (this.input.actions.has('interact')) {
+      this.input.actions.delete('interact');
+      if (!this.player.seated) { this.updateHover(); if (this.trigger()) this.input.actions.delete('stand'); }
+    }
+  }
+  selectAt(e) {
+    const dom = this.engine.renderer.domElement, r = dom.getBoundingClientRect();
+    const ndc = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    this.ray.setFromCamera(ndc, this.engine.camera); this.ray.far = 1000;
+    const hits = this.ray.intersectObjects(this.engine.scene.children, true);
+    for (const h of hits) {
+      if (h.object.userData.noPick || !h.object.visible) continue;
+      if (h.object.material && h.object.material.visible === false) continue;
+      const id = h.object.userData.elementId;
+      if (id && id !== 'ILUMINACAO_001') { this.onSelect?.(id, h); return; }
+    }
+    this.onSelect?.(null);
+  }
+}
