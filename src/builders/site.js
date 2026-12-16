@@ -4,7 +4,8 @@
 import * as THREE from 'three';
 import { box, boxB, cyl, plane, group, mat, tube, sphere, lathe, decal } from './helpers.js';
 import { M, Msized } from '../core/Materials.js';
-import { foliage, rand, signTexture, BOLD_FONT } from '../core/Textures.js';
+import { rand, signTexture, BOLD_FONT } from '../core/Textures.js';
+import { treesInstanced, palm, shrub } from './vegetation.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { SITE } from '../config/station.config.js';
 
@@ -149,95 +150,7 @@ export function ruas(d, ctx) {
   return g;
 }
 
-// ------------------------------------------------------------- VEGETAÇÃO ----
-// Protótipos de árvores (geometria mesclada) instanciados — desempenho.
-let treeProto = null;
-function makeTreeProto() {
-  if (treeProto) return treeProto;
-  const protos = [];
-  for (let v = 0; v < 3; v++) {
-    rand(100 + v * 17);
-    const trunkG = [];
-    const h = 3.2 + v * 0.8;
-    const pts = [new THREE.Vector3(0, 0, 0), new THREE.Vector3(0.1, h * 0.4, 0.05), new THREE.Vector3(-0.05, h * 0.75, 0.1), new THREE.Vector3(0.05, h, 0)];
-    const tg = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 8, 0.14, 7, false);
-    trunkG.push(tg);
-    // galhos
-    for (let b = 0; b < 4; b++) {
-      const a = b * Math.PI / 2 + rand();
-      const bp = [new THREE.Vector3(0, h * 0.7, 0), new THREE.Vector3(Math.cos(a) * 0.8, h * 0.95, Math.sin(a) * 0.8), new THREE.Vector3(Math.cos(a) * 1.4, h * 1.15, Math.sin(a) * 1.4)];
-      trunkG.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(bp), 5, 0.06, 5, false));
-    }
-    const leafG = [];
-    const clumps = 9 + v * 3;
-    for (let c = 0; c < clumps; c++) {
-      const r = 0.9 + rand() * 0.9;
-      const ico = new THREE.IcosahedronGeometry(r, 2);
-      const pos = ico.attributes.position;
-      for (let i = 0; i < pos.count; i++) {
-        const n = 0.75 + rand() * 0.45;
-        pos.setXYZ(i, pos.getX(i) * n, pos.getY(i) * n * 0.75, pos.getZ(i) * n);
-      }
-      const a = rand() * Math.PI * 2, rr = rand() * 1.8;
-      ico.translate(Math.cos(a) * rr, h + 0.4 + rand() * 1.6, Math.sin(a) * rr);
-      ico.computeVertexNormals();
-      // cor por vértice (variação de tons)
-      const col = new Float32Array(pos.count * 3);
-      const base = 0.75 + rand() * 0.35;
-      for (let i = 0; i < pos.count; i++) { const k = base * (0.8 + rand() * 0.3); col[i * 3] = 0.42 * k; col[i * 3 + 1] = 0.72 * k; col[i * 3 + 2] = 0.30 * k; }
-      ico.setAttribute('color', new THREE.BufferAttribute(col, 3));
-      leafG.push(ico.toNonIndexed());
-    }
-    protos.push({ trunk: mergeGeometries(trunkG.map((x) => x.toNonIndexed())), leaves: mergeGeometries(leafG) });
-  }
-  const leafMat = new THREE.MeshStandardMaterial({ map: foliage(), vertexColors: true, roughness: 0.85, color: 0xcfe6b8 });
-  treeProto = { protos, leafMat, trunkMat: M('tronco') };
-  return treeProto;
-}
-
-export function treesInstanced(list) {
-  // list: [{x,z,s,rot,v}]
-  const P = makeTreeProto();
-  const g = group('arvores');
-  for (let v = 0; v < P.protos.length; v++) {
-    const items = list.filter((t) => (t.v ?? 0) % P.protos.length === v);
-    if (!items.length) continue;
-    const tm = new THREE.InstancedMesh(P.protos[v].trunk, P.trunkMat, items.length);
-    const lm = new THREE.InstancedMesh(P.protos[v].leaves, P.leafMat, items.length);
-    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3();
-    items.forEach((t, i) => {
-      q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), t.rot ?? 0);
-      s.setScalar(t.s ?? 1);
-      p.set(t.x, t.y ?? 0, t.z);
-      m4.compose(p, q, s);
-      tm.setMatrixAt(i, m4); lm.setMatrixAt(i, m4);
-    });
-    tm.castShadow = lm.castShadow = true; tm.receiveShadow = lm.receiveShadow = true;
-    g.add(tm, lm);
-  }
-  return g;
-}
-
-function palm(x, z, h = 5) {
-  const g = group('palmeira');
-  const pts = [[0, 0, 0], [0.1, h * 0.5, 0], [0.25, h, 0.05]];
-  g.add(tube(pts, 0.14, 'tronco', { seg: 10, radial: 8 }));
-  const leafM = new THREE.MeshStandardMaterial({ color: 0x4f7d2d, roughness: 0.7, side: THREE.DoubleSide });
-  for (let i = 0; i < 9; i++) {
-    const a = i / 9 * Math.PI * 2;
-    const leaf = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 2.6, 1, 6), leafM);
-    const pos = leaf.geometry.attributes.position;
-    for (let k = 0; k < pos.count; k++) { const y = pos.getY(k); pos.setZ(k, -Math.pow((y + 1.3) / 2.6, 2) * 1.2); pos.setX(k, pos.getX(k) * (1 - (y + 1.3) / 3)); }
-    leaf.geometry.computeVertexNormals();
-    leaf.position.set(0.25, h, 0.05);
-    leaf.rotation.set(-0.9, a, 0, 'YXZ');
-    leaf.geometry.translate(0, 1.3, 0);
-    leaf.castShadow = true;
-    g.add(leaf);
-  }
-  g.position.set(x, 0, z);
-  return g;
-}
+// VEGETAÇÃO: árvores, palmeiras e arbustos em ./vegetation.js
 
 // ---------------------------------------------------- MOBILIÁRIO URBANO ------
 function streetLamp(x, z, ry) {
@@ -292,31 +205,6 @@ function speedSign(x, z, ry) {
 // Edificação genérica do entorno (volume com janelas) — complemento
 // Poste de concreto seção duplo-T (afunilado), cruzeta, isoladores e, opcional,
 // transformador. Fiação em catenária entre postes consecutivos de cada linha.
-// Arbusto: vários tufos irregulares de folhagem (textura de folhas, cor por vértice),
-// galhos curtos e, opcionalmente, flores — no lugar de esferas lisas.
-function shrub(x, z, r = 0.8, flowerM = null) {
-  const { leafMat } = makeTreeProto();
-  const g = group('arbusto');
-  rand(Math.floor(x * 13 + z * 7) + 991);
-  const geos = [];
-  for (let i = 0; i < 7; i++) {
-    const rr = r * (0.45 + rand() * 0.35);
-    const ico = new THREE.IcosahedronGeometry(rr, 2);
-    const p = ico.attributes.position;
-    for (let k = 0; k < p.count; k++) { const n = 0.72 + rand() * 0.5; p.setXYZ(k, p.getX(k) * n, p.getY(k) * n * 0.8, p.getZ(k) * n); }
-    const a = rand() * Math.PI * 2, d = rand() * r * 0.6;
-    ico.translate(Math.cos(a) * d, rr * 0.75 + rand() * r * 0.35, Math.sin(a) * d);
-    ico.computeVertexNormals();
-    const col = new Float32Array(p.count * 3), base = 0.95 + rand() * 0.35;
-    for (let k = 0; k < p.count; k++) { const kk = base * (0.8 + rand() * 0.3); col[k * 3] = 0.5 * kk; col[k * 3 + 1] = 0.82 * kk; col[k * 3 + 2] = 0.36 * kk; }
-    ico.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    geos.push(ico.toNonIndexed());
-  }
-  const m = new THREE.Mesh(mergeGeometries(geos), leafMat); m.castShadow = true; m.receiveShadow = true; g.add(m);
-  if (flowerM) for (let k = 0; k < 14; k++) { const a = rand() * 6.28, h = 0.4 + rand() * 0.6; g.add(sphere(0.035, flowerM, { x: Math.cos(a) * r * 0.85, y: r * h + 0.2, z: Math.sin(a) * r * 0.8, seg: 6 })); }
-  g.position.set(x, 0.18, z);
-  return g;
-}
 function concretePole(x, z, ry, trafo) {
   const g = group('poste_concreto');
   const H = 10.5;
@@ -472,7 +360,7 @@ export function entorno(d, ctx) {
   }
   g.add(treesInstanced(trees));
   // palmeiras e arbustos no canteiro (fotos 05/06)
-  for (const x of [-30, -8, 14, 42]) g.add(palm(x, (AV.canteiro[0] + AV.canteiro[1]) / 2 + 1, 5 + (x % 3)));
+  for (const x of [-30, -8, 14, 42]) g.add(palm(x, (AV.canteiro[0] + AV.canteiro[1]) / 2 + 1, 5.5 + Math.abs(x % 3), x));
   const bushM = new THREE.MeshStandardMaterial({ color: 0x3f6b2a, roughness: 0.9 });
   for (let x = -60; x < 60; x += 6) g.add(shrub(x + 2, AV.canteiro[0] + 0.9, 0.7));
 

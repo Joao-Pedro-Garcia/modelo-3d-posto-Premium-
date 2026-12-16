@@ -267,8 +267,8 @@ Iluminação:
 ## 11. Limitações conhecidas
 
 - Nenhuma medida foi levantada no local. Veja o campo `status`.
-- Carros e frentistas são procedurais, estilizados e sem marca.
-- Árvores são procedurais, com tufos de folhagem e baixo detalhe a distância.
+- Carros e frentistas são procedurais e sem marca. Foram detalhados (carroceria com caixas de roda, rodas completas, interior; corpo, rosto, mãos e uniforme), mas não equivalem a modelos escaneados.
+- Árvores são procedurais (galhos ramificados e copas de folhas recortadas). As espécies são aproximadas pelas fotos, não identificadas botanicamente.
 - Não há iluminação global calculada. A luz rebatida é aproximada por ambiente e por uma emissão leve no forro.
 - Os testes visuais foram feitos em renderização por software (Chromium headless/SwiftShader). Não houve teste em GPU dedicada nem em celular real.
 

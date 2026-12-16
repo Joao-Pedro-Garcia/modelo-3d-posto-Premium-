@@ -3,6 +3,7 @@
 // cima). Todas as peças recebem sombras e podem ser registradas como colisores.
 // =============================================================================
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { M, Msized } from '../core/Materials.js';
 
@@ -97,6 +98,63 @@ export function lathe(profile, material, { seg = 32, x = 0, y = 0, z = 0, shadow
   return mesh;
 }
 
+// Loft de anéis elípticos ao longo de um eixo (formas orgânicas: corpo, membros,
+// cabeça, calçados, bicos). sections: [[t, rx, rz, cx = 0, cz = 0, exp = 2], ...]
+// t = posição ao longo do eixo; rx/rz = semieixos; cx/cz = deslocamento do
+// centro; exp = expoente da superelipse (2 = elipse, >2 = mais "quadrado").
+// Interpolação Catmull-Rom entre seções (sub anéis por trecho). axis: 'y'|'z'|'x'.
+// UV: u ao redor (u = 0 no lado -X, 0,25 na frente +Z, 0,5 em +X, 0,75 atrás),
+// v ao longo do eixo. Tampas fechadas nas extremidades.
+export function loftGeo(sections, { radial = 16, sub = 3, axis = 'y', cap = true } = {}) {
+  const S = sections.map((s) => [s[0], s[1], s[2], s[3] ?? 0, s[4] ?? 0, s[5] ?? 2]);
+  const rings = [];
+  const cr = (a, b, c, d, t) => 0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (-a + 3 * b - 3 * c + d) * t * t * t);
+  for (let i = 0; i < S.length - 1; i++) {
+    const a = S[Math.max(0, i - 1)], b = S[i], c = S[i + 1], d = S[Math.min(S.length - 1, i + 2)];
+    for (let k = 0; k < sub; k++) {
+      const t = k / sub;
+      rings.push(b.map((_, j) => (j === 5 ? b[5] + (c[5] - b[5]) * t : cr(a[j], b[j], c[j], d[j], t))));
+    }
+  }
+  rings.push(S[S.length - 1]);
+  const pos = [], uv = [], idx = [];
+  const P = (t, x, z) => (axis === 'y' ? [x, t, z] : axis === 'z' ? [x, z, t] : [t, z, x]);
+  const n = rings.length;
+  rings.forEach((r, i) => {
+    const [t, rx, rz, cx, cz, e] = r;
+    for (let j = 0; j <= radial; j++) {
+      const a = (j / radial) * Math.PI * 2;
+      const c = -Math.cos(a), s = Math.sin(a);
+      const x = cx + Math.sign(c) * Math.pow(Math.abs(c), 2 / e) * Math.max(0, rx);
+      const z = cz + Math.sign(s) * Math.pow(Math.abs(s), 2 / e) * Math.max(0, rz);
+      pos.push(...P(t, x, z)); uv.push(j / radial, i / (n - 1));
+    }
+  });
+  const inc = rings[n - 1][0] > rings[0][0];
+  const flip = axis === 'z' ? !inc : inc; // triângulos com a face para fora
+  for (let i = 0; i < n - 1; i++) for (let j = 0; j < radial; j++) {
+    const a = i * (radial + 1) + j, b = a + radial + 1;
+    if (flip) idx.push(a, a + 1, b, b, a + 1, b + 1); else idx.push(a, b, a + 1, b, b + 1, a + 1);
+  }
+  if (cap) for (const [i, f] of [[0, flip], [n - 1, !flip]]) {
+    const [t, , , cx, cz] = rings[i];
+    const c0 = pos.length / 3; pos.push(...P(t, cx, cz)); uv.push(0.5, i ? 1 : 0);
+    for (let j = 0; j < radial; j++) { const a = i * (radial + 1) + j; if (f) idx.push(c0, a + 1, a); else idx.push(c0, a, a + 1); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+export function loft(sections, material, opts = {}) {
+  const m = new THREE.Mesh(loftGeo(sections, opts), mat(material));
+  m.castShadow = opts.shadow ?? true; m.receiveShadow = true;
+  if (opts.x || opts.y || opts.z) m.position.set(opts.x || 0, opts.y || 0, opts.z || 0);
+  return m;
+}
+
 // Extrusão de perfil 2D (x,y) ao longo de Z com profundidade d
 export function extrude(shapePts, depth, material, { bevel = 0, bevelSeg = 2, x = 0, y = 0, z = 0, holes = [], curveSeg = 12 } = {}) {
   const s = new THREE.Shape(shapePts.map(([a, b]) => new THREE.Vector2(a, b)));
@@ -173,3 +231,37 @@ export function freeze(obj) {
 
 // Desativa sombras projetadas em peças pequenas (otimização)
 export function noShadow(obj) { obj.traverse((o) => { if (o.isMesh) o.castShadow = false; }); return obj; }
+
+// Mescla as malhas rígidas de um grupo por material (menos chamadas de desenho).
+// deep = true: achata toda a subárvore (peças sem articulação: mão, bico,
+// calçado, cabeça); deep = false: só os filhos diretos (grupos articulados).
+export function mergeChildren(root, { deep = false } = {}) {
+  root.updateMatrixWorld(true);
+  const inv = root.matrixWorld.clone().invert();
+  const by = new Map();
+  const consider = (o) => {
+    if (!o.isMesh || o.isInstancedMesh || o.children.length || o.userData.interact || o.userData.noMerge || Array.isArray(o.material)) return;
+    (by.get(o.material) || by.set(o.material, []).get(o.material)).push(o);
+  };
+  if (deep) root.traverse((o) => { if (o !== root) consider(o); });
+  else root.children.forEach(consider);
+  for (const [m, list] of by) {
+    if (list.length < 2) continue;
+    const geos = list.map((o) => {
+      const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+      for (const a of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(a)) g.deleteAttribute(a);
+      if (!g.attributes.normal) g.computeVertexNormals();
+      if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+      g.morphAttributes = {};
+      g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld));
+      return g;
+    });
+    const merged = mergeGeometries(geos);
+    if (!merged) continue;
+    const mesh = new THREE.Mesh(merged, m);
+    mesh.castShadow = list.some((o) => o.castShadow); mesh.receiveShadow = true;
+    list.forEach((o) => o.parent.remove(o));
+    root.add(mesh);
+  }
+  return root;
+}

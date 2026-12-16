@@ -3,7 +3,7 @@
 // placas, totem e painel de preços.
 // =============================================================================
 import * as THREE from 'three';
-import { box, boxB, rbox, cyl, plane, decal, group, tube, extrude, sphere, mat } from './helpers.js';
+import { box, boxB, rbox, cyl, plane, decal, group, tube, extrude, sphere, mat, loft, mergeChildren } from './helpers.js';
 import { M, Msized, emissiveFor } from '../core/Materials.js';
 import { dynamicTexture, signTexture, drawPecten, fitText, slatCeiling, withRepeat, SIGN_FONT, BOLD_FONT } from '../core/Textures.js';
 import * as G from './graphics.js';
@@ -311,76 +311,143 @@ export function drawPumpDisplay(c, w, h, { total = 0, litros = 0, preco = 0, com
   c.fillText(`POS. ${pos}  ${combustivel}`.slice(0, 34), 44, h - 26);
 }
 
+// Bico de abastecimento: corpo fundido (cabeça), punho com capa colorida
+// (cor do combustível), alavanca de acionamento, guarda-mão em arco, bico de
+// descarga afunilado com mola, giratório e ponteira da mangueira.
+// Referencial: punho no eixo Y, bico de descarga para +Z no topo, mangueira embaixo.
 function nozzleModel(color) {
   const g = group('bico');
-  const body = rbox(0.06, 0.16, 0.05, 0.015, new THREE.MeshStandardMaterial({ color: 0x7c8086, metalness: 0.85, roughness: 0.35 }), { y: 0 });
-  g.add(body);
-  const grip = rbox(0.05, 0.14, 0.045, 0.02, new THREE.MeshStandardMaterial({ color, roughness: 0.5 }), { y: -0.04, z: -0.005 });
-  grip.rotation.x = 0.15; g.add(grip);
-  const spout = cyl(0.011, 0.011, 0.2, M('inox'), { y: 0.06, z: 0.09, seg: 10 });
-  spout.rotation.x = Math.PI / 2 - 0.35; g.add(spout);
-  const guard = tube([[0, -0.07, 0.03], [0, -0.1, 0.07], [0, -0.04, 0.1]], 0.006, 'metal_preto', { seg: 8, radial: 5 });
-  g.add(guard);
+  const alu = new THREE.MeshStandardMaterial({ color: 0x8c9096, metalness: 0.85, roughness: 0.32 });
+  const grip = new THREE.MeshStandardMaterial({ color, roughness: 0.55 });
+  // cabeça (fundido) e punho
+  g.add(loft([[0.045, 0.02, 0.028, 0, 0.004], [0.075, 0.024, 0.038, 0, 0.012], [0.1, 0.022, 0.036, 0, 0.014], [0.118, 0.016, 0.026, 0, 0.01]], alu, { radial: 12, sub: 2, shadow: false }));
+  g.add(loft([[-0.075, 0.019, 0.022, 0, -0.008], [-0.04, 0.021, 0.026, 0, -0.004], [0.0, 0.022, 0.027], [0.048, 0.021, 0.026, 0, 0.004]], grip, { radial: 12, sub: 2, shadow: false }));
+  // estrias da capa do punho
+  for (let i = 0; i < 5; i++) g.add(loft([[-0.06 + i * 0.022, 0.0225, 0.0275], [-0.054 + i * 0.022, 0.0225, 0.0275]], M('plastico_preto'), { radial: 12, sub: 1, cap: false, shadow: false }));
+  // bico de descarga com mola
+  const spout = tube([[0, 0.098, 0.035], [0, 0.104, 0.1], [0, 0.088, 0.17], [0, 0.07, 0.215]], 0.0105, M('inox'), { seg: 16, radial: 10, shadow: false });
+  g.add(spout);
+  for (let i = 0; i < 6; i++) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.0125, 0.0022, 5, 14), M('inox')); r.position.set(0, 0.101 - i * 0.0008, 0.06 + i * 0.012); r.rotation.y = 0; r.rotation.x = 0.05; g.add(r); }
+  const tip = cyl(0.0085, 0.0105, 0.02, 'inox', { y: 0.068, z: 0.222, seg: 10, shadow: false }); tip.rotation.x = Math.PI / 2 + 0.35; g.add(tip);
+  // alavanca e guarda-mão
+  g.add(tube([[0, 0.055, 0.03], [0, 0.02, 0.05], [0, -0.035, 0.052], [0, -0.06, 0.045]], 0.007, alu, { seg: 10, radial: 6, shadow: false }));
+  g.add(tube([[0, 0.08, 0.04], [0, 0.05, 0.085], [0, -0.03, 0.09], [0, -0.075, 0.06], [0, -0.078, 0.02]], 0.0055, M('metal_preto'), { seg: 16, radial: 6, shadow: false }));
+  // giratório e ponteira da mangueira (base)
+  g.add(cyl(0.017, 0.017, 0.035, alu, { y: -0.092, z: -0.008, seg: 14, shadow: false }));
+  g.add(cyl(0.019, 0.019, 0.01, M('metal_preto'), { y: -0.11, z: -0.008, seg: 14, shadow: false }));
   // ponto de engate da mangueira (local)
-  g.userData.hoseLocal = new THREE.Vector3(0, -0.1, -0.02);
-  g.userData.tipLocal = new THREE.Vector3(0, 0.12, 0.19);
-  return g;
+  g.userData.hoseLocal = new THREE.Vector3(0, -0.115, -0.008);
+  g.userData.tipLocal = new THREE.Vector3(0, 0.065, 0.23);
+  return mergeChildren(g, { deep: true });
+}
+
+// textura de chapa perfurada (ventilação das colunas da bomba — fotos 03/05)
+function perforatedTex() {
+  return signTexture('chapa_perfurada', 64, 128, (c, w, h) => {
+    c.fillStyle = '#f2f3f3'; c.fillRect(0, 0, w, h);
+    c.fillStyle = '#9aa0a5';
+    for (let y = 4; y < h; y += 6) for (let x = 3 + ((y / 6) % 2) * 3; x < w; x += 6) { c.beginPath(); c.arc(x, y, 1.6, 0, 7); c.fill(); }
+  });
+}
+function speedSignTex() {
+  return signTexture('placa_5kmh', 128, 128, (c, w, h) => {
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(w / 2, h / 2, 62, 0, 7); c.fill();
+    c.strokeStyle = '#d0161b'; c.lineWidth = 11; c.beginPath(); c.arc(w / 2, h / 2, 55, 0, 7); c.stroke();
+    c.fillStyle = '#111'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `800 56px ${BOLD_FONT}`; c.fillText('5', w / 2, h / 2 - 6);
+    c.font = `700 16px ${BOLD_FONT}`; c.fillText('km/h', w / 2, h / 2 + 30);
+  });
 }
 
 export function bomba(d, ctx) {
   const { w, h, d: dd } = d.dims;
   const g = group('bomba');
   const white = M('metal_branco');
-  // base e gabinete hidráulico
-  g.add(boxB(w, 0.08, dd, 'inox', {}));
-  const cab = boxB(w * 0.92, 0.88, dd * 0.88, white, { y: 0.08 });
+  const seamM = new THREE.MeshStandardMaterial({ color: 0x9aa0a6, roughness: 0.6 });
+  // rodapé inox e gabinete hidráulico (portas com frisos, fechaduras e venezianas)
+  g.add(rbox(w + 0.02, 0.08, dd + 0.02, 0.012, 'inox', { y: 0.04 }));
+  const cab = rbox(w * 0.92, 0.86, dd * 0.86, 0.025, white, { y: 0.08 + 0.43 });
   g.add(ctx.collide(cab));
   const lowTex = pumpLowerTex();
   for (const s of [-1, 1]) {
-    g.add(decal(w * 0.86, 0.5, lowTex, { y: 0.4, z: s * (dd * 0.44 + 0.002), ry: s > 0 ? 0 : Math.PI }));
-    // grelhas de ventilação
-    for (let i = 0; i < 6; i++) g.add(box(w * 0.5, 0.012, 0.01, 'metal_cinza', { y: 0.74 + i * 0.025, z: s * (dd * 0.44 + 0.004), shadow: false }));
+    const zf = s * (dd * 0.43 + 0.002);
+    g.add(decal(w * 0.84, 0.5, lowTex, { y: 0.38, z: zf, ry: s > 0 ? 0 : Math.PI }));
+    // frisos das duas portas
+    for (const x of [-w * 0.43, 0, w * 0.43]) g.add(box(0.006, 0.78, 0.004, seamM, { x, y: 0.12, z: zf + s * 0.002, shadow: false }));
+    g.add(box(w * 0.86, 0.006, 0.004, seamM, { y: 0.9, z: zf + s * 0.002, shadow: false }));
+    for (const x of [-w * 0.05, w * 0.05]) { const lk = cyl(0.012, 0.012, 0.01, 'cromado', { x, y: 0.7, z: zf + s * 0.006, seg: 12, shadow: false }); lk.rotation.x = Math.PI / 2; g.add(lk); }
+    // venezianas
+    for (let i = 0; i < 6; i++) g.add(box(w * 0.5, 0.012, 0.012, 'metal_cinza', { y: 0.74 + i * 0.024, z: zf + s * 0.004, shadow: false }));
   }
-  // montantes laterais (pórtico) e topo
-  for (const sx of [-1, 1]) g.add(boxB(0.12, h - 0.08, dd, white, { x: sx * (w / 2 - 0.06), y: 0.08 }));
-  g.add(boxB(w, 0.16, dd, white, { y: h - 0.16 }));
-  g.add(boxB(w * 0.96, 0.04, dd * 1.04, 'metal_cinza', { y: h - 0.04 }));
+  // colunas laterais (pórtico) com chapa perfurada no topo e placa de 5 km/h
+  const perf = perforatedTex();
+  for (const sx of [-1, 1]) {
+    const cx = sx * (w / 2 - 0.07);
+    g.add(rbox(0.14, h - 0.08, dd, 0.02, white, { x: cx, y: 0.08 + (h - 0.08) / 2 }));
+    for (const s of [-1, 1]) {
+      g.add(decal(0.11, 0.5, perf, { x: cx, y: h - 0.5, z: s * (dd / 2 + 0.002), ry: s > 0 ? 0 : Math.PI }));
+      g.add(box(0.12, 0.004, 0.004, seamM, { x: cx, y: h - 0.77, z: s * (dd / 2 + 0.003), shadow: false }));
+    }
+    g.add(decal(0.4, 0.5, perf, { x: cx + sx * 0.071, y: h - 0.5, ry: sx * Math.PI / 2 }));
+  }
+  g.add(decal(0.11, 0.11, speedSignTex(), { x: w / 2 - 0.07, y: h - 0.95, z: dd / 2 + 0.004, transparent: true }));
+  g.add(decal(0.11, 0.11, speedSignTex(), { x: w / 2 - 0.07, y: h - 0.95, z: -dd / 2 - 0.004, ry: Math.PI, transparent: true }));
+  // travessa superior arredondada + friso cinza
+  g.add(rbox(w, 0.16, dd, 0.03, white, { y: h - 0.08 }));
+  g.add(rbox(w * 0.97, 0.03, dd * 1.03, 0.01, 'metal_cinza', { y: h - 0.01 }));
   // cabeça eletrônica (displays nas duas faces)
-  const head = boxB(w * 0.74, 0.55, dd * 0.7, white, { y: 1.15 });
+  const head = rbox(w * 0.74, 0.55, dd * 0.7, 0.03, white, { y: 1.15 + 0.275 });
   g.add(head);
+  if (d.topo) {
+    // topper promocional sobre a cabeça (foto 03): caixa rosa com V-Power
+    const topTex = signTexture('topper_vpower', 256, 160, (c, W, H) => {
+      const gr = c.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#f6a1a6'); gr.addColorStop(1, '#e97c86'); c.fillStyle = gr; c.fillRect(0, 0, W, H);
+      c.fillStyle = '#fff'; c.textAlign = 'center'; c.font = `800 30px ${BOLD_FONT}`; c.fillText('V-Power', W / 2, H * 0.55);
+      c.font = `600 15px ${BOLD_FONT}`; c.fillText('Shell', W / 2, H * 0.3);
+    });
+    g.add(rbox(0.46, 0.32, 0.22, 0.02, new THREE.MeshStandardMaterial({ color: 0xee8a93, roughness: 0.5 }), { y: 1.7 + 0.16 }));
+    for (const s of [-1, 1]) g.add(decal(0.43, 0.29, topTex, { y: 1.86, z: s * 0.111, ry: s > 0 ? 0 : Math.PI }));
+  }
   const api = { id: d.id, faces: {}, group: g, codigoBox: d.codigoBox };
   const [posN, posS] = d.posicoes || [1, 2];
   const stTex = pumpStickersTex();
+  const keyM = new THREE.MeshStandardMaterial({ color: 0xc9cdd1, metalness: 0.7, roughness: 0.3 });
+  const glassDisp = new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.12, roughness: 0.02, clearcoat: 1, depthWrite: false });
   for (const s of [-1, 1]) {
     const posNum = s < 0 ? posN : posS;
     const zf = s * (dd * 0.35 + 0.002), ry = s > 0 ? 0 : Math.PI;
     const dt = dynamicTexture(512, 300);
     drawPumpDisplay(dt.ctx, 512, 300, { pos: posNum });
     dt.texture.needsUpdate = true;
-    const disp = new THREE.Mesh(new THREE.PlaneGeometry(0.52, 0.3), new THREE.MeshStandardMaterial({ map: dt.texture, emissive: 0xffffff, emissiveMap: dt.texture, emissiveIntensity: 0.55, roughness: 0.25 }));
-    disp.position.set(-0.1, 1.48, zf + s * 0.001); disp.rotation.y = ry;
+    const disp = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.29), new THREE.MeshStandardMaterial({ map: dt.texture, emissive: 0xffffff, emissiveMap: dt.texture, emissiveIntensity: 0.55, roughness: 0.25 }));
+    disp.position.set(-0.1, 1.48, zf + s * 0.004); disp.rotation.y = ry;
     g.add(disp);
-    // moldura do display
-    const fr = box(0.58, 0.36, 0.02, 'plastico_preto', { x: -0.1, y: 1.48, z: zf - s * 0.005, shadow: false });
-    g.add(fr);
-    // teclado + leitor de cartão
-    const kp = box(0.16, 0.2, 0.03, 'plastico_preto', { x: 0.3, y: 1.45, z: zf + s * 0.012, shadow: false });
-    g.add(kp);
-    const keysTex = signTexture('teclado', 64, 80, (c, W, H) => { c.fillStyle = '#222'; c.fillRect(0, 0, W, H); c.fillStyle = '#bbb'; for (let i = 0; i < 12; i++) c.fillRect(6 + (i % 3) * 19, 8 + Math.floor(i / 3) * 18, 14, 12); });
-    g.add(decal(0.13, 0.16, keysTex, { x: 0.3, y: 1.44, z: zf + s * 0.028, ry }));
+    // moldura (bisel) e vidro do display
+    g.add(rbox(0.58, 0.36, 0.03, 0.012, 'plastico_preto', { x: -0.1, y: 1.48, z: zf - s * 0.008, shadow: false }));
+    const gl = new THREE.Mesh(new THREE.PlaneGeometry(0.52, 0.31), glassDisp); gl.position.set(-0.1, 1.48, zf + s * 0.008); gl.rotation.y = ry; gl.renderOrder = 2; g.add(gl);
+    // teclado (12 teclas em relevo), leitor de cartão com LED e saída de cupom
+    g.add(rbox(0.16, 0.22, 0.03, 0.01, 'plastico_preto', { x: 0.3, y: 1.46, z: zf + s * 0.008, shadow: false }));
+    for (let k = 0; k < 12; k++) g.add(rbox(0.03, 0.026, 0.012, 0.004, keyM, { x: 0.3 + ((k % 3) - 1) * 0.04, y: 1.52 - Math.floor(k / 3) * 0.036, z: zf + s * 0.027, shadow: false }));
+    g.add(box(0.11, 0.008, 0.012, new THREE.MeshStandardMaterial({ color: 0x050505 }), { x: 0.3, y: 1.6, z: zf + s * 0.026, shadow: false }));
+    g.add(box(0.012, 0.006, 0.006, emissiveFor('led_bomba', 0x37ff6a, 2), { x: 0.37, y: 1.6, z: zf + s * 0.03, shadow: false }));
+    g.add(box(0.1, 0.006, 0.01, new THREE.MeshStandardMaterial({ color: 0x050505 }), { x: 0.3, y: 1.34, z: zf + s * 0.022, shadow: false }));
     // adesivos de produtos/preços
     g.add(decal(w * 0.7, 0.26, stTex, { y: 1.26, z: zf + s * 0.002, ry }));
-    // coldres e bicos (4 por face)
+    // coldres (receptáculos) e bicos (4 por face)
     const nozzles = {};
     FUELS.forEach((f, i) => {
       const x = -0.42 + i * 0.28;
-      const holster = box(0.09, 0.07, 0.08, 'plastico_preto', { x, y: 1.02, z: s * (dd * 0.44 + 0.04), shadow: false });
-      g.add(holster);
+      const hz = s * (dd * 0.44 + 0.045);
+      g.add(rbox(0.085, 0.1, 0.085, 0.015, 'plastico_preto', { x, y: 1.02, z: hz, shadow: false }));
+      g.add(box(0.05, 0.004, 0.05, new THREE.MeshStandardMaterial({ color: 0x020202 }), { x, y: 1.072, z: hz, shadow: false }));
+      g.add(box(0.07, 0.03, 0.01, new THREE.MeshStandardMaterial({ color: new THREE.Color(f.bico), roughness: 0.5 }), { x, y: 0.985, z: hz + s * 0.043, shadow: false }));
       const nz = nozzleModel(f.bico);
       nz.position.set(x, 1.1, s * (dd * 0.44 + 0.07));
       nz.rotation.y = s > 0 ? 0 : Math.PI;
       g.add(nz);
-      const outlet = new THREE.Vector3(x * 0.9, h - 0.18, s * 0.18);
+      // saída da mangueira sob a travessa: giratório com colar
+      const outlet = new THREE.Vector3(x * 0.9, h - 0.2, s * 0.18);
+      g.add(cyl(0.022, 0.022, 0.05, 'metal_cinza', { x: outlet.x, y: outlet.y + 0.03, z: outlet.z, seg: 12, shadow: false }));
+      g.add(cyl(0.028, 0.028, 0.012, 'cromado', { x: outlet.x, y: outlet.y + 0.005, z: outlet.z, seg: 12, shadow: false }));
       const hose = new THREE.Mesh(new THREE.BufferGeometry(), M('mangueira_preta')); hose.userData.noMerge = true;
       hose.castShadow = true;
       g.add(hose);
@@ -398,13 +465,13 @@ export function bomba(d, ctx) {
       c.fillStyle = '#fff'; c.font = `600 11px ${BOLD_FONT}`; c.fillText('Antes de abastecer,', W / 2, 78); c.fillText('digite este código:', W / 2, 94);
       c.fillStyle = G.SHELL_YELLOW; c.font = `800 26px ${BOLD_FONT}`; c.fillText(d.codigoBox || '833 601', W / 2, 140);
     });
-    g.add(box(0.2, 0.3, 0.02, 'plastico_preto', { x: w / 2 + 0.05, y: 1.75, z: s * 0.2, shadow: false }));
+    g.add(rbox(0.2, 0.3, 0.02, 0.006, 'plastico_preto', { x: w / 2 + 0.05, y: 1.75, z: s * 0.2, shadow: false }));
     g.add(decal(0.19, 0.28, boxTex, { x: w / 2 + 0.05, y: 1.75, z: s * 0.212, ry }));
     api.faces[posNum] = { side: s, display: dt, nozzles };
     ctx.interact(disp, { label: `Bomba ${d.id.slice(-1)} — posição ${posNum}: abastecer`, icon: '⛽', action: () => ctx.services.fueling?.open(d.id, posNum) });
     ctx.interact(head, { label: `Bomba — posição ${posNum}`, icon: '⛽', action: () => ctx.services.fueling?.open(d.id, posNum) });
   }
-  // etiqueta "INMETRO"/lacre (detalhe) nas laterais
+  // etiqueta de lacre (detalhe) nas laterais
   for (const sx of [-1, 1]) g.add(box(0.005, 0.06, 0.1, 'acm_vermelho', { x: sx * (w / 2 + 0.001), y: 0.7, shadow: false }));
   api.setDisplay = (posNum, data) => {
     const f = api.faces[posNum]; if (!f) return;
@@ -432,11 +499,11 @@ function updateHose(pumpGroup, n) {
   const dist = a.distanceTo(end);
   const sag = Math.max(0.15, 1.6 - dist * 0.55);
   const mid1 = new THREE.Vector3(a.x, a.y - 0.25, a.z + n.side * 0.08);
-  const low = new THREE.Vector3((a.x + end.x) / 2, Math.max(0.35, Math.min(a.y, end.y) - sag), (a.z + end.z) / 2 + n.side * 0.25);
+  const low = new THREE.Vector3((a.x + end.x) / 2, Math.max(0.2, Math.min(a.y, end.y) - sag), (a.z + end.z) / 2 + n.side * 0.25);
   const mid2 = new THREE.Vector3(end.x, end.y - 0.18, end.z - n.side * 0.02);
   const curve = new THREE.CatmullRomCurve3([a, mid1, low, mid2, end], false, 'centripetal');
   const old = n.hose.geometry;
-  n.hose.geometry = new THREE.TubeGeometry(curve, 40, 0.017, 8, false);
+  n.hose.geometry = new THREE.TubeGeometry(curve, 48, 0.0185, 10, false);
   old.dispose();
 }
 

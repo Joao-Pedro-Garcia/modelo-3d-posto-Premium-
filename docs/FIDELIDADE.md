@@ -20,7 +20,7 @@ O checklist completo, elemento por elemento (147 IDs), é gerado dentro do aplic
 | Cobertura, forro branco de lâminas, borda sul convexa, quina SO arredondada | 🟡 | fotos 02, 05, 06, 09, rua02. Altura livre ≈5,2 m e raios das quinas (6 m) estimados; quina SE sem foto |
 | Claraboia em arcos entre a edificação e a cobertura | 🟢 | fotos 01, 04, 07 |
 | 3 ilhas em linha, colunas com números 1-2 / 3-4 / 5-6 | 🟢 | fotos 02, 03, 05 |
-| Bombas brancas com 4 bicos por face, displays e placa BOX roxa | 🟡 | fotos 03, 05, 06. Modelo genérico, não é cópia de fabricante |
+| Bombas brancas com 4 bicos por face, displays e placa BOX roxa | 🟡 | fotos 03, 05, 06. Pórtico com colunas de chapa perfurada e placa 5 km/h, travessa com saídas giratórias das mangueiras, cabeça eletrônica (display com vidro, teclado em relevo, leitor de cartão, saída de cupom), gabinete com portas, fechaduras e venezianas. Bicos com punho colorido, alavanca, guarda-mão, bico com mola e giratório. Topper rosa V-Power só na bomba 1 (foto 03). Modelo genérico, não é cópia de fabricante; medidas estimadas |
 | Placas suspensas Shell V-Power | 🟢 | fotos 02, 03 |
 | Totem na esquina e painel de preços (6,39 · 6,79 · 6,78) | 🟢 | fotos 06, 09. O preço do V-Power não estava legível e é fictício |
 | Base zebrada, placa "proibido estacionar" | 🟢 | fotos 06, 09 |
@@ -54,11 +54,11 @@ O checklist completo, elemento por elemento (147 IDs), é gerado dentro do aplic
 ## Criações autorizadas
 | Item | Observação |
 |---|---|
-| Avenida sul, rua leste, semáforos, edificações distantes e vegetação do entorno | genéricos, sem marcas |
-| 6 carros esportivos (1 por posição) | procedurais, sem marca; não reproduzem modelos reais |
-| 6 frentistas com uniforme inspirado na identidade Shell | procedurais e estilizados, sem realismo fotográfico de pessoas |
+| Avenida sul, rua leste, semáforos, edificações distantes e vegetação do entorno | genéricos, sem marcas. Árvores com tronco afunilado e galhos ramificados, copa de folhas recortadas (copa larga, como nas fotos 02/05/06 e rua01-03); palmeiras com estipe anelado e folhas pinadas; arbustos de folhas |
+| 6 carros esportivos (1 por posição) | procedurais, sem marca; não reproduzem modelos reais. Carroceria paramétrica com caixas de roda recortadas, faróis/DRL/lanternas que acompanham a lataria, colunas e teto, frisos de portas, saias, grade em colmeia, retrovisores, rodas com pneu de banda e flancos, aro com raios duplos, porcas, disco ventilado e pinça; interior com painel, volante e bancos com abas |
+| 6 frentistas com uniforme inspirado na identidade Shell | procedurais, pessoas genéricas. Corpo modelado por seções (tronco, membros afunilados), rosto com olhos, nariz, lábios e orelhas, mãos com dedos, calçados com sola; camisa polo vermelha (foto 03) com gola e punhos amarelos, faixa refletiva e símbolo; calça com faixas refletivas; boné com aba curva |
 
 ## Limitações conhecidas
-- Os carros e os frentistas são geometria procedural (sem modelos 3D externos). São coerentes em escala e em animação, mas não têm o nível de detalhe de um modelo escaneado.
+- Os carros e os frentistas são geometria procedural (sem modelos 3D externos). Foram detalhados (ver acima), mas não têm o nível de um modelo escaneado: rostos e mãos são simplificados e não há tecido simulado.
 - Os presets do modo Comparar são pontos de vista **estimados**. Ajuste-os e use "Salvar ponto de vista".
 - A Troca de Óleo, o depósito, o fundo dos sanitários e o arquivo da Administração não aparecem nas referências e foram completados de forma coerente (status 🟠/🟡).

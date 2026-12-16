@@ -90,6 +90,15 @@ export class Engine {
       ao.blendIntensity = 0.85;
       ao.updateGtaoMaterial({ radius: 0.6, distanceExponent: 1.5, thickness: 1.2, scale: 1.0, samples: 12 });
       ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12 });
+      // O GTAO desenha normais/profundidade com material único, que ignora o
+      // recorte alfa das folhas: os cartões de folhagem apareceriam como
+      // retângulos escuros contra o céu. Eles ficam fora do buffer do AO.
+      const renderAO = ao.render.bind(ao);
+      ao.render = (...args) => {
+        const hidden = [];
+        this.scene.traverse((o) => { if (o.userData.noAO && o.visible) { o.visible = false; hidden.push(o); } });
+        try { renderAO(...args); } finally { hidden.forEach((o) => { o.visible = true; }); }
+      };
       comp.addPass(ao);
       this.aoPass = ao;
     } else this.aoPass = null;
