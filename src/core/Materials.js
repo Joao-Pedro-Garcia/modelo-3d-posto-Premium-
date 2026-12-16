@@ -32,16 +32,21 @@ export function initMaterials() {
   std('calcada', { ...T.withRepeat(T.sidewalk(), 1, 1), roughness: 1 }, 'Calçada de concreto');
   std('meio_fio', { color: 0xb9b6ae, roughness: 0.85 }, 'Meio-fio de concreto');
   std('grama', { ...T.withRepeat(T.grass(), 1, 1), roughness: 1 }, 'Grama');
+  std('pastilha_branca', { ...T.withRepeat(T.mosaicWhite(), 1, 1), roughness: 1, envMapIntensity: 0.8 }, 'Pastilha cerâmica branca 10×10');
+  std('grama_terra', { ...T.withRepeat(T.grassSoil(), 1, 1), roughness: 1 }, 'Canteiro: grama com terra vermelha');
   std('terra', { color: 0x6b5641, roughness: 1 }, 'Terra');
   std('gabiao', { ...T.withRepeat(T.gabion(), 1, 1), roughness: 1 }, 'Muro de gabião');
 
   std('porcelanato_bege', { ...T.withRepeat(T.porcelainFloor(), 1, 1), roughness: 1, envMapIntensity: 0.6 }, 'Porcelanato bege 60×60 polido');
   std('porcelanato_claro', { ...T.withRepeat(T.porcelainFloor('porc2', '#ece6db'), 1, 1), roughness: 1, envMapIntensity: 0.6 }, 'Porcelanato claro 60×60');
+  std('porcelanato_parede_wc', { ...T.withRepeat(T.wallTileBeige(), 1, 1), roughness: 1, envMapIntensity: 0.6 }, 'Porcelanato de parede bege 120×60 (sanitários, foto 13)');
   std('ceramica_branca', { ...T.withRepeat(T.wallTileWhite(), 1, 1), roughness: 1, envMapIntensity: 0.7 }, 'Revestimento cerâmico branco 30×60');
   std('pintura_branca', { ...T.withRepeat(T.paintedWall('br', '#eceae4'), 1, 1), roughness: 1, envMapIntensity: 0.3 }, 'Pintura acrílica branco gelo');
   std('pintura_cinza_claro', { ...T.withRepeat(T.paintedWall('cz', '#dcdcd8'), 1, 1), roughness: 1, envMapIntensity: 0.3 }, 'Pintura acrílica cinza claro');
   std('pintura_bege', { ...T.withRepeat(T.paintedWall('bg', '#d9cbb7'), 1, 1), roughness: 1, envMapIntensity: 0.3 }, 'Pintura acrílica bege (Administração)');
-  std('gesso_forro', { color: 0xf3f2ee, roughness: 0.95, envMapIntensity: 0.2 }, 'Forro de gesso');
+  // leve emissão = luz rebatida pelo piso (o motor em tempo real não calcula a
+  // iluminação indireta; sem isso o forro dos ambientes fica cinza-escuro)
+  std('gesso_forro', { color: 0xf3f2ee, roughness: 0.95, envMapIntensity: 0.35, emissive: 0xfff8ee, emissiveIntensity: 0.3 }, 'Forro de gesso');
   std('porcelanato_textura', { ...T.withRepeat(T.textileTile(), 1, 1), roughness: 1, envMapIntensity: 0.5 }, 'Porcelanato bege texturizado (divisórias WC)');
 
   std('madeira_carvalho', { ...T.withRepeat(T.wood('oak', '#b58a5a', '#8a6038'), 1, 1), roughness: 1, envMapIntensity: 0.5 }, 'MDF carvalho claro');

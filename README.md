@@ -17,13 +17,13 @@ O `dist-single/index.html` abre direto no navegador, sem servidor: basta dar doi
 
 | Área | Conteúdo |
 |---|---|
-| Pátio | Cobertura com forro de lâminas e curva ao sul, claraboia em arcos, 3 ilhas com 3 bombas (6 posições), colunas numeradas, placas V-Power, totem, painel de preços, base zebrada, canaletas, cones, extintor sobre carreta |
+| Pátio | Cobertura com forro de lâminas, borda sul convexa e quina sudoeste arredondada, testeira branco/amarelo/vermelho com o caixote do Pecten na quina noroeste (fotos da rua), claraboia em arcos, 3 ilhas com 3 bombas (6 posições), colunas numeradas, placas V-Power, totem, painel de preços, base zebrada, canaletas, cones, extintor sobre carreta |
 | Fachada | Ala A: Loja ("pralevar / Bem-vindo"), Sanitários, Troca de Óleo e Caixa (guichês com grade). Ala B: Escritório e Administração (vidro fumê com grade) |
-| Loja (Shell Select) | Balcão de café com máquina espresso animada, vitrine de salgados e pão de queijo, PDV, cardápio, 5 refrigeradores com portas que abrem e produtos individuais, gôndola, **4 mesas centrais** com 4 cadeiras cada e **bancada fixa junto ao vidro** com banquetas altas (não é uma 5ª mesa) |
+| Loja (Shell Select) | Balcão de café com máquina espresso animada, vitrine de salgados e pão de queijo, PDV, cardápio, 5 refrigeradores com portas que abrem e produtos individuais, gôndola, **4 mesas centrais** com 4 cadeiras cada. Café e vitrine de alimentação ficam na lateral da mesa 2. Sem bancada nem banquetas junto ao vidro (removidas por decisão do cliente) |
 | Sanitários | Masculino: bancada com pia em uma parede lateral, mictórios à frente, 3 cabines na outra parede lateral. Feminino: 3 cabines, sem mictórios |
 | Escritório | Armário alto preto, mesa em L, painel preto com avisos, multifuncional, PCs, quadros de alvarás, ar-condicionado split, quadro de iluminação, sala de apoio com bancada e armário aéreo, WC dos funcionários com o rack de rede sobre o espelho |
 | Administração | Lambri tabaco, mesa diretoria, cadeira presidente e de visitantes, sofá azul-marinho, TV com CFTV de 25 canais, persiana (abre e fecha), frigobar, planta, arquivo |
-| Entorno (criação autorizada) | Avenida com canteiro, ruas laterais, calçadas, semáforos, postes, árvores e edificações genéricas |
+| Entorno | Rua oeste com canteiro de grama e terra vermelha, postes de concreto e fiação (fotos da rua); lateral oeste da loja com o letreiro "Posto Premium"; vizinho comercial ao norte. Criação autorizada: avenida, rua leste, semáforos e edificações genéricas |
 
 ## Interatividade
 
@@ -34,7 +34,7 @@ O `dist-single/index.html` abre direto no navegador, sem servidor: basta dar doi
   - Pedir café, com animação de extração.
   - Escolher salgados e snacks.
   - Pagar no PDV.
-  - Sentar nas mesas, nas banquetas e nas cadeiras.
+  - Sentar nas cadeiras das mesas e do escritório.
 - **Portas:** abrem e fecham, inclusive as portas das cabines. Também é possível operar a persiana, ligar e desligar monitores, faróis e motor dos carros, dar descarga e usar a impressora.
 - **Horários:** manhã, meio-dia, tarde, pôr do sol e noite. À noite acendem testeira, totem, cobertura, postes e faróis.
 - **Som** sintetizado e espacial: trânsito, pássaros ou grilos, bomba, portas, café e motor. Pode ser ligado e desligado.

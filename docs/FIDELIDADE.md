@@ -17,7 +17,7 @@ O checklist completo, elemento por elemento (147 IDs), é gerado dentro do aplic
 ## Pátio e cobertura
 | Item | Status | Referência / observação |
 |---|---|---|
-| Cobertura, forro branco de lâminas, curva no lado sul | 🟡 | fotos 02, 05, 06, 09. Altura livre ≈5,2 m estimada |
+| Cobertura, forro branco de lâminas, borda sul convexa, quina SO arredondada | 🟡 | fotos 02, 05, 06, 09, rua02. Altura livre ≈5,2 m e raios das quinas (6 m) estimados; quina SE sem foto |
 | Claraboia em arcos entre a edificação e a cobertura | 🟢 | fotos 01, 04, 07 |
 | 3 ilhas em linha, colunas com números 1-2 / 3-4 / 5-6 | 🟢 | fotos 02, 03, 05 |
 | Bombas brancas com 4 bicos por face, displays e placa BOX roxa | 🟡 | fotos 03, 05, 06. Modelo genérico, não é cópia de fabricante |
@@ -25,7 +25,9 @@ O checklist completo, elemento por elemento (147 IDs), é gerado dentro do aplic
 | Totem na esquina e painel de preços (6,39 · 6,79 · 6,78) | 🟢 | fotos 06, 09. O preço do V-Power não estava legível e é fictício |
 | Base zebrada, placa "proibido estacionar" | 🟢 | fotos 06, 09 |
 | Cones, extintor sobre carreta, canaletas, tampa metálica | 🟢 | fotos 07, 09 |
-| Testeira com identidade Shell | 🟣 | criada conforme autorização |
+| Testeira: faixas branco 32 % / amarelo 47 % / vermelho 17 % / filete branco 4 %, caixote do Pecten sobre a faixa na quina NO | 🟡 | fotos rua01, rua02, rua03 (proporções medidas em pixels na rua02). Altura total e tamanho do caixote estimados pela proporção |
+| Lateral oeste da loja: letreiro "Posto Premium", faixa amarelo/vermelho, vitrine adesivada, pilar em pastilha | 🟡 | fotos rua01, rua03. Alturas estimadas; textos dos adesivos genéricos |
+| Rua oeste com canteiro central de grama e terra vermelha, postes de concreto com fiação, vizinho comercial ao norte | 🟡 | fotos rua01, rua03. Larguras estimadas; letreiros do vizinho genéricos (sem marcas reais) |
 
 ## Fachada
 | Item | Status | Referência / observação |
@@ -47,12 +49,12 @@ O checklist completo, elemento por elemento (147 IDs), é gerado dentro do aplic
 | Sala de apoio: bancada preta com PCs, armário aéreo | 🟡 | vídeo 06 |
 | WC dos funcionários e rack sobre o espelho | 🟡 | vídeos 08 e 11 |
 | Administração: lambri, mesa café, cadeiras de couro, sofá azul, TV CFTV, persiana, frigobar | 🟢 | vídeos 08 a 10, fotos 15 e 16 |
-| Interior da loja (café, vitrines, geladeiras, 4 mesas, bancada no vidro) | 🟣 | criação a partir das regras do cliente. A imagem de IA serviu só de referência de estilo |
+| Interior da loja (café, vitrines, geladeiras, 4 mesas; bancada/banquetas do vidro removidas) | 🟣 | criação a partir das regras do cliente. A imagem de IA serviu só de referência de estilo |
 
 ## Criações autorizadas
 | Item | Observação |
 |---|---|
-| Ruas, avenida, canteiro, semáforos, edificações e vegetação do entorno | genéricos, sem marcas |
+| Avenida sul, rua leste, semáforos, edificações distantes e vegetação do entorno | genéricos, sem marcas |
 | 6 carros esportivos (1 por posição) | procedurais, sem marca; não reproduzem modelos reais |
 | 6 frentistas com uniforme inspirado na identidade Shell | procedurais e estilizados, sem realismo fotográfico de pessoas |
 

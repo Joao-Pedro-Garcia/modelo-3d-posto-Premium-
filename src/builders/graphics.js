@@ -46,10 +46,12 @@ export function bandTex(redFrac = 0.3) {
 // Textura da testeira da cobertura (projeto): amarelo + faixa vermelha + filete branco
 export function canopyFasciaTex() {
   return signTexture('testeira_cob', 64, 512, (ctx, w, h) => {
-    ctx.fillStyle = '#f4f4f2'; ctx.fillRect(0, 0, w, h);          // filete superior branco
-    ctx.fillStyle = SHELL_YELLOW; ctx.fillRect(0, h * 0.05, w, h * 0.62);
-    ctx.fillStyle = SHELL_RED; ctx.fillRect(0, h * 0.67, w, h * 0.26);
-    ctx.fillStyle = '#e9e9e6'; ctx.fillRect(0, h * 0.93, w, h * 0.07); // perfil inferior
+    // proporções medidas na foto rua02 (de cima para baixo): branco 32 %,
+    // amarelo 47 %, vermelho 17 %, filete branco 4 %
+    ctx.fillStyle = '#f4f4f2'; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = SHELL_YELLOW; ctx.fillRect(0, h * 0.32, w, h * 0.47);
+    ctx.fillStyle = SHELL_RED; ctx.fillRect(0, h * 0.79, w, h * 0.17);
+    ctx.fillStyle = '#f0f0ee'; ctx.fillRect(0, h * 0.96, w, h * 0.04);
   });
 }
 

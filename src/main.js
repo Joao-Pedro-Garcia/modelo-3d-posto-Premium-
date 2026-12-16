@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { Engine } from './systems/Engine.js';
 import { BuildContext } from './core/Context.js';
 import { Registry } from './core/Registry.js';
-import { initMaterials } from './core/Materials.js';
+import { initMaterials, M } from './core/Materials.js';
 import { ELEMENTS } from './config/station.config.js';
 import { BUILDERS } from './builders/index.js';
 import { Input } from './systems/Input.js';
@@ -47,6 +47,8 @@ class App {
     this.ui.progress(0.02, 'Gerando texturas procedurais…');
     await tick();
     initMaterials();
+    // espelhos refletem um interior neutro, nunca o céu
+    M('espelho').envMap = this.engine.roomEnv; M('espelho').envMapIntensity = 1.6;
     this.registry.register(ELEMENTS);
     await this.registry.buildAll((f, id) => this.ui.progress(0.05 + f * 0.9, `Construindo ${id}…`));
     this.ui.progress(0.97, 'Iluminação e reflexos…');
@@ -112,6 +114,20 @@ class App {
     for (const k of ['TOTEM_001', 'PAINEL_PRECOS_001']) this.ctx.api[k]?.refresh?.();
     this.ui.toast?.('Preços atualizados');
   }
+  // Câmera dentro da edificação (Ala A: x -16..8, z -18..-12; Ala B: x 8..15,
+  // z -18..-3; até o forro): reflexos de interior e céu atenuado.
+  updateInterior(dt) {
+    const c = this.engine.camera.position;
+    const inA = c.x > -16 && c.x < 8 && c.z > -18 && c.z < -12.05;
+    const inB = c.x > 8.05 && c.x < 15 && c.z > -18 && c.z < -3;
+    const inside = (inA || inB) && c.y < 3.05;
+    this._in = this._in ?? 0;
+    this._in += ((inside ? 1 : 0) - this._in) * Math.min(1, dt * 12);
+    if (dt === 0) this._in = inside ? 1 : 0;
+    const night = this.time.nightLevel || 0;
+    this.engine.setInterior(this._in, night);
+    if (this.time.hemi) this.time.hemi.intensity = this.time.hemiBase * (1 - 0.3 * this._in);
+  }
   frame() {
     const dt = Math.min(0.05, this.clock.getDelta()), t = this.clock.elapsedTime;
     this.ctx.update(dt, t);
@@ -120,6 +136,7 @@ class App {
     this.interaction.update(dt);
     this.fueling.update(dt);
     this.time.update(dt);
+    this.updateInterior(dt);
     this.audio.update(dt, this.time.state?.night);
     if (this.inspector.helper.visible) this.inspector.helper.update();
     this.engine.render(dt);

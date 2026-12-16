@@ -18,6 +18,13 @@ export function parede(d, ctx) {
   const ops = (d.aberturas || []).map((o) => ({ x0: o.em, x1: o.em + o.larg, y0: o.y0, y1: o.y1 }));
   const g = wallWithOpenings(w, h, t, d.material, ops, { materialIn: d.materialInterno, texSize: 1.2 });
   g.traverse((o) => { if (o.isMesh) ctx.collide(o, { walk: false }); });
+  // bandeiras (vidro fixo acima das portas): vidro jateado com moldura de alumínio
+  for (const o of (d.aberturas || []).filter((o) => String(o.ref || '').startsWith('BANDEIRA'))) {
+    const bw = o.larg, bh = o.y1 - o.y0, bx = o.em + bw / 2, by = (o.y0 + o.y1) / 2;
+    g.add(box(bw - 0.04, bh - 0.04, 0.008, 'vidro_jateado', { x: bx, y: by, shadow: false }));
+    for (const [fw, fh, fx, fy] of [[bw, 0.03, bx, o.y0 + 0.015], [bw, 0.03, bx, o.y1 - 0.015], [0.03, bh, o.em + 0.015, by], [0.03, bh, o.em + bw - 0.015, by]])
+      g.add(box(fw, fh, 0.05, 'aluminio', { x: fx, y: fy, shadow: false }));
+  }
   // rodapé interno (onde há pintura)
   if (String(d.materialInterno || '').startsWith('pintura')) {
     let cursor = 0;
@@ -132,6 +139,53 @@ function domeCamera(x, y, z) {
   g.add(cyl(0.07, 0.07, 0.04, 'plastico_branco', { y: 0 }));
   g.add(sphere(0.06, new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.1 }), { y: -0.03, sy: 0.8 }));
   g.position.set(x, y, z);
+  return g;
+}
+
+// Lateral oeste da loja, voltada para a rua oeste (fotos rua01/rua03): letreiro
+// branco com "Posto Premium" em vermelho, faixa amarelo/vermelho, vitrine coberta
+// por adesivos promocionais (opaca) e pilar de canto revestido em pastilha branca.
+export function fachada_lateral_loja(d, ctx) {
+  const g = group('fachada_lateral_loja');
+  const xw = A.x0 - 0.075, z0 = A.zFundo + 0.2, z1 = A.zFachada;
+  const ry = -Math.PI / 2; // decalques voltados para −x
+  // letreiro superior
+  const sw = z1 - z0 - 1.1, sh = 0.85, sy = 3.42 + sh / 2;
+  g.add(box(0.1, sh, sw, 'acm_branco', { x: xw - 0.05, y: sy, z: z0 + sw / 2 }));
+  const st = signTexture('posto_premium_lateral', 1024, Math.round(1024 * sh / sw), (c, W, Hh) => {
+    c.fillStyle = '#f6f6f4'; c.fillRect(0, 0, W, Hh);
+    c.fillStyle = G.SHELL_RED; c.font = `800 ${Math.round(Hh * 0.62)}px ${BOLD_FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText('Posto Premium', W / 2, Hh * 0.54);
+  });
+  const sm = new THREE.MeshStandardMaterial({ map: st, roughness: 0.4, emissive: 0xffffff, emissiveMap: st, emissiveIntensity: 0 });
+  sm.userData.nightGlow = 0.3;
+  g.add(plane(sw - 0.04, sh - 0.04, sm, { x: xw - 0.101, y: sy, z: z0 + sw / 2, ry }));
+  // faixa amarelo/vermelho (mesma da fachada)
+  band(g, z0, z1 - 1.1, xw, { y0: 2.86, y1: 3.38, axis: 'z', out: -1 });
+  // vitrine adesivada: caixilho de alumínio + vidro + adesivos promocionais genéricos
+  const gz0 = z0 + 0.15, gz1 = z1 - 1.2, gw = gz1 - gz0, gh = 2.55, gy = P + 0.08 + gh / 2;
+  g.add(box(0.06, gh + 0.08, gw + 0.08, 'aluminio', { x: xw - 0.03, y: gy, z: (gz0 + gz1) / 2 }));
+  const adv = signTexture('adesivo_lateral', 1024, 512, (c, W, Hh) => {
+    const gr = c.createLinearGradient(0, 0, W, Hh); gr.addColorStop(0, '#e7eef2'); gr.addColorStop(1, '#cfdbe2');
+    c.fillStyle = gr; c.fillRect(0, 0, W, Hh);
+    c.fillStyle = '#1d2c3a'; c.font = `800 52px ${BOLD_FONT}`; c.fillText('ENTRE PARA O TIME', 40, 90);
+    c.font = `600 30px ${BOLD_FONT}`; c.fillText('promoção válida na loja', 42, 132);
+    c.fillStyle = '#ffffff'; c.fillRect(W * 0.6, Hh * 0.12, W * 0.16, Hh * 0.8);
+    c.fillStyle = G.SHELL_YELLOW; c.fillRect(W * 0.6, Hh * 0.12, W * 0.16, Hh * 0.1);
+    c.fillStyle = G.SHELL_RED; c.font = `800 34px ${BOLD_FONT}`; c.fillText('Shell', W * 0.62, Hh * 0.38);
+    c.fillStyle = '#2b2b2b'; c.font = `700 28px ${BOLD_FONT}`; c.fillText('HELIX', W * 0.62, Hh * 0.46);
+    c.fillStyle = 'rgba(29,44,58,0.85)'; c.fillRect(40, Hh * 0.62, W * 0.5, Hh * 0.26);
+    c.fillStyle = '#fff'; c.font = `700 30px ${BOLD_FONT}`; c.fillText('OFERTAS DA SEMANA', 60, Hh * 0.78);
+  });
+  const am = new THREE.MeshPhysicalMaterial({ map: adv, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 1.1 });
+  g.add(plane(gw, gh, am, { x: xw - 0.065, y: gy, z: (gz0 + gz1) / 2, ry }));
+  for (const zz of [gz0 + gw / 3, gz0 + 2 * gw / 3]) g.add(box(0.07, gh, 0.05, 'aluminio', { x: xw - 0.07, y: gy, z: zz }));
+  // pilar de canto (SO) em pastilha cerâmica branca 10×10 com comunicado afixado
+  const pz = z1 - 0.55;
+  g.add(boxB(0.22, 3.4, 1.1, Msized('pastilha_branca', 1.1, 3.4, 0.6), { x: xw - 0.11, y: 1.7, z: pz }));
+  const com = signTexture('comunicado_lateral', 256, 340, (c, W, Hh) => { c.fillStyle = '#fbfbf8'; c.fillRect(0, 0, W, Hh); c.fillStyle = '#222'; c.font = `800 26px ${BOLD_FONT}`; c.fillText('COMUNICADO', 30, 42); c.fillStyle = '#666'; for (let i = 0; i < 12; i++) c.fillRect(24, 70 + i * 20, 200 - (i % 3) * 30, 6); });
+  g.add(decal(0.42, 0.56, com, { x: xw - 0.225, y: 1.6, z: pz, ry }));
+  ctx.collider(g, 0.25, 3.4, 1.1, xw - 0.11, 1.7, pz);
   return g;
 }
 

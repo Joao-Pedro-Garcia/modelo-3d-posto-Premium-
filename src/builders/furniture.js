@@ -384,23 +384,36 @@ export function tv_cftv(d, ctx) {
 export function persiana(d, ctx) {
   const { w, h, y0 } = d.dims;
   const g = group('persiana');
+  // Lâminas de 25 mm (foto 15). Em vez de ~90 caixas finas (que geram moiré à
+  // distância), a persiana é um painel com textura de lâminas repetida e mipmaps:
+  // a inclinação muda a proporção lâmina/fresta (aberta = vê-se através).
   const n = Math.round(h / 0.025);
-  const slatG = new THREE.BoxGeometry(w, 0.022, 0.002);
-  const im = new THREE.InstancedMesh(slatG, M('aluminio'), n);
-  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion();
+  const cv = document.createElement('canvas'); cv.width = 4; cv.height = 32;
+  const c2 = cv.getContext('2d');
+  const tex = new THREE.CanvasTexture(cv);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(1, n);
+  tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
   const state = { tilt: 0.25, target: 0.25 };
-  const apply = () => {
-    q.setFromEuler(new THREE.Euler(state.tilt * 1.3, 0, 0));
-    for (let i = 0; i < n; i++) { m4.compose(new THREE.Vector3(w / 2, y0 + h - i * (h / n), 0), q, new THREE.Vector3(1, 1, 1)); im.setMatrixAt(i, m4); }
-    im.instanceMatrix.needsUpdate = true;
+  const draw = () => {
+    const f = Math.min(1, 0.32 + 0.68 * (state.tilt / 1.1)); // fração coberta pela lâmina
+    c2.clearRect(0, 0, 4, 32);
+    const hpx = Math.max(2, Math.round(32 * f));
+    const gr = c2.createLinearGradient(0, 0, 0, hpx);
+    gr.addColorStop(0, '#e4e6e8'); gr.addColorStop(0.5, '#c9ccd0'); gr.addColorStop(1, '#a9adb2');
+    c2.fillStyle = gr; c2.fillRect(0, 0, 4, hpx);
+    tex.needsUpdate = true;
   };
-  apply();
-  im.castShadow = true;
-  g.add(im);
+  draw();
+  const m = new THREE.MeshStandardMaterial({ map: tex, transparent: true, alphaTest: 0.02, side: THREE.DoubleSide, roughness: 0.5, metalness: 0.2, depthWrite: false });
+  const panel = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m);
+  panel.position.set(w / 2, y0 + h / 2, 0);
+  panel.renderOrder = 3;
+  g.add(panel);
   g.add(box(w + 0.04, 0.05, 0.05, 'aluminio', { x: w / 2, y: y0 + h + 0.03 }));
+  g.add(box(w, 0.02, 0.03, 'aluminio', { x: w / 2, y: y0 - 0.01 })); // régua inferior
   for (const x of [0.4, w / 2, w - 0.4]) g.add(box(0.004, h, 0.004, new THREE.MeshStandardMaterial({ color: 0xeeeeee, transparent: true, opacity: 0.6 }), { x, y: y0 + h / 2, z: 0.01 }));
-  ctx.onUpdate((dt) => { if (Math.abs(state.target - state.tilt) > 0.005) { state.tilt += (state.target - state.tilt) * Math.min(1, dt * 4); apply(); } });
-  ctx.interact(im, { label: () => (state.target > 0.6 ? 'Abrir persiana' : 'Fechar persiana'), icon: '🪟', action: () => { state.target = state.target > 0.6 ? 0.1 : 1.1; } });
+  ctx.onUpdate((dt) => { if (Math.abs(state.target - state.tilt) > 0.005) { state.tilt += (state.target - state.tilt) * Math.min(1, dt * 4); draw(); } });
+  ctx.interact(panel, { label: () => (state.target > 0.6 ? 'Abrir persiana' : 'Fechar persiana'), icon: '🪟', action: () => { state.target = state.target > 0.6 ? 0.1 : 1.1; } });
   return g;
 }
 export function frigobar(d, ctx) {
@@ -611,6 +624,22 @@ export function sanitario(d, ctx) {
   const counterX = sinkOnEast ? ix1 - 0.28 : ix0 + 0.28;
   const cabX0 = sinkOnEast ? ix0 : ix1 - 1.45;
   const cabX1 = sinkOnEast ? ix0 + 1.45 : ix1;
+  // --- revestimento das paredes internas: porcelanato bege 120×60 (foto 13)
+  {
+    const HH = 2.9, e = 0.004;
+    const clad = (w, h, x, y, z, ry) => g.add(plane(w, h, Msized('porcelanato_parede_wc', w, h, 1.2), { x, y, z, ry, shadow: false }));
+    const [cx0] = L(ix0, 0), [cx1] = L(ix1, 0), [, cz0] = L(0, iz0), [, cz1] = L(0, iz1);
+    const rw = ix1 - ix0, rd = iz1 - iz0, mz = (cz0 + cz1) / 2, mx = (cx0 + cx1) / 2;
+    clad(rd, HH, cx0 + e, HH / 2, mz, Math.PI / 2);   // parede oeste
+    clad(rd, HH, cx1 - e, HH / 2, mz, -Math.PI / 2);  // parede leste
+    clad(rw, HH, mx, HH / 2, cz0 + e, 0);              // parede do fundo
+    // parede da fachada: contorna o vão da porta (0,9 m) e a bandeira
+    const dx0 = (lado === 'masc' ? -5.95 : -3.95) - d.pos[0], dx1 = dx0 + 0.9;
+    if (dx0 - cx0 > 0.02) clad(dx0 - cx0, HH, (cx0 + dx0) / 2, HH / 2, cz1 - e, Math.PI);
+    if (cx1 - dx1 > 0.02) clad(cx1 - dx1, HH, (dx1 + cx1) / 2, HH / 2, cz1 - e, Math.PI);
+    clad(0.9, 0.1, (dx0 + dx1) / 2, 2.15, cz1 - e, Math.PI);
+    clad(0.9, HH - 2.78, (dx0 + dx1) / 2, (2.78 + HH) / 2, cz1 - e, Math.PI);
+  }
   // --- bancada com 2 cubas esculpidas (foto 14)
   const cz0 = iz1 - 1.5, cz1 = iz1 - 3.4;
   const [bx, bz] = L(counterX, (cz0 + cz1) / 2);

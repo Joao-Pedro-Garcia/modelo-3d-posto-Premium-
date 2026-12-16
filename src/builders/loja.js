@@ -1,11 +1,13 @@
 // =============================================================================
 // loja.js — interior da loja de conveniência (Shell Select / "pralevar")
 // Café, vitrine de salgados, PDV, refrigeradores com portas de vidro e produtos
-// individuais, gôndola, 4 mesas centrais com cadeiras e bancada junto ao vidro
-// com banquetas altas (a bancada NÃO é uma 5ª mesa).
+// individuais, gôndola e 4 mesas centrais com cadeiras.
+// A antiga bancada de apoio junto ao vidro com banquetas foi REMOVIDA por decisão
+// do cliente e não deve ser recolocada nem substituída por objeto semelhante.
 // Convenção: frente do móvel = +Z local.
 // =============================================================================
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { box, boxB, rbox, cyl, plane, decal, group, tube, sphere, lathe } from './helpers.js';
 import { M, Msized, emissiveFor } from '../core/Materials.js';
 import { signTexture, dynamicTexture, BOLD_FONT, SIGN_FONT } from '../core/Textures.js';
@@ -16,27 +18,44 @@ import { cardMachine, monitor } from './furniture.js';
 const brl = (v) => 'R$ ' + v.toFixed(2).replace('.', ',');
 
 // ------------------------------------------------------------- utilitários --
-function stool(ctx, h = 0.76) {
-  const g = group('banqueta');
-  g.add(cyl(0.2, 0.22, 0.02, 'metal_preto', { y: 0.01, seg: 24 }));
-  g.add(cyl(0.025, 0.025, h - 0.06, 'cromado', { y: h / 2, seg: 12 }));
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.01, 6, 24), M('cromado'));
-  ring.rotation.x = Math.PI / 2; ring.position.y = 0.3; g.add(ring);
-  const seat = cyl(0.19, 0.17, 0.07, 'couro_preto', { y: h, seg: 24 });
-  g.add(seat);
-  ctx.collider(g, 0.4, h, 0.4, 0, h / 2, 0);
-  ctx.interact(seat, { label: 'Sentar na banqueta', icon: '🪑', action: () => ctx.services.player?.sit(seat, h + 0.04, 0) });
-  return g;
+// Cadeira de café: estrutura em tubo de aço preto Ø22 mm dobrado (pernas traseiras
+// sobem e formam o encosto), quadro do assento, travessas, assento de carvalho com
+// bordas arredondadas, duas réguas curvas no encosto e sapatas plásticas.
+let chairParts = null;
+function chairGeometries() {
+  if (chairParts) return chairParts;
+  const r = 0.011, T = (pts, closed = false, seg = 24) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)), closed, 'catmullrom', 0.1), seg, r, 8, closed);
+  const frame = [];
+  for (const sx of [-1, 1]) {
+    frame.push(T([[sx * 0.205, 0.012, 0.215], [sx * 0.2, 0.22, 0.205], [sx * 0.195, 0.44, 0.195]], false, 10)); // perna dianteira
+    frame.push(T([[sx * 0.205, 0.012, -0.225], [sx * 0.198, 0.22, -0.208], [sx * 0.195, 0.44, -0.195], [sx * 0.192, 0.62, -0.215], [sx * 0.188, 0.8, -0.25], [sx * 0.185, 0.875, -0.262]], false, 28)); // perna traseira + montante do encosto
+    frame.push(T([[sx * 0.2, 0.17, 0.205], [sx * 0.2, 0.17, -0.208]], false, 4)); // travessa lateral
+  }
+  frame.push(T([[-0.2, 0.2, 0.205], [0.2, 0.2, 0.205]], false, 4)); // travessa frontal
+  frame.push(T([[-0.195, 0.435, 0.195], [0.195, 0.435, 0.195], [0.195, 0.435, -0.195], [-0.195, 0.435, -0.195]], true, 40)); // quadro do assento
+  const frameGeo = mergeGeometries(frame.map((g) => g.toNonIndexed()));
+  // régua curva do encosto (madeira) — caixa segmentada dobrada em arco R≈0,55 m
+  const slat = (y, h) => {
+    const g = new THREE.BoxGeometry(0.37, h, 0.014, 16, 1, 1);
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i); p.setZ(i, p.getZ(i) + (x * x) / (2 * 0.55)); }
+    g.computeVertexNormals();
+    return g.translate(0, y, 0);
+  };
+  const backGeo = mergeGeometries([slat(0.83, 0.075), slat(0.7, 0.06)].map((g) => g.toNonIndexed()));
+  chairParts = { frameGeo, backGeo };
+  return chairParts;
 }
 function cafeChair(ctx) {
   const g = group('cadeira_loja');
-  const wood = M('madeira_carvalho');
-  const seat = rbox(0.44, 0.04, 0.44, 0.015, wood, { y: 0.46 });
+  const { frameGeo, backGeo } = chairGeometries();
+  const steel = M('metal_preto');
+  const fr = new THREE.Mesh(frameGeo, steel); fr.castShadow = true; fr.receiveShadow = true; g.add(fr);
+  const seat = rbox(0.43, 0.022, 0.42, 0.01, Msized('madeira_carvalho', 0.43, 0.42, 0.8), { y: 0.458 });
   g.add(seat);
-  for (const [x, z] of [[-0.19, -0.19], [0.19, -0.19], [-0.19, 0.19], [0.19, 0.19]]) g.add(cyl(0.015, 0.012, 0.46, 'metal_preto', { x, y: 0.23, z, seg: 8 }));
-  for (const x of [-0.19, 0.19]) g.add(cyl(0.012, 0.012, 0.42, 'metal_preto', { x, y: 0.68, z: -0.2, seg: 8 }));
-  for (let i = 0; i < 3; i++) g.add(box(0.42, 0.06, 0.018, wood, { y: 0.62 + i * 0.1, z: -0.21 }));
-  ctx.collider(g, 0.45, 0.9, 0.45, 0, 0.45, 0);
+  const back = new THREE.Mesh(backGeo, Msized('madeira_carvalho', 0.37, 0.1, 0.6)); back.position.z = -0.258; back.castShadow = true; g.add(back);
+  for (const [x, z] of [[-0.205, 0.215], [0.205, 0.215], [-0.205, -0.225], [0.205, -0.225]]) g.add(cyl(0.012, 0.011, 0.012, 'plastico_preto', { x, y: 0.006, z, seg: 10 }));
+  ctx.collider(g, 0.45, 0.9, 0.47, 0, 0.45, -0.01);
   ctx.interact(seat, { label: 'Sentar à mesa', icon: '🪑', action: () => ctx.services.player?.sit(seat, 0.5, 0) });
   return g;
 }
@@ -201,24 +220,43 @@ export function balcao_atendimento(d, ctx) {
   const heat = new THREE.PointLight(0xffb070, 0.6, 1.2, 2); heat.position.set(0, 0.35, 0); vit.add(heat);
   ctx.addRoomLight(vit, heat);
   // salgados: pão de queijo (esferas achatadas), coxinhas (gotas), esfihas, croissants
-  const pqGeo = new THREE.SphereGeometry(0.03, 10, 8);
-  const pq = new THREE.InstancedMesh(pqGeo, new THREE.MeshStandardMaterial({ color: 0xe8b765, roughness: 0.75 }), 30);
-  const m4 = new THREE.Matrix4();
-  let k = 0;
-  for (let i = 0; i < 30; i++) { m4.compose(new THREE.Vector3(-vw / 2 + 0.1 + (i % 6) * 0.055, 0.065 + Math.floor(i / 6 / 3) * 0.03, -0.15 + Math.floor(i / 6) % 3 * 0.06), new THREE.Quaternion(), new THREE.Vector3(1, 0.75, 1)); pq.setMatrixAt(k++, m4); }
+  // pão de queijo: bola estufada irregular, base achatada, crosta com variação de cor
+  const pqGeo = (() => {
+    const g2 = new THREE.IcosahedronGeometry(0.027, 3); const p = g2.attributes.position;
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); const n = 1 + 0.07 * Math.sin(x * 260 + z * 170) * Math.cos(y * 210); let yy = y * n * 0.88; if (yy < -0.012) yy = -0.012 - (yy + 0.012) * 0.15; p.setXYZ(i, x * n, yy, z * n); }
+    g2.computeVertexNormals(); return g2.translate(0, 0.013, 0);
+  })();
+  const pqM = new THREE.MeshStandardMaterial({ color: 0xe6b05c, roughness: 0.72 });
+  const pq = new THREE.InstancedMesh(pqGeo, pqM, 24);
+  const m4 = new THREE.Matrix4(), qq = new THREE.Quaternion(), ee = new THREE.Euler(), vv = new THREE.Vector3(), ss = new THREE.Vector3();
+  for (let i = 0; i < 24; i++) { const k2 = 0.9 + ((i * 37) % 10) / 45; m4.compose(vv.set(-vw / 2 + 0.09 + (i % 6) * 0.06 + ((i * 13) % 7) * 0.002, 0.042, -0.16 + Math.floor(i / 6) * 0.065), qq.setFromEuler(ee.set(0, i * 1.7, 0)), ss.set(k2, k2, k2)); pq.setMatrixAt(i, m4); pq.setColorAt(i, new THREE.Color().setHSL(0.1, 0.62, 0.55 + ((i * 7) % 5) * 0.02)); }
   pq.castShadow = true; vit.add(pq);
-  const cxGeo = new THREE.ConeGeometry(0.035, 0.09, 12); cxGeo.translate(0, 0.045, 0);
-  const cx = new THREE.InstancedMesh(cxGeo, new THREE.MeshStandardMaterial({ color: 0xc07a2c, roughness: 0.8 }), 12);
-  for (let i = 0; i < 12; i++) { m4.compose(new THREE.Vector3(0.05 + (i % 4) * 0.08, 0.04, -0.15 + Math.floor(i / 4) * 0.08), new THREE.Quaternion(), new THREE.Vector3(1, 1, 1)); cx.setMatrixAt(i, m4); }
-  vit.add(cx);
-  const esGeo = new THREE.CylinderGeometry(0.045, 0.05, 0.02, 3);
-  const es = new THREE.InstancedMesh(esGeo, new THREE.MeshStandardMaterial({ color: 0xd99a4e, roughness: 0.8 }), 8);
-  for (let i = 0; i < 8; i++) { m4.compose(new THREE.Vector3(-vw / 2 + 0.12 + (i % 4) * 0.11, 0.222, -0.12 + Math.floor(i / 4) * 0.1), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, i, 0)), new THREE.Vector3(1, 1, 1)); es.setMatrixAt(i, m4); }
-  vit.add(es);
-  const crGeo = new THREE.TorusGeometry(0.035, 0.022, 8, 12, Math.PI);
-  const cr = new THREE.InstancedMesh(crGeo, new THREE.MeshStandardMaterial({ color: 0xc98a3a, roughness: 0.6 }), 6);
-  for (let i = 0; i < 6; i++) { m4.compose(new THREE.Vector3(0.12 + (i % 3) * 0.12, 0.23, -0.12 + Math.floor(i / 3) * 0.1), new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0)), new THREE.Vector3(1, 1, 1)); cr.setMatrixAt(i, m4); }
-  vit.add(cr);
+  // coxinha: gota com base plana (perfil torneado) e empanado irregular
+  const cxGeo = (() => { const g2 = new THREE.LatheGeometry([[0, 0], [0.022, 0.001], [0.033, 0.008], [0.037, 0.02], [0.035, 0.036], [0.028, 0.053], [0.018, 0.068], [0.009, 0.08], [0.003, 0.088], [0, 0.09]].map(([r, y]) => new THREE.Vector2(r, y)), 20); const p = g2.attributes.position; for (let i = 0; i < p.count; i++) { const n = 1 + 0.05 * Math.sin(p.getX(i) * 400) * Math.cos(p.getZ(i) * 330 + p.getY(i) * 250); p.setX(i, p.getX(i) * n); p.setZ(i, p.getZ(i) * n); } g2.computeVertexNormals(); return g2; })();
+  const cx = new THREE.InstancedMesh(cxGeo, new THREE.MeshStandardMaterial({ color: 0xc07a2c, roughness: 0.85 }), 12);
+  for (let i = 0; i < 12; i++) { m4.compose(vv.set(0.06 + (i % 4) * 0.08, 0.04, -0.15 + Math.floor(i / 4) * 0.08), qq.setFromEuler(ee.set(0.08 * ((i % 3) - 1), i, 0)), ss.set(1, 1, 1)); cx.setMatrixAt(i, m4); }
+  cx.castShadow = true; vit.add(cx);
+  // esfiha aberta: disco de massa com borda levantada + recheio
+  const esGeo = new THREE.LatheGeometry([[0, 0], [0.042, 0], [0.05, 0.006], [0.051, 0.013], [0.047, 0.018], [0.041, 0.014], [0, 0.013]].map(([r, y]) => new THREE.Vector2(r, y)), 28);
+  const es = new THREE.InstancedMesh(esGeo, new THREE.MeshStandardMaterial({ color: 0xd9a35a, roughness: 0.8 }), 8);
+  const topGeo = (() => { const g2 = new THREE.CircleGeometry(0.041, 24).rotateX(-Math.PI / 2); const p = g2.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, 0.0145 + 0.003 * Math.sin(p.getX(i) * 300) * Math.cos(p.getZ(i) * 280)); g2.computeVertexNormals(); return g2; })();
+  const top = new THREE.InstancedMesh(topGeo, new THREE.MeshStandardMaterial({ color: 0x8a3b1e, roughness: 0.7 }), 8);
+  for (let i = 0; i < 8; i++) { m4.compose(vv.set(-vw / 2 + 0.12 + (i % 4) * 0.11, 0.222, -0.12 + Math.floor(i / 4) * 0.1), qq.setFromEuler(ee.set(0, i, 0)), ss.set(1, 1, 1)); es.setMatrixAt(i, m4); top.setMatrixAt(i, m4); }
+  vit.add(es, top);
+  // croissant: meia-lua com corpo afunilado nas pontas e camadas (anéis)
+  const crGeo = (() => {
+    const TS = 24, RS = 10, R = 0.04, g2 = new THREE.BufferGeometry(); const pos = [], idx = [];
+    for (let i = 0; i <= TS; i++) {
+      const u = i / TS, a = Math.PI * 0.15 + u * Math.PI * 0.7, cxp = Math.cos(a) * R, czp = Math.sin(a) * R;
+      const rad = 0.006 + 0.019 * Math.pow(Math.sin(Math.PI * u), 0.7) * (1 + 0.12 * Math.cos(u * Math.PI * 10));
+      for (let j = 0; j <= RS; j++) { const b = (j / RS) * Math.PI * 2; const nx = Math.cos(a) * Math.cos(b), ny = Math.sin(b) * 0.8, nz = Math.sin(a) * Math.cos(b); pos.push(cxp + nx * rad, Math.max(-0.004, ny * rad), czp + nz * rad); }
+    }
+    for (let i = 0; i < TS; i++) for (let j = 0; j < RS; j++) { const a2 = i * (RS + 1) + j, b2 = a2 + RS + 1; idx.push(a2, b2, a2 + 1, a2 + 1, b2, b2 + 1); }
+    g2.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g2.setIndex(idx); g2.computeVertexNormals(); return g2.translate(0, 0.016, -0.02);
+  })();
+  const cr = new THREE.InstancedMesh(crGeo, new THREE.MeshStandardMaterial({ color: 0xc98a3a, roughness: 0.55 }), 6);
+  for (let i = 0; i < 6; i++) { m4.compose(vv.set(0.12 + (i % 3) * 0.12, 0.222, -0.11 + Math.floor(i / 3) * 0.1), qq.setFromEuler(ee.set(0, i * 0.6, 0)), ss.set(1, 1, 1)); cr.setMatrixAt(i, m4); }
+  cr.castShadow = true; vit.add(cr);
   // etiquetas de preço
   SALGADOS.slice(0, 4).forEach((s, i) => {
     const t = signTexture('etq_' + s.id, 128, 48, (c, W, Hh) => { c.fillStyle = '#fff'; c.fillRect(0, 0, W, Hh); c.fillStyle = '#c8102e'; c.fillRect(0, 0, 6, Hh); c.fillStyle = '#111'; c.font = '600 13px sans-serif'; c.fillText(s.nome.slice(0, 16), 10, 18); c.font = '800 16px sans-serif'; c.fillText(brl(s.preco), 10, 40); });
@@ -301,11 +339,43 @@ export function cardapio(d, ctx) {
 }
 
 // ===================================================== REFRIGERADOR ==========
-const bottleGeo = (() => { const g = new THREE.LatheGeometry([[0, 0], [0.032, 0], [0.034, 0.005], [0.034, 0.15], [0.03, 0.17], [0.013, 0.205], [0.013, 0.215], [0, 0.215]].map(([a, b]) => new THREE.Vector2(a, b)), 14); return g; })();
-const capGeo = new THREE.CylinderGeometry(0.0145, 0.0145, 0.016, 10).translate(0, 0.222, 0);
-const labelGeo = new THREE.CylinderGeometry(0.0345, 0.0345, 0.07, 14, 1, true).translate(0, 0.08, 0);
-const canGeo = new THREE.CylinderGeometry(0.033, 0.033, 0.155, 16).translate(0, 0.0775, 0);
-const canTopGeo = new THREE.CylinderGeometry(0.029, 0.033, 0.01, 16).translate(0, 0.16, 0);
+// Geometrias dos produtos. Detalhe completo na fileira da frente; fileiras de trás
+// (pouco visíveis) usam versão leve. Medidas de embalagens comuns de mercado
+// (PET 500 mL ≈ Ø65 × 215 mm; lata 473 mL ≈ Ø66 × 157 mm).
+const V2 = (pts) => pts.map(([r, y]) => new THREE.Vector2(r, y));
+// PET: fundo com rebaixo e anel de apoio, dois frisos de pega, faixa do rótulo,
+// ombro em curva, gargalo com anel de suporte e rosca (coberta pela tampa)
+const PET_PROFILE = [[0, 0.006], [0.01, 0.004], [0.019, 0.001], [0.025, 0], [0.0295, 0.0025], [0.0318, 0.008], [0.0325, 0.016], [0.0325, 0.03], [0.0306, 0.0345], [0.0325, 0.039],
+  [0.0325, 0.118], [0.0306, 0.1225], [0.0325, 0.127], [0.0325, 0.136], [0.0319, 0.146], [0.0302, 0.156], [0.0274, 0.165], [0.0238, 0.173], [0.0199, 0.18], [0.0164, 0.186], [0.0141, 0.19],
+  [0.0136, 0.194], [0.0176, 0.1948], [0.018, 0.1975], [0.0138, 0.1985], [0.0136, 0.209], [0.0122, 0.2115], [0, 0.2115]];
+const bottleGeo = new THREE.LatheGeometry(V2(PET_PROFILE), 22);
+const liquidGeo = new THREE.LatheGeometry(V2(PET_PROFILE.filter(([, y]) => y <= 0.16).map(([r, y]) => [Math.max(0, r - 0.0012), Math.max(0.007, y)]).concat([[0, 0.158]])), 18);
+const labelGeo = new THREE.CylinderGeometry(0.0329, 0.0329, 0.072, 22, 1, true).translate(0, 0.0785, 0);
+// tampa com serrilhado (48 estrias) e topo levemente abaulado
+const capGeo = (() => {
+  const g = new THREE.CylinderGeometry(0.0149, 0.0152, 0.0185, 48, 1, false);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), z = p.getZ(i), r = Math.hypot(x, z);
+    if (r > 0.014) { const a = Math.atan2(z, x), k = Math.round(a / (Math.PI * 2 / 48)); if (Math.abs(k) % 2 === 1) { p.setX(i, x * 0.93); p.setZ(i, z * 0.93); } }
+    if (p.getY(i) > 0 && r < 0.012) p.setY(i, p.getY(i) + 0.0008 * (1 - r / 0.012));
+  }
+  g.computeVertexNormals();
+  return g.translate(0, 0.2055, 0);
+})();
+const bottleGeoLow = new THREE.LatheGeometry(V2([[0, 0], [0.031, 0], [0.0325, 0.008], [0.0325, 0.136], [0.028, 0.163], [0.0145, 0.19], [0.0145, 0.215], [0, 0.215]]), 10);
+// lata: fundo em domo com pé, corpo, estrangulamento do pescoço, borda recravada,
+// tampa rebaixada; anel de abertura (lacre) só na fileira da frente
+const CAN_METAL = [[0, 0.009], [0.014, 0.006], [0.022, 0.002], [0.026, 0], [0.0295, 0.0012], [0.032, 0.006], [0.033, 0.014], [0.033, 0.139], [0.0318, 0.1465], [0.0292, 0.152], [0.0276, 0.1545],
+  [0.0284, 0.1555], [0.0286, 0.1575], [0.0272, 0.1578], [0.0262, 0.1545], [0, 0.1545]];
+const canMetalGeo = new THREE.LatheGeometry(V2(CAN_METAL), 24);
+const canPrintGeo = new THREE.CylinderGeometry(0.03315, 0.03315, 0.123, 24, 1, true).translate(0, 0.0765, 0);
+const canTabGeo = (() => {
+  const sh = new THREE.Shape(); sh.moveTo(-0.006, -0.009); sh.lineTo(0.006, -0.009); sh.quadraticCurveTo(0.0085, 0.0, 0.006, 0.011); sh.lineTo(-0.006, 0.011); sh.quadraticCurveTo(-0.0085, 0.0, -0.006, -0.009);
+  const hole = new THREE.Path(); hole.absellipse(0, 0.004, 0.0035, 0.004, 0, Math.PI * 2, true); sh.holes.push(hole);
+  return new THREE.ExtrudeGeometry(sh, { depth: 0.0008, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0.006, 0.1556, 0);
+})();
+const canGeoLow = new THREE.LatheGeometry(V2([[0, 0], [0.031, 0], [0.033, 0.01], [0.033, 0.139], [0.028, 0.155], [0, 0.155]]), 12);
 
 export function geladeira(d, ctx) {
   const { w, h, d: dd, bebida } = d.dims;
@@ -330,30 +400,46 @@ export function geladeira(d, ctx) {
   const wire = new THREE.MeshStandardMaterial({ color: 0xdadde0, metalness: 0.8, roughness: 0.35 });
   const prods = GELADEIRAS[bebida] || GELADEIRAS.mix;
   const perRow = Math.floor((w - 0.1) / 0.075), depthN = 4;
-  const bottles = [], cans = [];
+  const lists = { bF: [], bB: [], cF: [], cB: [] };
   for (let s = 0; s < shelves; s++) {
     const y = sy0 + s * sdy;
-    g.add(box(w - 0.08, 0.012, dd - 0.12, wire, { y, z: -0.02 }));
-    g.add(box(w - 0.08, 0.03, 0.005, new THREE.MeshStandardMaterial({ color: 0xffffff }), { y: y + 0.015, z: dd / 2 - 0.075 }));
+    // prateleira aramada: arames longitudinais + travessas + testeira de preço
+    for (let i = 0; i < 9; i++) g.add(cyl(0.0025, 0.0025, w - 0.09, wire, { x: 0, y, z: -dd / 2 + 0.08 + i * ((dd - 0.18) / 8), seg: 5 }).rotateZ(Math.PI / 2));
+    for (const xx of [-w / 2 + 0.06, 0, w / 2 - 0.06]) g.add(box(0.008, 0.008, dd - 0.12, wire, { x: xx, y: y - 0.004, z: -0.02 }));
+    g.add(box(w - 0.08, 0.03, 0.005, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 }), { y: y + 0.015, z: dd / 2 - 0.075 }));
     const pid = prods[(shelves - 1 - s) % prods.length];
-    for (let i = 0; i < perRow; i++) for (let k = 0; k < depthN; k++) (PRODUTOS[pid].tipo === 'lata' ? cans : bottles).push({ pid, x: -w / 2 + 0.08 + i * 0.075, y: y + 0.006, z: dd / 2 - 0.15 - k * 0.11, shelf: s });
+    const lata = PRODUTOS[pid].tipo === 'lata';
+    for (let i = 0; i < perRow; i++) for (let k = 0; k < depthN; k++) lists[(lata ? 'c' : 'b') + (k === 0 ? 'F' : 'B')].push({ pid, x: -w / 2 + 0.08 + i * 0.075, y: y + 0.006, z: dd / 2 - 0.15 - k * 0.11, shelf: s, rot: ((i * 7 + s * 3) % 5) * 0.31 });
   }
   const mk = (geo, matr, list, colorOf) => {
     if (!list.length) return null;
     const im = new THREE.InstancedMesh(geo, matr, list.length);
-    const m4 = new THREE.Matrix4(), c = new THREE.Color();
-    list.forEach((p, i) => { m4.makeTranslation(p.x, p.y, p.z); im.setMatrixAt(i, m4); im.setColorAt(i, c.set(colorOf(p))); });
+    const m4 = new THREE.Matrix4(), c = new THREE.Color(), q = new THREE.Quaternion(), e = new THREE.Euler(), one = new THREE.Vector3(1, 1, 1), v = new THREE.Vector3();
+    list.forEach((p, i) => { m4.compose(v.set(p.x, p.y, p.z), q.setFromEuler(e.set(0, p.rot, 0)), one); im.setMatrixAt(i, m4); if (colorOf) im.setColorAt(i, c.set(colorOf(p))); });
     im.castShadow = false; im.receiveShadow = true;
     im.userData.items = list;
     g.add(im);
     return im;
   };
-  const bodyMat = new THREE.MeshPhysicalMaterial({ roughness: 0.08, transparent: true, opacity: 0.85, envMapIntensity: 1.2 });
-  const bIM = mk(bottleGeo, bodyMat, bottles, (p) => PRODUTOS[p.pid].cor);
-  mk(capGeo, new THREE.MeshStandardMaterial({ roughness: 0.4 }), bottles, (p) => PRODUTOS[p.pid].tampa);
-  mk(labelGeo, new THREE.MeshStandardMaterial({ roughness: 0.5 }), bottles, (p) => (PRODUTOS[p.pid].cor === 0x2a120a ? 0xc8102e : 0xffffff));
-  const cIM = mk(canGeo, new THREE.MeshStandardMaterial({ metalness: 0.7, roughness: 0.3 }), cans, (p) => PRODUTOS[p.pid].cor);
-  mk(canTopGeo, new THREE.MeshStandardMaterial({ metalness: 1, roughness: 0.25 }), cans, () => 0xd0d4d8);
+  // PET transparente (casca) + líquido colorido + rótulo + tampa serrilhada
+  const petM = new THREE.MeshPhysicalMaterial({ color: 0xf4fbff, roughness: 0.04, transparent: true, opacity: 0.32, depthWrite: false, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.6, ior: 1.57 });
+  const liqM = new THREE.MeshStandardMaterial({ roughness: 0.15, transparent: true, opacity: 0.88 });
+  const labM = new THREE.MeshStandardMaterial({ roughness: 0.45 });
+  const capM = new THREE.MeshStandardMaterial({ roughness: 0.38 });
+  const liqColor = (p) => (p.pid.startsWith('agua') ? 0xe4f2f9 : PRODUTOS[p.pid].cor); // água: líquido incolor
+  const labColor = (p) => PRODUTOS[p.pid].rotulo ?? (PRODUTOS[p.pid].tampa === 0xffffff ? PRODUTOS[p.pid].cor : PRODUTOS[p.pid].tampa);
+  const bIM = mk(liquidGeo, liqM, lists.bF, liqColor);
+  mk(labelGeo, labM, lists.bF, labColor);
+  mk(capGeo, capM, lists.bF, (p) => PRODUTOS[p.pid].tampa);
+  const bShell = mk(bottleGeo, petM, lists.bF, null); if (bShell) bShell.renderOrder = 3;
+  const bIMb = mk(bottleGeoLow, new THREE.MeshStandardMaterial({ roughness: 0.2 }), lists.bB, liqColor);
+  // latas: metal (alumínio escovado) + impressão do corpo (cor do produto) + lacre
+  const alu = new THREE.MeshStandardMaterial({ color: 0xd3d7db, metalness: 1, roughness: 0.28 });
+  const printM = new THREE.MeshStandardMaterial({ metalness: 0.6, roughness: 0.3 });
+  const cIM = mk(canPrintGeo, printM, lists.cF, (p) => PRODUTOS[p.pid].cor);
+  mk(canMetalGeo, alu, lists.cF, null);
+  mk(canTabGeo, alu, lists.cF, null);
+  const cIMb = mk(canGeoLow, new THREE.MeshStandardMaterial({ metalness: 0.6, roughness: 0.32 }), lists.cB, (p) => PRODUTOS[p.pid].cor);
   // porta de vidro com moldura (dobradiça à esquerda)
   const pivot = group('porta_geladeira'); pivot.userData.noMerge = true;
   pivot.position.set(-w / 2 + 0.02, 0, dd / 2);
@@ -373,7 +459,7 @@ export function geladeira(d, ctx) {
     if (Math.abs(goal - st.a) > 1e-3) { st.a += (goal - st.a) * Math.min(1, dt * 5); pivot.rotation.y = st.a; ctx.collision.refreshElement(pivot.userData.elementId); }
   });
   ctx.interact(gl, { label: () => (st.open ? 'Fechar refrigerador' : 'Abrir refrigerador'), icon: '🧊', action: () => { st.open = !st.open; ctx.services.audio?.fridge(st.open); } });
-  for (const im of [bIM, cIM]) if (im) ctx.interact(im, {
+  for (const im of [bIM, cIM, bIMb, cIMb]) if (im) ctx.interact(im, {
     label: (hit) => { const it = hit && im.userData.items[hit.instanceId]; return it ? `Pegar ${PRODUTOS[it.pid].nome} — ${brl(PRODUTOS[it.pid].preco)}` : 'Pegar produto'; },
     icon: '🥤',
     action: (hit) => {
@@ -397,9 +483,33 @@ export function gondola(d, ctx) {
   g.add(boxB(w, 0.12, dd, 'metal_branco', {}));
   const colors = [0xc8102e, 0xf6c400, 0x1e6ad8, 0x22a24a, 0xff7a00, 0x7a2fc9, 0x2a2a2a, 0xe0e0e0];
   const n = 5;
-  const geo = new THREE.BoxGeometry(0.13, 0.2, 0.05).translate(0, 0.1, 0);
+  // pacote de salgadinho: "travesseiro" com selagens planas em cima e embaixo
+  const geo = (() => {
+    const g2 = new THREE.BoxGeometry(0.13, 0.2, 0.05, 8, 12, 2);
+    const p = g2.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i) / 0.065, y = p.getY(i) / 0.1;
+      const ay = Math.abs(y);
+      const f = ay > 0.86 ? 0.08 : Math.max(0.08, Math.pow(1 - Math.pow(ay / 0.86, 4), 0.6)) * (1 - 0.35 * x * x);
+      p.setZ(i, p.getZ(i) * f);
+      if (ay > 0.86) p.setX(i, p.getX(i) * 1.02);
+    }
+    g2.computeVertexNormals();
+    return g2.translate(0, 0.1, 0);
+  })();
   const per = Math.floor((w - 0.1) / 0.15);
-  const im = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ roughness: 0.35, metalness: 0.2 }), per * n * 3);
+  // impressão genérica da embalagem (multiplicada pela cor de cada instância):
+  // selagens serrilhadas, faixa clara com "logo", janela com o produto e selo
+  const bagTex = signTexture('snack_print', 128, 196, (c, W, Hh) => {
+    c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, Hh);
+    c.fillStyle = '#9a9a9a'; for (let x = 0; x < W; x += 6) { c.fillRect(x, 0, 3, 14); c.fillRect(x, Hh - 14, 3, 14); }
+    c.fillStyle = '#c9c9c9'; c.fillRect(0, 34, W, 36);
+    c.fillStyle = '#ffffff'; c.font = `800 24px ${BOLD_FONT}`; c.textAlign = 'center'; c.fillText('CROC', W / 2, 61);
+    c.fillStyle = '#f2d9a0'; c.beginPath(); c.ellipse(W / 2, 120, 38, 30, 0, 0, 7); c.fill();
+    c.fillStyle = '#d9a650'; for (let i = 0; i < 7; i++) { c.beginPath(); c.ellipse(W / 2 - 22 + (i % 4) * 14, 110 + Math.floor(i / 4) * 18, 9, 6, i, 0, 7); c.fill(); }
+    c.fillStyle = '#ffd84d'; c.beginPath(); c.arc(W - 22, Hh - 40, 14, 0, 7); c.fill();
+  });
+  const im = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ map: bagTex, roughness: 0.3, metalness: 0.35 }), per * n * 3);
   const m4 = new THREE.Matrix4(), c = new THREE.Color(), q = new THREE.Quaternion();
   let k = 0;
   for (let s = 0; s < n; s++) {
@@ -423,50 +533,37 @@ export function mesa_loja(d, ctx) {
   const { w, d: dd } = d.dims;
   const g = group('mesa_loja');
   const h = 0.75;
-  g.add(rbox(w, 0.035, dd, 0.01, Msized('madeira_carvalho', w, dd, 1.2), { y: h - 0.018 }));
-  g.add(cyl(0.035, 0.035, h - 0.05, 'metal_preto', { y: (h - 0.05) / 2 }));
-  g.add(box(0.5, 0.02, 0.06, 'metal_preto', { y: 0.01 }), box(0.06, 0.02, 0.5, 'metal_preto', { y: 0.01 }));
+  // tampo de carvalho 30 mm com bordas boleadas
+  g.add(rbox(w, 0.03, dd, 0.009, Msized('madeira_carvalho', w, dd, 1.2), { y: h - 0.015 }));
+  // aranha de fixação sob o tampo (4 braços) e flange
+  const steel = M('metal_preto');
+  for (const a of [Math.PI / 4, -Math.PI / 4]) { const arm = box(0.52, 0.018, 0.035, steel, { y: h - 0.04 }); arm.rotation.y = a; g.add(arm); }
+  g.add(cyl(0.07, 0.07, 0.012, steel, { y: h - 0.052, seg: 24 }));
+  // coluna torneada (tubo Ø76 com colarinhos)
+  g.add(lathe([[0, 0.06], [0.05, 0.06], [0.05, 0.075], [0.038, 0.085], [0.038, h - 0.09], [0.046, h - 0.08], [0.046, h - 0.058], [0, h - 0.058]], steel, { seg: 28 }));
+  // base em cruz com braços afunilados e sapatas niveladoras
+  const arm = new THREE.Shape(); arm.moveTo(0, -0.045); arm.lineTo(0.3, -0.018); arm.quadraticCurveTo(0.318, 0, 0.3, 0.018); arm.lineTo(0, 0.045); arm.closePath();
+  const armGeo = new THREE.ExtrudeGeometry(arm, { depth: 0.03, bevelEnabled: true, bevelSize: 0.006, bevelThickness: 0.006, bevelSegments: 2 }).rotateX(-Math.PI / 2);
+  for (let i = 0; i < 4; i++) {
+    const m = new THREE.Mesh(armGeo, steel); m.position.y = 0.022; m.rotation.y = i * Math.PI / 2 + Math.PI / 4; m.castShadow = true; g.add(m);
+    const fx = Math.cos(i * Math.PI / 2 + Math.PI / 4) * 0.3, fz = -Math.sin(i * Math.PI / 2 + Math.PI / 4) * 0.3;
+    g.add(cyl(0.018, 0.02, 0.016, 'plastico_preto', { x: fx, y: 0.008, z: fz, seg: 12 }));
+  }
+  g.add(cyl(0.07, 0.07, 0.05, steel, { y: 0.05, seg: 24 }));
   ctx.collider(g, w, h, dd, 0, h / 2, 0);
   // 4 cadeiras, uma de cada lado
   for (let i = 0; i < 4; i++) {
     const a = (i * Math.PI) / 2;
     const ch = cafeChair(ctx);
-    ch.position.set(Math.sin(a) * (w / 2 + 0.22), 0, Math.cos(a) * (dd / 2 + 0.22));
+    // cadeira encostada (assento avança ≈9 cm sob o tampo): entre as fileiras de
+    // mesas (1,55 m entre centros) os encostos ficam com ≈9 cm de folga, sem se tocar
+    ch.position.set(Math.sin(a) * (w / 2 + 0.12), 0, Math.cos(a) * (dd / 2 + 0.12));
     ch.rotation.y = a + Math.PI;
     g.add(ch);
   }
   // porta-guardanapo e açucareiro em cada mesa
   const nh = napkinHolder(); nh.position.set(-0.08, h, 0); g.add(nh);
   const sc = sugarCaddy(); sc.position.set(0.1, h, 0); sc.rotation.y = Math.PI / 2; g.add(sc);
-  return g;
-}
-
-// ==================================================== BANCADA JUNTO AO VIDRO =
-export function bancada_vidro(d, ctx) {
-  const { w, h, d: dd, vaoPorta, bancos } = d.dims;
-  const g = group('bancada_vidro');
-  const segs = [[0, vaoPorta[0]], [vaoPorta[1], w]];
-  const lens = segs.map(([a, b]) => b - a);
-  const total = lens.reduce((a, b) => a + b, 0);
-  let left = bancos;
-  segs.forEach(([a, b], si) => {
-    const len = b - a, cx = -w / 2 + (a + b) / 2;
-    g.add(box(len, 0.04, dd, Msized('madeira_carvalho', len, dd, 1.2), { x: cx, y: h - 0.02 }));
-    // mãos-francesas metálicas fixadas no peitoril
-    for (let x = a + 0.25; x < b - 0.1; x += 1.0) g.add(box(0.03, h - 0.04, 0.03, 'metal_preto', { x: -w / 2 + x, y: (h - 0.04) / 2, z: dd / 2 - 0.05 }));
-    g.add(box(len, 0.025, 0.025, 'metal_preto', { x: cx, y: 0.3, z: -dd / 2 + 0.05 })); // apoio de pés
-    ctx.collider(g, len, h, dd, cx, h / 2, 0, { walk: false });
-    const nb = si === segs.length - 1 ? left : Math.round((bancos * len) / total);
-    left -= nb;
-    for (let i = 0; i < nb; i++) {
-      const s = stool(ctx, 0.76);
-      s.position.set(-w / 2 + a + (i + 0.5) * (len / nb), 0, -dd / 2 - 0.32);
-      g.add(s);
-    }
-    // itens sobre a bancada: copo de café, porta-guardanapo
-    const nh = napkinHolder(); nh.position.set(cx, h, 0); g.add(nh);
-    const cc = cup(); cc.position.set(cx + 0.6, h, 0.02); g.add(cc);
-  });
   return g;
 }
 

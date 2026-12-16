@@ -197,6 +197,22 @@ export function wallTileWhite() {
   }, 1.5);
 }
 
+// Porcelanato de parede bege-acinzentado (sanitários, foto 13) — textura cobre
+// 1,2 × 1,2 m: peças 120×60 deitadas (1 × 2), rejunte fino, leve variação por peça.
+export function wallTileBeige() {
+  const s = sizeQ(512);
+  return proceduralSet('wallTileBeige', s, s, (u, v) => {
+    const n = fbm(u, v, 3, 3, 83), f = fbm(u, v, 24, 3, 84);
+    const tv = (v * 2) % 1, tu = u % 1;
+    const tid = Math.floor(v * 2);
+    let k = 0.80 + (n - 0.5) * 0.05 + (f - 0.5) * 0.02 + (hash(tid, 7, 9) - 0.5) * 0.03;
+    const j = Math.min(tu, 1 - tu, tv, 1 - tv);
+    let h = 0.5, r = 0.22;
+    if (j < 0.004) { k = 0.62; h = 0; r = 0.75; }
+    return { c: [k * 1.0, k * 0.955, k * 0.88], r, h };
+  }, 1.2);
+}
+
 // Pintura acrílica (paredes internas) — leve irregularidade de rolo
 export function paintedWall(key, color) {
   const s = sizeQ(256), b = hex(color);
@@ -281,6 +297,32 @@ export function grass() {
     const n = fbm(u, v, 8, 5, 131), g = hash(x, y, 11), p = fbm(u, v, 2, 3, 133);
     const c = mix3([0.20, 0.38, 0.10], [0.42, 0.52, 0.18], n * 0.7 + p * 0.3).map((k) => k + (g - 0.5) * 0.08);
     return { c, r: 0.95, h: g };
+  }, 2);
+}
+
+// Pastilha cerâmica branca 10×10 cm (pilar da lateral oeste, foto rua01) — textura 0,6 m
+export function mosaicWhite() {
+  const s = sizeQ(512);
+  return proceduralSet('mosaicWhite', s, s, (u, v) => {
+    const tu = (u * 6) % 1, tv = (v * 6) % 1, id = Math.floor(u * 6) + Math.floor(v * 6) * 6;
+    let c = 0.92 + (hash(id, 5, 1) - 0.5) * 0.04;
+    const j = Math.min(tu, 1 - tu, tv, 1 - tv);
+    let h = 0.55, r = 0.15;
+    if (j < 0.035) { c = 0.74; h = 0.1; r = 0.8; }
+    return { c: [c, c, c * 0.985], r, h };
+  }, 1.5);
+}
+
+// Canteiro: grama rala com manchas de terra vermelha (fotos rua01–03)
+export function grassSoil() {
+  const s = sizeQ(512);
+  return proceduralSet('grassSoil', s, s, (u, v, x, y) => {
+    const n = fbm(u, v, 8, 5, 141), g = hash(x, y, 19), p = fbm(u, v, 3, 4, 143);
+    const grassC = mix3([0.24, 0.36, 0.11], [0.50, 0.52, 0.20], n * 0.7 + p * 0.3);
+    const soilC = mix3([0.42, 0.20, 0.10], [0.58, 0.32, 0.18], n);
+    const k = Math.min(1, Math.max(0, (p - 0.52) * 6));
+    const c = grassC.map((v2, i) => v2 * (1 - k) + soilC[i] * k + (g - 0.5) * 0.07);
+    return { c, r: 0.97, h: g * (1 - k * 0.6) };
   }, 2);
 }
 

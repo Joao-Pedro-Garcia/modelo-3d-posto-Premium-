@@ -39,13 +39,15 @@ export const SITE = {
   alaA: { x0: -16, x1: 8, zFachada: -12, zFundo: -18 },
   // Ala B (fachada voltada para oeste): Escritório · Administração
   alaB: { x0: 8, x1: 15, z0: -18, z1: -3 },
-  cobertura: { x0: -18, x1: 7.6, z0: -9.6, z1: 9.0, alturaLivre: 5.2, testeira: 1.1, curvaSul: 1.2 },
+  cobertura: { x0: -18, x1: 7.6, z0: -9.6, z1: 9.0, alturaLivre: 5.2, testeira: 1.1, curvaSul: 1.2, raioSO: 6.0, raioSE: 6.0 }, // raios estimados (foto rua02); SE sem foto
   ilhas: { z: 0, centros: [-13, -5, 3], comprimento: 5.0, largura: 1.25, altura: 0.2 },
   // Limites do terreno e ruas (ruas = criação autorizada)
   lote: { x0: -18.5, x1: 17, z0: -18, z1: 11.5 },
   avenida: { calcada: [11.5, 14], pista1: [14, 21.5], canteiro: [21.5, 26], pista2: [26, 33.5], calcada2: [33.5, 36] },
   ruaLeste: { calcada: [17, 19.5], pista: [19.5, 26.5], calcada2: [26.5, 29] },
-  ruaOeste: { calcada: [-18.5, -21], pista: [-21, -28], calcada2: [-28, -30.5] },
+  // Rua oeste (fotos rua01–03): pista junto ao lote + canteiro de grama com terra vermelha
+  // + segunda pista. Larguras estimadas (não medidas).
+  ruaOeste: { calcada: [-18.5, -21], pista: [-21, -28], canteiro: [-28, -32], pista2: [-32, -39], calcada2: [-39, -41.5] },
 };
 
 const E = [];
@@ -71,7 +73,7 @@ add({ id: 'ENTORNO_001', nome: 'Edificações e vegetação do entorno (compleme
 
 // ============================================================= COBERTURA ====
 add({ id: 'COBERTURA_001', nome: 'Cobertura principal (forro de lâminas brancas)', tipo: 'cobertura', ambiente: 'Pátio', pos: [0, 0, 0], dims: { ...SITE.cobertura }, material: 'acm_branco', status: 'parcial', fonte: ['foto02', 'foto05', 'foto06', 'foto09'], obs: 'Borda sul levemente curva conforme fotos 02/06. Planta exata estimada.' });
-add({ id: 'TESTEIRA_001', nome: 'Testeira Shell (projeto novo)', tipo: 'testeira', ambiente: 'Pátio', pos: [0, 0, 0], dims: { ...SITE.cobertura }, material: 'acm_amarelo', status: 'criado', relacao: 'COBERTURA_001', obs: 'Criada conforme autorização. Não altera a cobertura existente.' });
+add({ id: 'TESTEIRA_001', nome: 'Testeira Shell (faixas branco/amarelo/vermelho/branco + caixote do Pecten na quina NO)', tipo: 'testeira', ambiente: 'Pátio', pos: [0, 0, 0], dims: { ...SITE.cobertura }, material: 'acm_amarelo', status: 'parcial', fonte: ['rua01', 'rua02', 'rua03'], relacao: 'COBERTURA_001', obs: 'Refeita pelas fotos da rua enviadas pelo cliente: proporções das faixas medidas na foto rua02; caixote do Pecten sobre a faixa na quina NO; quina SO arredondada. Raios das quinas estimados; quina SE sem foto.' });
 add({ id: 'CLARABOIA_001', nome: 'Claraboia em arcos de policarbonato', tipo: 'claraboia', ambiente: 'Pátio', pos: [0, 0, 0], dims: { x0: A.x0, x1: SITE.cobertura.x1, z0: A.zFachada, z1: SITE.cobertura.z0, yBase: SITE.alturaFachada, yTopo: 5.9, vaos: 1.6 }, material: 'policarbonato', status: 'parcial', fonte: ['foto01', 'foto04', 'foto07'] });
 
 // ===================================================== ILHAS / BOMBAS =======
@@ -97,6 +99,7 @@ add({ id: 'PLACA_SAIDA_001', nome: 'Placa “Proibido estacionar — área saíd
 add({ id: 'PISO_INTERNO_001', nome: 'Pisos internos (porcelanato)', tipo: 'pisos_internos', ambiente: 'Edificação', pos: [0, 0, 0], dims: {}, material: 'porcelanato_bege', status: 'parcial', fonte: ['foto13', 'video01'] });
 add({ id: 'FORROS_001', nome: 'Forros e lajes de cobertura da edificação', tipo: 'forros', ambiente: 'Edificação', pos: [0, 0, 0], dims: {}, material: 'gesso_forro', status: 'estimado' });
 add({ id: 'FACHADA_A_001', nome: 'Fachada Ala A — testeiras amarelo/vermelho, pilastras e platibanda', tipo: 'fachada_a', ambiente: 'Fachada', pos: [0, 0, 0], dims: {}, material: 'ceramica_branca', status: 'parcial', fonte: ['foto01', 'foto04', 'foto07', 'foto10'] });
+add({ id: 'FACHADA_OESTE_LOJA_001', nome: 'Lateral oeste da loja (letreiro Posto Premium, faixa, vitrine adesivada, pilar em pastilha)', tipo: 'fachada_lateral_loja', ambiente: 'Fachada', pos: [0, 0, 0], dims: {}, material: 'acm_branco', status: 'parcial', fonte: ['rua01', 'rua03'], obs: 'Composição lida nas fotos da rua; alturas e larguras estimadas. Adesivos com textos genéricos (sem pessoas reais).' });
 add({ id: 'FACHADA_B_001', nome: 'Fachada Ala B — Escritório e Administração', tipo: 'fachada_b', ambiente: 'Fachada', pos: [0, 0, 0], dims: {}, material: 'ceramica_branca', status: 'parcial', fonte: ['foto07'] });
 
 // Paredes externas
@@ -225,7 +228,8 @@ loja({ id: 'GELADEIRA_005', nome: 'Refrigerador comercial 5 (isotônicos e diver
 loja({ id: 'GONDOLA_001', nome: 'Gôndola de snacks (parede oeste)', tipo: 'gondola', pos: [-15.68, P, -16.75], rot: [0, 90, 0], dims: { w: 2.0, h: 1.8, d: 0.45 }, material: 'mdf_preto' });
 [[-14.2, -15.5], [-11.8, -15.5], [-14.2, -13.95], [-11.8, -13.95]].forEach(([x, z], i) =>
   loja({ id: `MESA_LOJA_00${i + 1}`, nome: `Mesa ${i + 1} (4 lugares)`, tipo: 'mesa_loja', pos: [x, P, z], dims: { w: 0.7, d: 0.7 }, material: 'madeira_carvalho' }));
-loja({ id: 'BANCADA_VIDRO_001', nome: 'Bancada de apoio junto ao vidro (banquetas altas)', tipo: 'bancada_vidro', pos: [-11.775, P, -12.3], dims: { w: 8.05, h: 1.08, d: 0.4, vaoPorta: [3.45, 5.85], bancos: 5 }, material: 'madeira_carvalho' });
+// BANCADA_VIDRO_001 (bancada de apoio junto ao vidro + banquetas) REMOVIDA por decisão do cliente.
+// Não recolocar, não substituir por objeto semelhante, não mover para outra posição.
 loja({ id: 'LOJA_DECOR_001', nome: 'Acabamentos internos da loja (faixas, painéis, iluminação)', tipo: 'loja_decor', pos: [0, 0, 0], dims: { x0: A.x0, x1: -7.5, z0: A.zFundo, z1: A.zFachada }, material: 'acm_amarelo' });
 
 // ============================================== VEÍCULOS E FRENTISTAS ======

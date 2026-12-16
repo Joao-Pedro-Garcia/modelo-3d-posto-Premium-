@@ -10,17 +10,32 @@ import * as G from './graphics.js';
 import { FUELS } from '../config/fuels.config.js';
 
 // =============================================================== COBERTURA ==
-function canopyOutline(c, n = 40) {
-  // contorno em planta (x,z): retângulo com borda sul convexa (curva)
+// Contorno em planta (x,z), sentido NO → NE → SE → SO. Fotos da rua (rua01–03):
+// quina NO viva (com o caixote do Pecten), quina SO em curva de raio grande; borda
+// sul levemente convexa (fotos 02/05/06). Raio da quina SE sem foto: estimado igual.
+export function canopyOutline(c, n = 40) {
   const pts = [];
+  const rSE = c.raioSE || 0, rSO = c.raioSO || 0;
+  const arc = (cx, cz, r, a0, a1, k) => { for (let i = 1; i < k; i++) { const a = a0 + (a1 - a0) * (i / k); pts.push([cx + Math.cos(a) * r, cz + Math.sin(a) * r]); } };
   pts.push([c.x0, c.z0], [c.x1, c.z0]);
+  pts.push([c.x1, c.z1 - rSE]);
+  if (rSE > 0) arc(c.x1 - rSE, c.z1 - rSE, rSE, 0, Math.PI / 2, Math.max(6, Math.round(n / 2)));
+  const xa = c.x1 - rSE, xb = c.x0 + rSO;
   for (let i = 0; i <= n; i++) {
-    const t = i / n;
-    const x = c.x1 + (c.x0 - c.x1) * t;
-    const z = c.z1 + Math.sin(t * Math.PI) * c.curvaSul;
-    pts.push([x, z]);
+    const t = i / n, u = 2 * t - 1;
+    pts.push([xa + (xb - xa) * t, c.z1 + c.curvaSul * (1 - u * u) * (1 - u * u)]);
   }
+  if (rSO > 0) arc(c.x0 + rSO, c.z1 - rSO, rSO, Math.PI / 2, Math.PI, Math.max(6, Math.round(n / 2)));
+  pts.push([c.x0, c.z1 - rSO]);
   return pts;
+}
+export function insideOutline(pts, x, z) {
+  let inside = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const [xi, zi] = pts[i], [xj, zj] = pts[j];
+    if ((zi > z) !== (zj > z) && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) inside = !inside;
+  }
+  return inside;
 }
 
 export function cobertura(d, ctx) {
@@ -47,6 +62,7 @@ export function cobertura(d, ctx) {
   const positions = [];
   for (let x = c.x0 + 2; x < c.x1 - 1; x += 3.2) for (let z = c.z0 + 1.6; z < c.z1 + 0.5; z += 3.1) {
     if (Math.abs(z) < 0.9) continue; // sobre as ilhas
+    if (!insideOutline(pts, x - 0.6, z) || !insideOutline(pts, x + 0.6, z) || !insideOutline(pts, x, z + 0.6)) continue; // quinas curvas
     positions.push([x, z]);
   }
   const lg = new THREE.PlaneGeometry(0.55, 0.55), fg = new THREE.PlaneGeometry(0.66, 0.66);
@@ -74,13 +90,21 @@ export function cobertura(d, ctx) {
 export function testeira(d) {
   const c = d.dims;
   const g = group('testeira');
-  const pts = canopyOutline(c, 60);
-  pts.push(pts[0]);
-  const y0 = c.alturaLivre - 0.12, y1 = c.alturaLivre + c.testeira + 0.08, off = 0.07;
-  // offset para fora (centroide como referência)
-  const cx = (c.x0 + c.x1) / 2, cz = (c.z0 + c.z1) / 2;
-  const P = pts.map(([x, z]) => { const v = new THREE.Vector2(x - cx, z - cz); const n = v.clone().normalize(); return [x + n.x * off * 0.5, z + n.y * off * 0.5]; });
-  // reconstrói com normal real por segmento: faixa vertical
+  // Faixa contínua nas quatro faces (fotos rua01–03 mostram a face oeste e o trecho
+  // norte junto à quina NO). Face externa: branco/amarelo/vermelho/branco (proporções
+  // medidas na foto rua02); face interna: ACM branco (é o que se vê de baixo).
+  const raw = canopyOutline(c, 60);
+  const N = raw.length;
+  const y0 = c.alturaLivre - 0.005, y1 = c.alturaLivre + c.testeira + 0.08, off = 0.035;
+  // normal externa por vértice (média das normais dos segmentos vizinhos)
+  const segN = raw.map(([x, z], i) => {
+    const [x2, z2] = raw[(i + 1) % N]; const dx = x2 - x, dz = z2 - z, l = Math.hypot(dx, dz) || 1;
+    let nx = dz / l, nz = -dx / l;
+    if (insideOutline(raw, (x + x2) / 2 + nx * 0.05, (z + z2) / 2 + nz * 0.05)) { nx = -nx; nz = -nz; } // aponta para fora
+    return [nx, nz];
+  });
+  const P = raw.map(([x, z], i) => { const a = segN[(i - 1 + N) % N], b = segN[i]; let nx = a[0] + b[0], nz = a[1] + b[1]; const l = Math.hypot(nx, nz) || 1; nx /= l; nz /= l; return [x + nx * off, z + nz * off, nx, nz]; });
+  P.push(P[0]);
   const pos = [], uv = [], idx = [];
   let u = 0;
   for (let i = 0; i < P.length; i++) {
@@ -93,37 +117,48 @@ export function testeira(d) {
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   geo.setIndex(idx); geo.computeVertexNormals();
+  // garante normais para fora (face frontal = externa)
+  const nrm = geo.attributes.normal;
+  if (nrm.getX(0) * P[0][2] + nrm.getZ(0) * P[0][3] < 0) {
+    for (let i = 0; i < idx.length; i += 3) { const t = idx[i + 1]; idx[i + 1] = idx[i + 2]; idx[i + 2] = t; }
+    geo.setIndex(idx); geo.computeVertexNormals();
+  }
   const tex = G.canopyFasciaTex(); tex.wrapS = THREE.RepeatWrapping;
-  const fasciaM = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.38, metalness: 0.05, side: THREE.DoubleSide, envMapIntensity: 0.8, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0 });
+  const fasciaM = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.38, metalness: 0.05, side: THREE.FrontSide, envMapIntensity: 0.8, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0 });
   fasciaM.userData.nightGlow = 0.35;
   fasciaM.name = 'acm_testeira';
   const band = new THREE.Mesh(geo, fasciaM);
   band.castShadow = true; band.receiveShadow = true;
   band.userData.nightMaterial = fasciaM;
   g.add(band);
-  // tampa superior (rufo) e frisos
-  const capShape = new THREE.Shape(P.map(([x, z]) => new THREE.Vector2(x, -z)));
+  const innerM = new THREE.MeshStandardMaterial({ color: 0xf1f1ee, roughness: 0.5, side: THREE.BackSide });
+  g.add(new THREE.Mesh(geo, innerM));
+  // rufo superior
+  const capShape = new THREE.Shape(P.slice(0, -1).map(([x, z]) => new THREE.Vector2(x, -z)));
   const cap = new THREE.Mesh(new THREE.ShapeGeometry(capShape, 24).rotateX(-Math.PI / 2).translate(0, y1, 0), M('metal_branco'));
   cap.receiveShadow = true; g.add(cap);
-  // Caixas luminosas com a concha (frentes sul, leste e oeste)
+  // Caixote do Pecten: apoiado sobre a faixa, na quina NO, voltado para a diagonal
+  // (fotos rua01/rua03). Altura ≈ 1,5 × altura da faixa; base no nível do filete
+  // vermelho e topo acima da faixa — proporções lidas nas fotos, não medidas.
+  const FH = y1 - y0, s = 1.5 * FH, dep = 0.42;
   const pt = G.pectenTex('#ffffff', 512);
   const lbM = new THREE.MeshStandardMaterial({ map: pt, emissive: 0xffffff, emissiveMap: pt, emissiveIntensity: 0.15, roughness: 0.3 });
   lbM.userData.nightGlow = 1.3;
-  const boxes = [[cx, c.z1 + c.curvaSul + off + 0.1, 0], [c.x1 + off + 0.1, (c.z0 + c.z1) / 2, Math.PI / 2], [c.x0 - off - 0.1, (c.z0 + c.z1) / 2, -Math.PI / 2], [cx, c.z0 - off - 0.1, Math.PI]];
-  for (const [x, z, r] of boxes) {
-    const lb = group('pecten_box');
-    const s = 1.5;
-    lb.add(rbox(s, s, 0.2, 0.06, 'acm_branco', { y: 0 }));
-    const face = new THREE.Mesh(new THREE.PlaneGeometry(s * 0.9, s * 0.9), lbM);
-    face.position.z = 0.101; lb.add(face);
-    lb.position.set(x, (y0 + y1) / 2 + 0.05, z); lb.rotation.y = r;
-    lb.userData.nightMaterial = lbM;
-    g.add(lb);
-  }
+  const lb = group('pecten_box');
+  // caixa em ACM com cantos levemente arredondados e moldura/rebaixo da face
+  lb.add(rbox(s, s, dep, 0.05, 'acm_branco', {}));
+  lb.add(rbox(s * 0.94, s * 0.94, 0.03, 0.02, 'metal_branco', { z: dep / 2 + 0.01 }));
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(s * 0.86, s * 0.86), lbM);
+  face.position.z = dep / 2 + 0.027; lb.add(face);
+  const [nx0, nz0] = [P[0][2], P[0][3]];
+  lb.position.set(P[0][0] + nx0 * (dep / 2 + 0.02), y0 + 0.04 * FH + s / 2, P[0][1] + nz0 * (dep / 2 + 0.02));
+  lb.rotation.y = Math.atan2(nx0, nz0);
+  lb.userData.nightMaterial = lbM;
+  g.add(lb);
   g.userData.nightMaterials = [fasciaM, lbM];
-  // friso LED inferior
+  // friso LED inferior (só acende à noite)
   const ledM = emissiveFor('testeira_led', 0xffffff, 0.0);
-  const ledGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P.map(([x, z]) => new THREE.Vector3(x, y0 + 0.02, z))), 200, 0.015, 4, false);
+  const ledGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P.map(([x, z]) => new THREE.Vector3(x, y0 + 0.02, z)), true), 240, 0.015, 4, true);
   g.add(new THREE.Mesh(ledGeo, ledM));
   return g;
 }

@@ -122,6 +122,15 @@ export function group(name, ...children) {
 export function wallWithOpenings(len, height, thick, material, openings = [], { texSize = 1.2, materialIn = null } = {}) {
   const g = new THREE.Group();
   const ops = [...openings].sort((a, b) => a.x0 - b.x0);
+  // Aberturas que se sobrepõem em x (ex.: porta + bandeira acima dela) formam uma
+  // mesma "coluna": preenche-se só o que fica entre elas na vertical. Sem isso o
+  // peitoril da bandeira (0 → y0) fechava a porta de baixo.
+  const cols = [];
+  for (const o of ops) {
+    const c = cols[cols.length - 1];
+    if (c && o.x0 < c.x1 - 0.001) { c.x1 = Math.max(c.x1, o.x1); c.items.push(o); }
+    else cols.push({ x0: o.x0, x1: o.x1, items: [o] });
+  }
   let cursor = 0;
   const add = (x0, x1, y0, y1) => {
     if (x1 - x0 < 0.001 || y1 - y0 < 0.001) return;
@@ -133,11 +142,15 @@ export function wallWithOpenings(len, height, thick, material, openings = [], { 
     m.userData.wall = true;
     g.add(m);
   };
-  for (const o of ops) {
-    add(cursor, o.x0, 0, height);              // trecho cheio antes
-    add(o.x0, o.x1, 0, o.y0);                  // peitoril
-    add(o.x0, o.x1, o.y1, height);             // verga
-    cursor = o.x1;
+  for (const c of cols) {
+    add(cursor, c.x0, 0, height);              // trecho cheio antes
+    let yc = 0;
+    for (const o of [...c.items].sort((a, b) => a.y0 - b.y0)) {
+      add(c.x0, c.x1, yc, o.y0);               // peitoril / faixa entre aberturas
+      yc = Math.max(yc, o.y1);
+    }
+    add(c.x0, c.x1, yc, height);               // verga
+    cursor = c.x1;
   }
   add(cursor, len, 0, height);
   return g;

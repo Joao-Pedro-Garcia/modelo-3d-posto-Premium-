@@ -9,6 +9,7 @@ import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { SMAAPass } from 'three/examples/jsm/postprocessing/SMAAPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
 export const QUALITY = {
   baixa: { label: 'Baixa (celulares)', pixelRatio: 0.8, shadows: true, shadowMap: 1024, ao: false, bloom: false, smaa: false, antialias: false, tex: 0.5 },
@@ -36,6 +37,11 @@ export class Engine {
     this.camera = new THREE.PerspectiveCamera(70, 1, 0.05, 5000);
     this.camera.position.set(-1, 1.7, 8);
     this.pmrem = new THREE.PMREMGenerator(r);
+    // Ambiente de reflexão neutro de interior: usado nos espelhos e quando a câmera
+    // está dentro da edificação (evita que o céu ilumine/reflita dentro das salas).
+    const room = new RoomEnvironment();
+    this.roomEnv = this.pmrem.fromScene(room, 0.04).texture;
+    room.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
     this.envScene = null;
     this.qualityName = localStorage.getItem('posto3d.qualidade') || (isMobile ? 'baixa' : 'alta');
     this.settings = { ...QUALITY[this.qualityName] };
@@ -106,9 +112,24 @@ export class Engine {
     this.envScene.add(clone);
     const old = this.envRT;
     this.envRT = this.pmrem.fromScene(this.envScene, 0, 0.1, 3000);
-    this.scene.environment = this.envRT.texture;
-    this.scene.environmentIntensity = this.envIntensity ?? 0.35;
+    if (!this.inside) {
+      this.scene.environment = this.envRT.texture;
+      this.scene.environmentIntensity = this.envIntensity ?? 0.35;
+    }
     if (old) old.dispose();
+  }
+
+  // Chamado a cada quadro: troca o ambiente de reflexão conforme a câmera está
+  // dentro (sala) ou fora (pátio). f = 0..1 já suavizado.
+  setInterior(f, night = 0) {
+    this.inside = f > 0.5;
+    if (this.inside) {
+      this.scene.environment = this.roomEnv;
+      this.scene.environmentIntensity = 0.42 + 0.1 * (1 - night);
+    } else if (this.envRT) {
+      this.scene.environment = this.envRT.texture;
+      this.scene.environmentIntensity = this.envIntensity ?? 0.35;
+    }
   }
 
   onResize() {

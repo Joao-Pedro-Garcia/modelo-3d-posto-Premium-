@@ -81,7 +81,7 @@ export class TimeOfDay {
     sun.intensity = Math.max(0, p.sun) * Math.min(1, Math.max(0, (p.elev + 2) / 8));
     sun.color.set(p.sunColor);
     sun.castShadow = sun.intensity > 0.05;
-    hemi.intensity = p.hemi; hemi.color.set(p.sky); hemi.groundColor.set(p.ground);
+    hemi.intensity = p.hemi; this.hemi = hemi; this.hemiBase = p.hemi; this.nightLevel = p.night; hemi.color.set(p.sky); hemi.groundColor.set(p.ground);
     this.engine.scene.fog.color.set(p.fog); this.engine.scene.fog.near = 150 - p.night * 60; this.engine.scene.fog.far = 1200 - p.night * 700;
     this.engine.renderer.toneMappingExposure = p.exp;
     this.engine.envIntensity = p.env; this.engine.scene.environmentIntensity = p.env;
