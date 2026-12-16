@@ -20,9 +20,12 @@ import { UI } from './ui/UI.js';
 import { Inspector } from './ui/Inspector.js';
 import { Compare } from './ui/Compare.js';
 import { Checklist } from './ui/Checklist.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 // tipos com partes animadas (não congelar matrizes)
 const DYNAMIC = new Set(['porta', 'porta_enrolar', 'veiculo', 'frentista', 'bomba', 'geladeira', 'maquina_cafe', 'persiana', 'sanitario', 'iluminacao', 'ruas', 'entorno']);
+// tipos que não podem ter malhas mescladas (articulados/animados por inteiro)
+const NO_MERGE = new Set(['frentista', 'iluminacao', 'porta_enrolar']);
 
 class App {
   async start() {
@@ -74,7 +77,9 @@ class App {
   }
   freeze(id, obj) {
     const d = this.registry.def(id);
-    if (!obj || DYNAMIC.has(d?.tipo)) return;
+    if (!obj) return;
+    if (!obj.userData.merged && !NO_MERGE.has(d?.tipo)) { mergeStatic(obj); obj.userData.merged = true; }
+    if (DYNAMIC.has(d?.tipo)) return;
     obj.updateMatrixWorld(true);
     obj.traverse((o) => { o.matrixAutoUpdate = false; o.matrixWorldAutoUpdate = false; });
   }
@@ -119,6 +124,52 @@ class App {
     if (this.inspector.helper.visible) this.inspector.helper.update();
     this.engine.render(dt);
     this._f = (this._f || 0) + dt; if (this._f > 0.5) { this._f = 0; this.ui.setFps(this.engine.stats.fps); }
+  }
+}
+// Otimização: mescla malhas estáticas de um elemento que compartilham o mesmo
+// material (menos chamadas de desenho). Peças interativas e colisores ficam
+// separados para continuar clicáveis/editáveis.
+const matCache = new Map();
+function canonical(m) {
+  // unifica materiais idênticos criados separadamente (somente os não animados)
+  if (Object.keys(m.userData || {}).length || (m.emissive && m.emissive.getHex() !== 0) || m.isShaderMaterial) return m;
+  const key = [m.type, m.color?.getHex(), m.roughness, m.metalness, m.map?.uuid, m.normalMap?.uuid, m.roughnessMap?.uuid, m.transparent, m.opacity, m.side, m.depthWrite, m.transmission, m.clearcoat, m.envMapIntensity, m.wireframe, m.polygonOffset, m.polygonOffsetFactor].join('|');
+  if (!matCache.has(key)) matCache.set(key, m);
+  return matCache.get(key);
+}
+function mergeStatic(root) {
+  root.updateMatrixWorld(true);
+  const inv = root.matrixWorld.clone().invert();
+  const groups = new Map();
+  const skip = (o) => { for (let p = o; p && p !== root.parent; p = p.parent) if (p.userData.interact || p.userData.noMerge || !p.visible) return true; return false; };
+  root.traverse((o) => {
+    if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || Array.isArray(o.material)) return;
+    if (o.userData.isCollider || o.userData.streetLight || o.material.visible === false || skip(o)) return;
+    if (o.matrixWorld.determinant() < 0) return;
+    o.material = canonical(o.material);
+    const k = o.material.uuid + '|' + o.castShadow + '|' + o.receiveShadow + '|' + o.renderOrder;
+    (groups.get(k) || groups.set(k, []).get(k)).push(o);
+  });
+  for (const list of groups.values()) {
+    if (list.length < 2) continue;
+    const geos = [];
+    for (const m of list) {
+      const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
+      for (const a of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(a)) g.deleteAttribute(a);
+      if (!g.attributes.normal) g.computeVertexNormals();
+      if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+      g.morphAttributes = {};
+      g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld));
+      geos.push(g);
+    }
+    const merged = mergeGeometries(geos, false);
+    geos.forEach((g) => g.dispose());
+    if (!merged) continue;
+    const mesh = new THREE.Mesh(merged, list[0].material);
+    mesh.castShadow = list[0].castShadow; mesh.receiveShadow = list[0].receiveShadow; mesh.renderOrder = list[0].renderOrder;
+    mesh.userData.elementId = root.userData.elementId; mesh.name = 'mesclado';
+    for (const m of list) m.parent.remove(m);
+    root.add(mesh);
   }
 }
 const tick = () => new Promise((r) => setTimeout(r, 0));

@@ -216,7 +216,7 @@ function leverHandle(side = 1) {
 export function porta(d, ctx) {
   const { w, h, d: t } = d.dims;
   const g = group('porta');
-  const pivot = group('folha_pivot');
+  const pivot = group('folha_pivot'); pivot.userData.noMerge = true;
   g.add(pivot);
   const leaf = group('folha');
   pivot.add(leaf);

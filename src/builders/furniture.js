@@ -589,7 +589,7 @@ function urinal() {
   return g;
 }
 function partitionDoor(ctx, w, h, label) {
-  const pivot = group('porta_cabine');
+  const pivot = group('porta_cabine'); pivot.userData.noMerge = true;
   const leaf = box(w, h, 0.035, Msized('porcelanato_textura', w, h, 1.2), { x: w / 2, y: h / 2 + 0.15 });
   pivot.add(leaf);
   pivot.add(box(0.05, 0.08, 0.02, 'cromado', { x: w - 0.08, y: 1.05, z: 0.025 }));

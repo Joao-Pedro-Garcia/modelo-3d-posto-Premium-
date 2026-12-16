@@ -198,7 +198,7 @@ export function veiculo(d, ctx) {
   const tFlap = 0.2;
   const [fhw2, , fTop2] = interp(spec.body, tFlap);
   const flapLocal = new THREE.Vector3(-L / 2 + tFlap * L, fTop2 - 0.16, fhw2 * hwMax);
-  const flapPivot = group('portinhola');
+  const flapPivot = group('portinhola'); flapPivot.userData.noMerge = true;
   flapPivot.position.copy(flapLocal).add(new THREE.Vector3(0.08, 0, 0.0));
   const flap = new THREE.Mesh(new THREE.CircleGeometry(0.085, 24), paint);
   flap.position.set(-0.08, 0, 0.006); flapPivot.add(flap);
@@ -212,7 +212,6 @@ export function veiculo(d, ctx) {
   const st = { lights: false, flap: 0, flapGoal: 0, engine: false, wheelSpin: 0 };
   ctx.onUpdate((dt) => {
     if (Math.abs(st.flapGoal - st.flap) > 1e-3) { st.flap += (st.flapGoal - st.flap) * Math.min(1, dt * 6); flapPivot.rotation.y = st.flap * 1.6; }
-    if (st.engine) { body.position.y = Math.sin(performance.now() * 0.09) * 0.0015; }
   });
   const setLights = (on) => { st.lights = on; headM.emissiveIntensity = on ? 3 : (headM.userData._night || 0); tailM.emissiveIntensity = on ? 1.6 : 0.25; };
   ctx.api[d.id] = {

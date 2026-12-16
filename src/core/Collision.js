@@ -13,6 +13,7 @@ export class CollisionWorld {
   }
   add(mesh, elementId, { dynamic = false, walk = true } = {}) {
     const e = { mesh, box: new THREE.Box3(), elementId, dynamic, walk, enabled: true };
+    mesh.userData.isCollider = true;
     this.entries.push(e);
     this.updateEntry(e);
     return e;

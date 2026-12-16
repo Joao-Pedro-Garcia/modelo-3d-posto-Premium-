@@ -355,7 +355,7 @@ export function geladeira(d, ctx) {
   const cIM = mk(canGeo, new THREE.MeshStandardMaterial({ metalness: 0.7, roughness: 0.3 }), cans, (p) => PRODUTOS[p.pid].cor);
   mk(canTopGeo, new THREE.MeshStandardMaterial({ metalness: 1, roughness: 0.25 }), cans, () => 0xd0d4d8);
   // porta de vidro com moldura (dobradiça à esquerda)
-  const pivot = group('porta_geladeira');
+  const pivot = group('porta_geladeira'); pivot.userData.noMerge = true;
   pivot.position.set(-w / 2 + 0.02, 0, dd / 2);
   const doorW = w - 0.04, doorH = h - 0.34;
   const dg = group('folha');

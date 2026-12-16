@@ -346,7 +346,7 @@ export function bomba(d, ctx) {
       nz.rotation.y = s > 0 ? 0 : Math.PI;
       g.add(nz);
       const outlet = new THREE.Vector3(x * 0.9, h - 0.18, s * 0.18);
-      const hose = new THREE.Mesh(new THREE.BufferGeometry(), M('mangueira_preta'));
+      const hose = new THREE.Mesh(new THREE.BufferGeometry(), M('mangueira_preta')); hose.userData.noMerge = true;
       hose.castShadow = true;
       g.add(hose);
       const n = { fuel: f, nozzle: nz, home: { pos: nz.position.clone(), rot: nz.rotation.clone() }, outlet, hose, side: s };
