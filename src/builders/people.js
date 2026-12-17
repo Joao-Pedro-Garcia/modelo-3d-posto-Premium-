@@ -73,6 +73,23 @@ function capTex() {
   });
 }
 
+// malha piquet da camisa polo: relevo fino em grade (normal map), compartilhado
+let _knit = null;
+function fabricNormal() {
+  if (_knit) return _knit;
+  const W = 64, c = document.createElement('canvas'); c.width = c.height = W;
+  const x = c.getContext('2d'), im = x.createImageData(W, W);
+  for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) {
+    const a = Math.sin((i / W) * Math.PI * 32), b = Math.sin((j / W) * Math.PI * 32 + (i % 4 < 2 ? 0.8 : 0));
+    const nx = Math.cos((i / W) * Math.PI * 32) * 0.35, ny = Math.cos((j / W) * Math.PI * 32) * 0.35 * (0.6 + 0.4 * a * b);
+    const n = new THREE.Vector3(nx, ny, 1).normalize(), o = (j * W + i) * 4;
+    im.data[o] = (n.x * 0.5 + 0.5) * 255; im.data[o + 1] = (n.y * 0.5 + 0.5) * 255; im.data[o + 2] = (n.z * 0.5 + 0.5) * 255; im.data[o + 3] = 255;
+  }
+  x.putImageData(im, 0, 0);
+  _knit = new THREE.CanvasTexture(c); _knit.wrapS = _knit.wrapT = THREE.RepeatWrapping; _knit.repeat.set(6, 6); _knit.colorSpace = THREE.NoColorSpace;
+  return _knit;
+}
+
 // --------------------------------------------------------- partes do corpo --
 function headParts(skin, hair, irisColor, civil, capM, brimM) {
   const head = group('cabeca');
@@ -86,8 +103,8 @@ function headParts(skin, hair, irisColor, civil, capM, brimM) {
   // nariz
   head.add(loft([[0.03, 0.007, 0.005, 0, 0.094], [0.005, 0.01, 0.012, 0, 0.1], [-0.022, 0.016, 0.014, 0, 0.103], [-0.032, 0.012, 0.008, 0, 0.098]], skin, { radial: 10, sub: 2 }));
   // olhos: esclera, íris, pupila; pálpebra superior
-  const white = new THREE.MeshStandardMaterial({ color: 0xf2efe8, roughness: 0.25 });
-  const irisM = new THREE.MeshStandardMaterial({ color: irisColor, roughness: 0.2 });
+  const white = new THREE.MeshPhysicalMaterial({ color: 0xf2efe8, roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.05 });   // olho úmido
+  const irisM = new THREE.MeshPhysicalMaterial({ color: irisColor, roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.03 });
   const pupilM = new THREE.MeshStandardMaterial({ color: 0x050505, roughness: 0.1 });
   for (const s of [-1, 1]) {
     head.add(sphere(0.0125, white, { x: s * 0.032, y: 0.024, z: 0.083, sx: 1.15, sy: 0.75, sz: 0.7, seg: 12, shadow: false }));
@@ -163,18 +180,22 @@ function shoe(shoeM, soleM) {
 export function frentista(d, ctx) {
   const v = (d.dims.variante || 1) - 1;
   const civil = !!d.dims.civil;
-  const skin = new THREE.MeshStandardMaterial({ color: SKINS[v % SKINS.length], roughness: 0.55 });
+  // pele: base acetinada + sheen (penugem/oleosidade) tingido pela própria cor
+  const skinC = new THREE.Color(SKINS[v % SKINS.length]);
+  const skin = new THREE.MeshPhysicalMaterial({ color: skinC, roughness: 0.52, sheen: 0.35, sheenRoughness: 0.45, sheenColor: skinC.clone().lerp(new THREE.Color(0xffd9c4), 0.5), clearcoat: 0.06, clearcoatRoughness: 0.5 });
   const hair = new THREE.MeshStandardMaterial({ color: HAIR[v % HAIR.length], roughness: 0.85 });
-  const shirt = new THREE.MeshStandardMaterial({ map: shirtTex(civil), roughness: 0.82 });
-  const sleeveM = new THREE.MeshStandardMaterial({ color: civil ? 0x2d4f7c : 0xc8161d, roughness: 0.82 });
-  const yellow = new THREE.MeshStandardMaterial({ color: civil ? 0x2d4f7c : 0xf8c80a, roughness: 0.75 });
+  const knit = fabricNormal();
+  const cloth = (o) => new THREE.MeshPhysicalMaterial({ roughness: 0.85, sheen: 0.7, sheenRoughness: 0.75, sheenColor: 0xffffff, normalMap: knit, normalScale: new THREE.Vector2(0.35, 0.35), ...o });
+  const shirt = cloth({ map: shirtTex(civil) });
+  const sleeveM = cloth({ color: civil ? 0x2d4f7c : 0xc8161d });
+  const yellow = cloth({ color: civil ? 0x2d4f7c : 0xf8c80a, roughness: 0.78 });
   const ptx = pantsTex(civil); ptx.wrapS = ptx.wrapT = THREE.RepeatWrapping; ptx.repeat.set(3, 3);
-  const pants = new THREE.MeshStandardMaterial({ map: ptx, roughness: 0.9 });
+  const pants = cloth({ map: ptx, roughness: 0.9, sheen: 0.45 });
   const shoeM = new THREE.MeshStandardMaterial({ color: civil ? 0xe8e8e8 : 0x111111, roughness: civil ? 0.6 : 0.35 });
   const soleM = new THREE.MeshStandardMaterial({ color: civil ? 0xf4f4f4 : 0x2a2a2a, roughness: 0.8 });
   const reflect = new THREE.MeshStandardMaterial({ color: 0xdde1e4, roughness: 0.25, metalness: 0.55 });
-  const capM = new THREE.MeshStandardMaterial({ map: capTex(), roughness: 0.8 });
-  const brimM = new THREE.MeshStandardMaterial({ color: 0xc8161d, roughness: 0.7 });
+  const capM = cloth({ map: capTex(), roughness: 0.8 });
+  const brimM = cloth({ color: 0xc8161d, roughness: 0.72 });
   const beltM = new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.45 });
 
   const root = group('frentista');
