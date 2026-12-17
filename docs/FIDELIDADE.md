@@ -12,7 +12,7 @@ Legenda: 🟢 **fiel** (reproduzido conforme a referência) · 🟡 **parcial** 
 
 Os valores estão no arquivo central e podem ser corrigidos no modo Inspeção sem afetar outros elementos.
 
-O checklist completo, elemento por elemento (147 IDs), é gerado dentro do aplicativo (botão **✅ Fidelidade**, exportável em CSV). Contagem atual: 55 fiéis · 39 parciais · 21 estimados · 32 criados.
+O checklist completo, elemento por elemento (160 IDs), é gerado dentro do aplicativo (botão **✅ Fidelidade**, exportável em CSV). Contagem atual: 70 fiéis · 43 parciais · 17 estimados · 30 criados.
 
 ## Pátio e cobertura
 | Item | Status | Referência / observação |
@@ -45,11 +45,14 @@ O checklist completo, elemento por elemento (147 IDs), é gerado dentro do aplic
 | Troca de Óleo: roupeiro de aço, quadros elétricos, tambores, galões, pôster Helix | 🟡 | foto 01. O fundo não aparece e foi estimado |
 | WC masculino: pia na lateral, mictórios à frente, 3 cabines na outra lateral | 🟡 | foto 14 mais a descrição do cliente. A disposição exata foi estimada |
 | WC feminino: 3 cabines, sem mictórios | 🟡 | foto 13 mais a descrição |
-| Escritório: armário, mesa em L, painel preto, quadros, split, quadro de iluminação | 🟢 | vídeos 01 a 03 |
-| Sala de apoio: bancada preta com PCs, armário aéreo | 🟡 | vídeo 06 |
-| WC dos funcionários e rack sobre o espelho | 🟡 | vídeos 08 e 11 |
-| Administração: lambri, mesa café, cadeiras de couro, sofá azul, TV CFTV, persiana, frigobar | 🟢 | vídeos 08 a 10, fotos 15 e 16 |
-| Interior da loja (café, vitrines, geladeiras, 4 mesas; bancada/banquetas do vidro removidas) | 🟣 | criação a partir das regras do cliente. A imagem de IA serviu só de referência de estilo |
+| Escritório (sala 1), refeito pelo percurso contínuo dos 3 vídeos. Sentido horário a partir da porta ESCRITÓRIO: aparador com flores e mesa com PC (parede oeste), extintor, armário preto com capacete, porta marrom do banheiro junto ao canto NE, split acima, lambri preto com mesa em L (tampo preto e retorno em carvalho), gaveteiro com impressora, vão para a sala de apoio com certificados acima, porta de vidro fumê da Diretoria ao lado do painel/quadro de luz | 🟢 | vídeos 01 a 05. Medidas estimadas por escala (porta ≈ 2,10 m) |
+| Porta marrom = banheiro dos funcionários (informação do proprietário) | 🟡 | vídeos 01, 02 e informação do proprietário. O interior do banheiro não foi filmado e foi estimado |
+| Sala de apoio: bancada na parede leste com 3 PCs e armário aéreo, multifuncional grande junto ao vão, porta marrom ao fundo (norte) para o arquivo | 🟢 | vídeo 06 |
+| Arquivo (atrás da porta marrom da sala de apoio): estantes com pastas, mesa com monitor | 🟡 | vídeo 06 (ambiente escuro, visto pela porta). Disposição interna estimada |
+| Diretoria: persiana na fachada, TV do CFTV ao lado da porta, mesa do diretor com frigobar (copos verdes), planta e armário espelhado atrás, segunda mesa com estante/TV, sofá azul-marinho sob janela alta, split | 🟢 | vídeos 07 a 09, fotos 15 e 16 |
+| WC da Diretoria: porta marrom, vaso preto, bancada branca com cuba preta de apoio, espelho | 🟡 | vídeo 10. Dimensões estimadas |
+| Portas marrons (WC, arquivo, WC da Diretoria): madeira envernizada marrom-avermelhada com almofada superior em arco e almofada inferior | 🟢 | vídeos 02, 06, 07 |
+| Interior da loja (café, vitrines, geladeiras, 4 mesas; bancada/banquetas do vidro removidas) | 🟣 | criação a partir das regras do cliente. A imagem de IA serviu só de referência de estilo. Equipamentos detalhados e genéricos, sem marca de fabricante: espresso de 2 grupos (manômetros, porta-filtros de bico duplo, vaporizadores articulados, bandeja com grelha, aquecedor de xícaras com gradil), moedor com funil de grãos, garrafas térmicas de pressão, copos com cinta e tampa. PDV com teclado, leitor de código de barras com suporte, impressora de cupom, gaveta de dinheiro, maquininhas com teclado e bobina, displays de balas impressos |
 
 ## Criações autorizadas
 | Item | Observação |
@@ -61,4 +64,6 @@ O checklist completo, elemento por elemento (147 IDs), é gerado dentro do aplic
 ## Limitações conhecidas
 - Os carros e os frentistas são geometria procedural (sem modelos 3D externos). Foram detalhados (ver acima), mas não têm o nível de um modelo escaneado: rostos e mãos são simplificados e não há tecido simulado.
 - Os presets do modo Comparar são pontos de vista **estimados**. Ajuste-os e use "Salvar ponto de vista".
-- A Troca de Óleo, o depósito, o fundo dos sanitários e o arquivo da Administração não aparecem nas referências e foram completados de forma coerente (status 🟠/🟡).
+- A Troca de Óleo, o depósito, o fundo dos sanitários, o interior do banheiro dos funcionários e o interior do arquivo não aparecem (ou aparecem só de relance) nas referências e foram completados de forma coerente (status 🟠/🟡).
+- A leitura do letreiro "ESCRITÓRIO" da porta de vidro vista de dentro (espelhada ou não) não foi conferida contra um quadro de vídeo.
+- Pecten (emblema Shell): desenho vetorial próprio, feito a partir da forma pública da marca: 7 sulcos, contorno vermelho e campo amarelo. Em 3D é um emblema em relevo de acrílico, com brilho noturno. Não é um arquivo oficial da marca.

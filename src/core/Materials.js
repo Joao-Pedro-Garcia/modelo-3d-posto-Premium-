@@ -49,13 +49,13 @@ export function initMaterials() {
   std('gesso_forro', { color: 0xf3f2ee, roughness: 0.95, envMapIntensity: 0.35, emissive: 0xfff8ee, emissiveIntensity: 0.3 }, 'Forro de gesso');
   std('porcelanato_textura', { ...T.withRepeat(T.textileTile(), 1, 1), roughness: 1, envMapIntensity: 0.5 }, 'Porcelanato bege texturizado (divisórias WC)');
 
-  std('madeira_carvalho', { ...T.withRepeat(T.wood('oak', '#b58a5a', '#8a6038'), 1, 1), roughness: 1, envMapIntensity: 0.5 }, 'MDF carvalho claro');
-  std('madeira_tabaco', { ...T.withRepeat(T.wood('tab', '#5b3d2a', '#3a2519', { gloss: 0.35 }), 1, 1), roughness: 1, envMapIntensity: 0.6 }, 'MDF tabaco (marrom escuro)');
-  std('madeira_mel', { ...T.withRepeat(T.wood('mel', '#c4762e', '#8f4a16', { gloss: 0.28, scale: 0.7 }), 1, 1), roughness: 1, envMapIntensity: 0.8 }, 'Madeira maciça envernizada cor mel (portas)');
-  std('madeira_cafe', { ...T.withRepeat(T.wood('cafe', '#4a3022', '#2d1b12', { gloss: 0.2 }), 1, 1), roughness: 1, envMapIntensity: 0.9 }, 'MDF café brilhante (mesa diretoria)');
+  std('madeira_carvalho', { ...T.withRepeat(T.wood('oak2', '#b88d5e', '#9a6d43', { scale: 0.22 }), 1, 1), roughness: 1, envMapIntensity: 0.5 }, 'MDF carvalho claro');
+  std('madeira_tabaco', { ...T.withRepeat(T.wood('tab2', '#5b3d2a', '#3e281b', { gloss: 0.35, scale: 0.35 }), 1, 1), roughness: 1, envMapIntensity: 0.6 }, 'MDF tabaco (marrom escuro)');
+  std('madeira_mel', { ...T.withRepeat(T.wood('mogno2', '#94462a', '#6a2a13', { gloss: 0.3, scale: 0.1, vertical: true }), 1, 1), roughness: 1, envMapIntensity: 0.8 }, 'Madeira maciça envernizada marrom-avermelhada (portas — vídeos 02/06/07)');
+  std('madeira_cafe', { ...T.withRepeat(T.wood('cafe2', '#4a3022', '#311e14', { gloss: 0.2, scale: 0.3 }), 1, 1), roughness: 1, envMapIntensity: 0.9 }, 'MDF café brilhante (mesa diretoria)');
   std('madeira_balcao', { ...T.withRepeat(T.wood('balc', '#a77b52', '#7d5534'), 1, 1), roughness: 1, envMapIntensity: 0.5 }, 'Madeira do balcão da loja');
   std('mdf_preto', { color: 0x161616, roughness: 0.45, envMapIntensity: 0.5 }, 'MDF preto');
-  std('mdf_preto_madeirado', { ...T.withRepeat(T.wood('pret', '#2a2826', '#121110', { gloss: 0.35 }), 1, 1), roughness: 1, envMapIntensity: 0.5 }, 'MDF preto madeirado (armário)');
+  std('mdf_preto_madeirado', { ...T.withRepeat(T.wood('pret2', '#2a2826', '#161514', { gloss: 0.35, scale: 0.3 }), 1, 1), roughness: 1, envMapIntensity: 0.5 }, 'MDF preto madeirado (armário)');
   std('granito_preto', { ...T.withRepeat(T.graniteBlack(), 1, 1), roughness: 1, envMapIntensity: 1.0 }, 'Granito preto polido');
 
   const brushed = T.brushedMetal();

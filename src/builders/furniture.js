@@ -3,83 +3,30 @@
 // (Escritório, Administração, Caixa, Troca de Óleo, Sanitários, WC, Depósito)
 // =============================================================================
 import * as THREE from 'three';
+import { cardTerminal } from './loja_equip.js';
 import { box, boxB, rbox, cyl, plane, decal, group, tube, sphere, mat, lathe } from './helpers.js';
 import { M, Msized, emissiveFor } from '../core/Materials.js';
 import { signTexture, dynamicTexture, BOLD_FONT, SIGN_FONT, rand } from '../core/Textures.js';
 import * as G from './graphics.js';
 import { extinguisher } from './forecourt.js';
 import { SITE } from '../config/station.config.js';
+import { officeChairDetail, deskMonitor, keyboardDetail, mouseDetail, pcTowerDetail, deskPhone } from './office.js';
 
 const P = SITE.pisoEdificio, H = SITE.peDireito;
 
 // ------------------------------------------------------- peças reutilizáveis --
+// Peças compartilhadas: versões detalhadas em office.js (mantidos os nomes).
 export function officeChair({ arms = true, high = false, matName = 'tecido_preto' } = {}) {
-  const g = group('cadeira');
-  const base = group('base');
-  for (let i = 0; i < 5; i++) {
-    const a = (i / 5) * Math.PI * 2;
-    const leg = box(0.3, 0.03, 0.04, 'metal_preto', { x: Math.cos(a) * 0.15, y: 0.07, z: Math.sin(a) * 0.15 });
-    leg.rotation.y = -a; base.add(leg);
-    base.add(sphere(0.028, 'plastico_preto', { x: Math.cos(a) * 0.29, y: 0.03, z: Math.sin(a) * 0.29, seg: 8 }));
-  }
-  base.add(cyl(0.025, 0.03, 0.34, 'cromado', { y: 0.25, seg: 12 }));
-  g.add(base);
-  const seatH = 0.47;
-  g.add(rbox(0.5, 0.08, 0.48, 0.035, matName, { y: seatH }));
-  const backH = high ? 0.75 : 0.5;
-  const back = rbox(0.47, backH, 0.07, 0.035, matName, { y: seatH + 0.08 + backH / 2, z: -0.22 });
-  back.rotation.x = -0.1; g.add(back);
-  if (high) g.add(rbox(0.3, 0.14, 0.08, 0.04, matName, { y: seatH + backH + 0.12, z: -0.27 }));
-  g.add(box(0.05, 0.25, 0.04, 'metal_preto', { y: seatH - 0.05, z: -0.22 }));
-  if (arms) for (const s of [-1, 1]) {
-    g.add(box(0.03, 0.2, 0.03, 'metal_preto', { x: s * 0.25, y: seatH + 0.12, z: -0.02 }));
-    g.add(rbox(0.06, 0.03, 0.26, 0.012, 'plastico_preto', { x: s * 0.25, y: seatH + 0.23, z: -0.02 }));
-  }
-  g.userData.seatH = seatH + 0.05;
-  return g;
+  return officeChairDetail({ arms, high, exec: matName === 'couro_preto' });
 }
 function sitOn(ctx, obj, seatH, facing = 0) {
   ctx.interact(obj, { label: 'Sentar', icon: '🪑', action: () => ctx.services.player?.sit(obj, seatH, facing) });
 }
-
-export function monitor(w = 0.52, h = 0.32, { screenTex = null, on = true } = {}) {
-  const g = group('monitor');
-  g.add(box(0.2, 0.015, 0.16, 'plastico_preto', { y: 0.008 }));
-  g.add(box(0.04, 0.16, 0.03, 'plastico_preto', { y: 0.09, z: -0.03 }));
-  g.add(rbox(w, h, 0.03, 0.006, 'plastico_preto', { y: 0.12 + h / 2, z: -0.01 }));
-  const tex = screenTex || signTexture('tela_sistema', 256, 160, (c, W, Hh) => {
-    c.fillStyle = '#eef2f7'; c.fillRect(0, 0, W, Hh); c.fillStyle = '#1f4e8c'; c.fillRect(0, 0, W, 18);
-    c.fillStyle = '#fff'; c.font = '700 10px sans-serif'; c.fillText('Sistema de Gestão — Posto', 6, 13);
-    for (let i = 0; i < 9; i++) { c.fillStyle = i % 2 ? '#dfe6ef' : '#fff'; c.fillRect(8, 26 + i * 13, W - 16, 12); c.fillStyle = '#555'; c.fillRect(12, 30 + i * 13, 60, 4); c.fillRect(W - 60, 30 + i * 13, 40, 4); }
-  });
-  const scr = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.94, h * 0.9), new THREE.MeshStandardMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: on ? 0.75 : 0, roughness: 0.2 }));
-  scr.position.set(0, 0.12 + h / 2, 0.007);
-  g.add(scr);
-  g.userData.screen = scr;
-  return g;
-}
-export function keyboard() {
-  const g = group('teclado');
-  g.add(rbox(0.44, 0.022, 0.15, 0.006, 'plastico_preto', { y: 0.011 }));
-  const kt = signTexture('teclas', 256, 96, (c, W, Hh) => { c.fillStyle = '#1b1b1b'; c.fillRect(0, 0, W, Hh); c.fillStyle = '#3a3a3a'; for (let r = 0; r < 5; r++) for (let k = 0; k < 18; k++) c.fillRect(4 + k * 14, 6 + r * 17, 12, 14); });
-  g.add(plane(0.42, 0.13, new THREE.MeshStandardMaterial({ map: kt, roughness: 0.6 }), { y: 0.0225, rx: -Math.PI / 2 }));
-  return g;
-}
-export function mouse() { const g = group('mouse'); g.add(sphere(0.035, 'plastico_preto', { sx: 0.9, sy: 0.45, sz: 1.5, y: 0.012, seg: 12 })); return g; }
-export function pcTower() {
-  const g = group('gabinete');
-  g.add(boxB(0.19, 0.42, 0.42, 'plastico_preto', {}));
-  g.add(box(0.005, 0.32, 0.32, new THREE.MeshStandardMaterial({ color: 0x111, metalness: 0.3, roughness: 0.3 }), { x: 0.097, y: 0.22 }));
-  for (let i = 0; i < 6; i++) g.add(box(0.006, 0.01, 0.3, 'metal_cinza', { x: 0.098, y: 0.1 + i * 0.05 }));
-  g.add(box(0.01, 0.02, 0.02, emissiveFor('led_pc', 0x33ff66, 2), { x: 0.095, y: 0.38, z: 0.18 }));
-  return g;
-}
-export function cardMachine(color = 0x1f2a36) {
-  const g = group('maquininha');
-  g.add(rbox(0.08, 0.03, 0.17, 0.012, new THREE.MeshStandardMaterial({ color, roughness: 0.4 }), { y: 0.015 }));
-  g.add(plane(0.06, 0.05, new THREE.MeshStandardMaterial({ color: 0x0a0a0a, emissive: 0x2a4d7a, emissiveIntensity: 0.6 }), { y: 0.031, z: -0.04, rx: -Math.PI / 2 }));
-  return g;
-}
+export function monitor(w = 0.52, h = 0.32, opts = {}) { return deskMonitor(w, h, opts); }
+export function keyboard() { return keyboardDetail(); }
+export function mouse() { return mouseDetail(); }
+export function pcTower() { return pcTowerDetail(); }
+export function cardMachine(color = 0x1f2a36) { return cardTerminal(color); }
 function paperStack(n = 4, seed = 1) {
   const g = group('papeis');
   for (let i = 0; i < n; i++) {
@@ -109,37 +56,53 @@ export function armario_alto(d, ctx) {
     g.add(box(0.012, Math.min(0.4, y1 - y0 - 0.1), 0.018, al, { x: s * 0.03, y: (y0 + y1) / 2, z: z + 0.01 }));
   }
   // capacete sobre o armário (vídeo 01) — detalhe do cotidiano
-  const helmet = sphere(0.14, new THREE.MeshStandardMaterial({ color: 0xc81a1e, roughness: 0.25 }), { y: h + 0.15, z: 0.05, sy: 0.85 });
-  g.add(helmet);
+  // capacete de moto (casco vermelho/preto, viseira fumê, faixa branca) — vídeo …1165 t=0
+  const hel = group('capacete');
+  const red = new THREE.MeshPhysicalMaterial({ color: 0xb3121a, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.08 });
+  const blk = new THREE.MeshPhysicalMaterial({ color: 0x111214, roughness: 0.3, clearcoat: 0.8 });
+  hel.add(sphere(0.135, red, { sy: 0.92, sz: 1.08, seg: 24 }));
+  const lower = new THREE.Mesh(new THREE.SphereGeometry(0.138, 24, 10, 0, Math.PI * 2, Math.PI * 0.62, Math.PI * 0.22), blk);
+  lower.scale.set(1, 0.92, 1.08); hel.add(lower);
+  const vis = new THREE.Mesh(new THREE.SphereGeometry(0.141, 20, 10, -Math.PI * 0.3, Math.PI * 0.6, Math.PI * 0.36, Math.PI * 0.2), new THREE.MeshPhysicalMaterial({ color: 0x1a1d22, roughness: 0.05, clearcoat: 1, transparent: true, opacity: 0.9 }));
+  vis.scale.set(1, 0.92, 1.08); hel.add(vis);
+  const stripe = new THREE.Mesh(new THREE.TorusGeometry(0.128, 0.008, 6, 32, Math.PI), new THREE.MeshStandardMaterial({ color: 0xf2f2f2, roughness: 0.4 }));
+  stripe.rotation.y = Math.PI / 2; stripe.scale.set(1, 0.95, 1.1); hel.add(stripe);
+  hel.position.set(0.12, h + 0.17, 0.02); hel.rotation.set(-0.25, 0.6, 0);
+  g.add(hel);
   ctx.interact(body, { label: 'Armário — abrir', icon: '🗄️', action: () => ctx.services.ui?.toast('Armário de documentos (pastas, manuais e EPIs).') });
   return g;
 }
 
 export function mesa_l(d, ctx) {
-  const { w, h, d: dd, retorno } = d.dims;
+  // Mesa em L (vídeo …1165 t=3,4): tampo principal PRETO; retorno e cabeceira em
+  // CARVALHO. retLado: lado do retorno (+1 = +X local); retFrente: retorno para o
+  // lado do visitante (−Z local). Quem trabalha fica em +Z local.
+  const { w, h, d: dd, retorno, retLado = 1, retFrente = false } = d.dims;
+  const rs = retLado, rf = retFrente ? -1 : 1;
   const g = group('mesa_l');
-  const top = boxB(w, 0.03, dd, Msized('madeira_carvalho', w, dd, 1.2), { y: h - 0.03 });
-  g.add(top);
-  // tampo preto sobreposto (vídeo 02: mesa preta + madeira)
-  g.add(boxB(w * 0.62, 0.032, dd, 'mdf_preto', { x: w * 0.19, y: h - 0.031 }));
-  g.add(boxB(0.03, h - 0.03, dd, 'madeira_carvalho', { x: -w / 2 + 0.015 }));
-  g.add(boxB(0.03, h - 0.03, dd, 'madeira_carvalho', { x: w / 2 - 0.015 }));
-  g.add(boxB(w - 0.06, 0.4, 0.02, 'madeira_carvalho', { y: h - 0.45, z: -dd / 2 + 0.03 }));
-  // retorno (lado direito)
-  const ret = boxB(0.6, 0.03, retorno, Msized('madeira_carvalho', 0.6, retorno, 1.2), { x: w / 2 - 0.3, y: h - 0.03, z: dd / 2 + retorno / 2 });
-  g.add(ret);
-  g.add(boxB(0.4, h - 0.03, 0.45, 'madeira_carvalho', { x: w / 2 - 0.3, z: dd / 2 + retorno - 0.28 }));
-  for (let i = 0; i < 3; i++) g.add(box(0.36, 0.005, 0.005, 'aluminio', { x: w / 2 - 0.3 - 0.2, y: 0.18 + i * 0.2, z: dd / 2 + retorno - 0.28 }));
+  const oak = (ww, hh) => Msized('madeira_carvalho', ww, hh, 1.2);
+  g.add(boxB(w, 0.035, dd, 'mdf_preto', { y: h - 0.035 }));
+  g.add(box(w, 0.006, dd, M('aluminio'), { y: h - 0.038, shadow: false }));
+  g.add(boxB(0.035, h - 0.035, dd, 'mdf_preto', { x: -rs * (w / 2 - 0.018) }));
+  g.add(boxB(w - 0.07, 0.42, 0.02, 'mdf_preto', { y: h - 0.47, z: -dd / 2 + 0.04 }));
+  // retorno em carvalho (tampo + painel até o piso)
+  const rw = Math.min(0.7, dd);
+  const rx = rs * (w / 2 - rw / 2), rz = rf * (dd / 2 + retorno / 2);
+  g.add(boxB(rw, 0.035, retorno + 0.02, oak(rw, retorno), { x: rx, y: h - 0.035, z: rz - rf * 0.01 }));
+  g.add(boxB(0.035, h - 0.035, dd + retorno, oak(dd + retorno, h), { x: rs * (w / 2 - 0.018), z: rf * (retorno / 2) }));
+  g.add(boxB(rw, h - 0.035, 0.035, oak(rw, h), { x: rx, z: rf * (dd / 2 + retorno - 0.018) }));
+  // gaveteiro volante preto sob o tampo principal
+  const gx = rs * (w / 2 - rw - 0.25);
+  g.add(boxB(0.4, 0.56, 0.5, 'mdf_preto', { x: gx, y: 0.03, z: 0.04 }));
+  for (let i = 0; i < 3; i++) g.add(box(0.14, 0.01, 0.012, 'aluminio', { x: gx, y: 0.16 + i * 0.17, z: 0.295 }));
   ctx.collider(g, w, h, dd, 0, h / 2, 0);
-  ctx.collider(g, 0.6, h, retorno, w / 2 - 0.3, h / 2, dd / 2 + retorno / 2);
+  ctx.collider(g, rw, h, retorno, rx, h / 2, rz);
   // objetos sobre a mesa
-  const ps = paperStack(3, 7); ps.position.set(-0.55, h, 0.1); g.add(ps);
-  const tel = group('telefone');
-  tel.add(rbox(0.18, 0.05, 0.2, 0.02, 'plastico_preto', {}));
-  tel.add(rbox(0.05, 0.04, 0.2, 0.015, 'plastico_preto', { x: -0.06, y: 0.04 }));
-  tel.position.set(0.85, h + 0.025, 0.1); g.add(tel);
-  const cup = cyl(0.04, 0.035, 0.1, 'plastico_branco', { x: -0.2, y: h + 0.05, z: 0.15 }); g.add(cup);
-  const cm = cardMachine(); cm.position.set(0.45, h, 0.22); g.add(cm);
+  const ps = paperStack(3, 7); ps.position.set(rs * 0.1, h, 0.12); g.add(ps);
+  const tel = deskPhone(); tel.position.set(-rs * (w / 2 - 0.25), h, 0.05); tel.rotation.y = 0.3 * rs; g.add(tel);
+  const cup = cyl(0.04, 0.035, 0.1, 'plastico_branco', { x: rs * 0.35, y: h + 0.05, z: -0.15 }); g.add(cup);
+  const cm = cardMachine(); cm.position.set(rx, h, rz); cm.rotation.y = 0.4; g.add(cm);
+  const ps2 = paperStack(2, 13); ps2.position.set(rx + 0.05, h, rz + rf * 0.15); g.add(ps2);
   return g;
 }
 
@@ -179,13 +142,13 @@ export function computador(d, ctx) {
 export function cadeira_escritorio(d, ctx) {
   const g = officeChair({});
   ctx.collider(g, 0.55, 0.9, 0.55, 0, 0.45, 0);
-  sitOn(ctx, g.children[1], g.userData.seatH, 0);
+  sitOn(ctx, g.userData.seat, g.userData.seatH, 0);
   return g;
 }
 export function cadeira_presidente(d, ctx) {
   const g = officeChair({ high: true, matName: 'couro_preto' });
   ctx.collider(g, 0.6, 1.2, 0.6, 0, 0.6, 0);
-  sitOn(ctx, g.children[1], g.userData.seatH, 0);
+  sitOn(ctx, g.userData.seat, g.userData.seatH, 0);
   return g;
 }
 export function cadeira_visitante(d, ctx) {
@@ -305,9 +268,9 @@ export function mesa_diretoria(d, ctx) {
   const g = group('mesa_diretoria');
   g.add(boxB(w, 0.05, dd, Msized('madeira_cafe', w, dd, 1.2), { y: h - 0.05 }));
   for (const s of [-1, 1]) g.add(boxB(0.05, h - 0.05, dd, 'madeira_cafe', { x: s * (w / 2 - 0.025) }));
-  g.add(boxB(w - 0.1, 0.5, 0.025, 'madeira_cafe', { y: h - 0.55, z: dd / 2 - 0.15 }));
+  g.add(boxB(w - 0.1, 0.5, 0.025, 'madeira_cafe', { y: h - 0.55, z: -dd / 2 + 0.06 })); // painel frontal (lado do visitante)
   g.add(boxB(0.42, h - 0.05, dd - 0.1, 'madeira_cafe', { x: -w / 2 + 0.26 }));
-  for (let i = 0; i < 3; i++) g.add(box(0.2, 0.012, 0.012, 'aluminio', { x: -w / 2 + 0.26, y: 0.15 + i * 0.2, z: -dd / 2 + 0.04 }));
+  for (let i = 0; i < 3; i++) g.add(box(0.2, 0.012, 0.012, 'aluminio', { x: -w / 2 + 0.26, y: 0.15 + i * 0.2, z: (dd - 0.1) / 2 + 0.008 }));
   ctx.collider(g, w, h, dd, 0, h / 2, 0);
   // papéis, calculadora, porta-lápis, garrafa d'água, monitor (vídeo 08/09)
   for (let i = 0; i < 4; i++) { const ps = paperStack(3, 20 + i * 3); ps.position.set(-0.6 + i * 0.4, h, -0.05 + (i % 2) * 0.15); g.add(ps); }
@@ -317,18 +280,22 @@ export function mesa_diretoria(d, ctx) {
   g.add(cyl(0.04, 0.04, 0.11, 'plastico_preto', { x: -0.85, y: h + 0.055, z: -0.25 }));
   for (let i = 0; i < 4; i++) g.add(cyl(0.004, 0.004, 0.14, new THREE.MeshStandardMaterial({ color: [0x2244cc, 0xcc2222, 0x111111, 0x22aa44][i] }), { x: -0.86 + (i % 2) * 0.02, y: h + 0.14, z: -0.26 + Math.floor(i / 2) * 0.02 }));
   const m = monitor(0.5, 0.3); m.position.set(0.1, h, -0.3); g.add(m);
-  const k = keyboard(); k.position.set(0.1, h, -0.02); g.add(k);
+  const k = keyboard(); k.position.set(0.1, h, 0.12); g.add(k);
   return g;
 }
 export function aparador(d, ctx) {
-  const { w, h, d: dd } = d.dims;
+  const { w, h, d: dd, simples = false } = d.dims;
   const g = group('aparador');
-  g.add(boxB(w, h, dd, Msized('madeira_tabaco', w, h, 1.2), {}));
-  for (let i = 0; i < 4; i++) g.add(box(w / 4 - 0.02, h - 0.06, 0.01, 'madeira_tabaco', { x: -w / 2 + (i + 0.5) * w / 4, y: h / 2, z: dd / 2 + 0.005 }));
-  for (let i = 0; i < 4; i++) g.add(box(0.012, 0.15, 0.015, 'aluminio', { x: -w / 2 + (i + 0.5) * w / 4 + 0.18, y: h / 2, z: dd / 2 + 0.015 }));
-  // caixas organizadoras / pastas (vídeo 08)
-  for (let i = 0; i < 3; i++) g.add(boxB(0.34, 0.24, 0.3, 'plastico_branco', { x: -0.6 + i * 0.4, y: h }));
-  g.add(boxB(0.25, 0.2, 0.2, new THREE.MeshStandardMaterial({ color: 0x7bc142 }), { x: 0.75, y: h }));
+  const mn = d.material || 'madeira_tabaco';
+  g.add(boxB(w, h, dd, Msized(mn, w, h, 1.2), {}));
+  const n = Math.max(1, Math.round(w / 0.45));
+  for (let i = 0; i < n; i++) g.add(box(w / n - 0.012, h - 0.05, 0.012, mn, { x: -w / 2 + (i + 0.5) * w / n, y: h / 2, z: dd / 2 + 0.006 }));
+  for (let i = 0; i < n; i++) g.add(box(0.012, 0.14, 0.016, 'aluminio', { x: -w / 2 + (i + 0.5) * w / n + (w / n) * 0.35, y: h * 0.6, z: dd / 2 + 0.016 }));
+  // caixas organizadoras / pastas / planta (vídeo …1167 t=12,5)
+  if (!simples) {
+    for (let i = 0; i < 3; i++) g.add(boxB(0.3, 0.22, 0.28, 'plastico_branco', { x: -w / 2 + 0.25 + i * 0.36, y: h }));
+    g.add(boxB(0.22, 0.18, 0.2, new THREE.MeshStandardMaterial({ color: 0x7bc142 }), { x: w / 2 - 0.2, y: h }));
+  }
   ctx.collider(g, w, h, dd, 0, h / 2, 0);
   return g;
 }
@@ -491,7 +458,7 @@ export function caixa(d, ctx) {
   notep.position.set(...L(x1 - 0.5, z1 - 1.95).flatMap((v, k) => (k === 0 ? [v, yTop - 0.155] : [v]))); g.add(notep);
   // cadeira
   const ch = officeChair({ arms: false }); ch.position.set(...L(cx - 0.2, cz + 0.2).flatMap((v, k) => (k === 0 ? [v, 0] : [v]))); ch.rotation.y = Math.PI; g.add(ch);
-  sitOn(ctx, ch.children[1], ch.userData.seatH, 0);
+  sitOn(ctx, ch.userData.seat, ch.userData.seatH, 0);
   // avisos colados no vidro/parede (fotos 08/11)
   for (let i = 0; i < 5; i++) g.add(decal(0.2, 0.28, G.paperTex(40 + i), { x: L(x1 - 0.08, 0)[0], y: 1.4 + (i % 2) * 0.32, z: L(0, z0 + 0.5 + i * 0.25)[1], ry: -Math.PI / 2 }));
   // posto de trabalho interativo: PDV

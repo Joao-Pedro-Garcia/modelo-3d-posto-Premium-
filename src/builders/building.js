@@ -68,9 +68,11 @@ const ROOMS = [
   ['Depósito', 'deposito', 4.5, B.x0, A.zFundo, -15, 'gesso_forro', 1, 1, false],
   ['Escritório', 'escritorio', B.x0, 11.8, -15.2, -9.8, 'gesso_forro', 1, 2, true],
   ['Sala de apoio', 'apoio', 11.8, B.x1, -15.2, -9.8, 'gesso_forro', 1, 2, true],
-  ['WC funcionários', 'wc_esc', B.x0, 10.6, A.zFundo, -15.2, 'gesso_forro', 1, 1, false],
-  ['Depósito escritório', 'deposito', 10.6, B.x1, A.zFundo, -15.2, 'gesso_forro', 1, 1, false],
-  ['Administração', 'adm', B.x0, B.x1, -9.8, B.z1, 'gesso_forro', 2, 2, true],
+  ['WC funcionários', 'wc_esc', B.x0, 11.8, A.zFundo, -15.2, 'gesso_forro', 1, 1, false],
+  ['Arquivo', 'deposito', 11.8, B.x1, A.zFundo, -15.2, 'gesso_forro', 2, 1, false],
+  ['Administração', 'adm', B.x0, 12.9, -9.8, B.z1, 'gesso_forro', 2, 2, true],
+  ['Administração (leste)', 'adm', 12.9, B.x1, -7.4, B.z1, 'gesso_forro', 1, 2, false],
+  ['WC Diretoria', 'wc_dir', 12.9, B.x1, -9.8, -7.4, 'gesso_forro', 1, 1, false],
 ];
 export function forros(d, ctx) {
   const g = group('forros');
@@ -277,16 +279,22 @@ export function porta(d, ctx) {
   let leafMesh;
   const st = d.estilo;
   if (st === 'mel') {
-    leafMesh = box(w - 0.02, h - 0.01, 0.038, Msized('madeira_mel', w, h, 0.9, Math.PI / 2), { x: w / 2, y: h / 2 });
+    leafMesh = box(w - 0.02, h - 0.01, 0.038, Msized('madeira_mel', w, h, 0.9), { x: w / 2, y: h / 2 });
     leaf.add(leafMesh);
-    // almofada com arco (vídeo 07/11)
+    // almofadas em relevo (vídeos 02/06/07): bandeira alta com topo em arco + almofada inferior
+    const pw = w * 0.66;
     const ar = new THREE.Shape();
-    const pw = w * 0.62, ph = 0.42;
-    ar.moveTo(-pw / 2, -ph / 2); ar.lineTo(pw / 2, -ph / 2); ar.lineTo(pw / 2, ph / 2 - 0.08); ar.quadraticCurveTo(0, ph / 2 + 0.05, -pw / 2, ph / 2 - 0.08); ar.closePath();
+    const ph = 0.86, sh = 0.1;
+    ar.moveTo(-pw / 2, -ph / 2); ar.lineTo(pw / 2, -ph / 2); ar.lineTo(pw / 2, ph / 2 - sh); ar.quadraticCurveTo(0, ph / 2 + sh, -pw / 2, ph / 2 - sh); ar.closePath();
+    const lo = new THREE.Shape();
+    const lh = 0.62; lo.moveTo(-pw / 2, -lh / 2); lo.lineTo(pw / 2, -lh / 2); lo.lineTo(pw / 2, lh / 2); lo.lineTo(-pw / 2, lh / 2); lo.closePath();
+    const panelM = Msized('madeira_mel', pw, ph, 0.9).clone(); panelM.color = new THREE.Color(0xd9c2b4);
     for (const s of [-1, 1]) {
-      const m = new THREE.Mesh(new THREE.ExtrudeGeometry(ar, { depth: 0.006, bevelEnabled: true, bevelSize: 0.008, bevelThickness: 0.004, bevelSegments: 1 }), M('madeira_mel'));
-      m.position.set(w / 2, h - 0.45, s * 0.02); if (s < 0) m.rotation.y = Math.PI;
-      leaf.add(m);
+      for (const [shape, yy] of [[ar, h - 0.18 - ph / 2], [lo, 0.2 + lh / 2]]) {
+        const m = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: 0.004, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.009, bevelSegments: 2 }), panelM);
+        m.position.set(w / 2, yy, s * 0.019); if (s < 0) m.rotation.y = Math.PI;
+        leaf.add(m);
+      }
     }
     for (const s of [-1, 1]) { const hd = leverHandle(); hd.position.set(w - 0.08, 1.02, s * 0.021); if (s < 0) hd.rotation.y = Math.PI; leaf.add(hd); }
     // batente/guarnição

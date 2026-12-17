@@ -13,7 +13,11 @@ import { M, Msized, emissiveFor } from '../core/Materials.js';
 import { signTexture, dynamicTexture, BOLD_FONT, SIGN_FONT } from '../core/Textures.js';
 import * as G from './graphics.js';
 import { PRODUTOS, GELADEIRAS, CAFE, SALGADOS, SNACKS } from '../config/shop.config.js';
-import { cardMachine, monitor } from './furniture.js';
+import { monitor } from './furniture.js';
+import { keyboardDetail } from './office.js';
+import { espressoMachine, ESPRESSO, grinderDetail, airpot, takeawayCup, napkinDispenser, receiptPrinter, barcodeScanner, cashDrawer, cardTerminal, sweetsDisplay } from './loja_equip.js';
+import { vaso_planta } from './building.js';
+const cardMachine = cardTerminal;
 
 const brl = (v) => 'R$ ' + v.toFixed(2).replace('.', ',');
 
@@ -59,20 +63,8 @@ function cafeChair(ctx) {
   ctx.interact(seat, { label: 'Sentar à mesa', icon: '🪑', action: () => ctx.services.player?.sit(seat, 0.5, 0) });
   return g;
 }
-function cup(color = 0xffffff, lidColor = 0x3a2416) {
-  const g = group('copo');
-  g.add(lathe([[0, 0], [0.03, 0], [0.042, 0.11], [0.044, 0.112], [0, 0.112]], new THREE.MeshStandardMaterial({ color, roughness: 0.6 }), { seg: 18 }));
-  g.add(cyl(0.045, 0.045, 0.01, new THREE.MeshStandardMaterial({ color: lidColor, roughness: 0.5 }), { y: 0.116, seg: 18 }));
-  g.add(cyl(0.044, 0.04, 0.04, new THREE.MeshStandardMaterial({ color: 0x8a5a3a, roughness: 0.9 }), { y: 0.05, seg: 18 }));
-  return g;
-}
-function napkinHolder() {
-  const g = group('porta_guardanapo');
-  g.add(box(0.12, 0.02, 0.08, 'inox', { y: 0.01 }));
-  for (const s of [-1, 1]) g.add(box(0.12, 0.1, 0.004, 'inox', { y: 0.06, z: s * 0.03 }));
-  g.add(box(0.11, 0.09, 0.05, 'plastico_branco', { y: 0.055 }));
-  return g;
-}
+const cup = (color = 0xffffff, lidColor = 0x3a2416) => takeawayCup(color, lidColor);
+const napkinHolder = () => napkinDispenser();
 function sugarCaddy() {
   const g = group('acucareiro');
   g.add(box(0.14, 0.06, 0.08, 'madeira_carvalho', { y: 0.03 }));
@@ -110,17 +102,8 @@ export function balcao_cafe(d, ctx) {
     for (let k = 0; k < 6; k++) st.add(lathe([[0, 0], [0.03, 0], [0.042, 0.1], [0, 0.1]], new THREE.MeshStandardMaterial({ color: [0xffffff, 0xc8102e, 0xffffff, 0xf6c400][i], roughness: 0.6 }), { seg: 14, y: k * 0.018 }));
     st.position.set(w / 2 - 0.6 + i * 0.11, h + 0.765, -dd / 2 + 0.14); g.add(st);
   }
-  for (let i = 0; i < 3; i++) {
-    const th = group('garrafa_termica');
-    th.add(cyl(0.065, 0.07, 0.3, new THREE.MeshStandardMaterial({ color: [0x1a1a1a, 0xb0b4b8, 0xc8102e][i], metalness: 0.6, roughness: 0.3 }), { y: 0.15 }));
-    th.add(cyl(0.04, 0.06, 0.06, 'plastico_preto', { y: 0.33 }));
-    th.add(box(0.03, 0.04, 0.05, 'plastico_preto', { y: 0.3, z: 0.08 }));
-    th.position.set(w / 2 - 0.35 - i * 0.18, h, 0.05); g.add(th);
-  }
-  const grinder = group('moedor');
-  grinder.add(boxB(0.18, 0.32, 0.22, 'metal_preto', {}));
-  grinder.add(cyl(0.08, 0.05, 0.18, new THREE.MeshPhysicalMaterial({ color: 0x5a3a20, transparent: true, opacity: 0.7, roughness: 0.1 }), { y: 0.41 }));
-  grinder.position.set(-0.15, h, -0.05); g.add(grinder);
+  for (let i = 0; i < 3; i++) { const th = airpot([0x1a1a1a, 0xb0b4b8, 0xc8102e][i]); th.position.set(w / 2 - 0.35 - i * 0.18, h, 0.05); g.add(th); }
+  const grinder = grinderDetail(); grinder.position.set(-0.15, h, -0.05); g.add(grinder);
   const nh = napkinHolder(); nh.position.set(w / 2 - 0.2, h, 0.15); g.add(nh);
   const sc = sugarCaddy(); sc.position.set(w / 2 - 0.45, h, 0.18); g.add(sc);
   // lixeira e pia com torneira (fim do balcão)
@@ -132,41 +115,26 @@ export function balcao_cafe(d, ctx) {
 // ===================================================== MÁQUINA DE CAFÉ =======
 export function maquina_cafe(d, ctx) {
   const g = group('maquina_cafe');
-  const body = rbox(0.78, 0.46, 0.55, 0.04, 'inox', { y: 0.33 });
-  g.add(body);
-  g.add(box(0.8, 0.1, 0.56, 'metal_preto', { y: 0.05 }));
-  g.add(box(0.76, 0.03, 0.4, 'inox', { y: 0.57, z: -0.04 }));
-  // aquecedor de xícaras com xícaras no topo
-  for (let i = 0; i < 8; i++) { const c = lathe([[0, 0], [0.025, 0], [0.035, 0.06], [0, 0.06]], 'louca_branca', { seg: 12 }); c.position.set(-0.3 + (i % 4) * 0.2, 0.585, -0.12 + Math.floor(i / 4) * 0.12); c.rotation.x = Math.PI; c.position.y += 0.06; g.add(c); }
-  // painel frontal vermelho com display
-  g.add(box(0.7, 0.14, 0.01, 'acm_vermelho', { y: 0.48, z: 0.276 }));
+  const { g: em, body } = espressoMachine();
+  g.add(em);
   const disp = dynamicTexture(128, 32);
   const drawDisp = (txt) => { const c = disp.ctx; c.fillStyle = '#04121e'; c.fillRect(0, 0, 128, 32); c.fillStyle = '#7fe0ff'; c.font = '700 14px monospace'; c.fillText(txt, 6, 21); disp.texture.needsUpdate = true; };
   drawDisp('PRONTO  93°C');
-  g.add(plane(0.18, 0.045, new THREE.MeshStandardMaterial({ map: disp.texture, emissive: 0xffffff, emissiveMap: disp.texture, emissiveIntensity: 0.9 }), { y: 0.48, z: 0.283 }));
-  // 2 grupos com porta-filtros
-  const heads = [];
-  for (const s of [-1, 1]) {
-    const hx = s * 0.2;
-    g.add(cyl(0.05, 0.05, 0.06, 'cromado', { x: hx, y: 0.32, z: 0.3 }));
-    const pf = group('porta_filtro');
-    pf.add(cyl(0.045, 0.04, 0.04, 'cromado', {}));
-    const handle = cyl(0.014, 0.018, 0.16, 'plastico_preto', { z: 0.1 }); handle.rotation.x = Math.PI / 2; pf.add(handle);
-    pf.position.set(hx, 0.27, 0.3); g.add(pf);
-    for (const b of [-1, 1]) g.add(box(0.03, 0.03, 0.03, emissiveFor('botoes_cafe', 0xffd28a, 1.2), { x: hx + b * 0.05, y: 0.42, z: 0.285 }));
-    heads.push(hx);
-  }
-  // vaporizadores
-  for (const s of [-1, 1]) g.add(tube([[s * 0.36, 0.4, 0.26], [s * 0.38, 0.3, 0.32], [s * 0.38, 0.16, 0.34]], 0.008, 'cromado', { seg: 10, radial: 6 }));
-  // bandeja com grelha
-  g.add(box(0.72, 0.02, 0.18, 'inox', { y: 0.11, z: 0.2 }));
+  g.add(box(0.15, 0.05, 0.006, 'plastico_preto', { y: 0.5, z: 0.176 }));
+  g.add(plane(0.13, 0.034, new THREE.MeshStandardMaterial({ map: disp.texture, emissive: 0xffffff, emissiveMap: disp.texture, emissiveIntensity: 0.9 }), { y: 0.5, z: 0.18 }));
+  const heads = ESPRESSO.heads;
   ctx.collider(g, 0.8, 0.6, 0.56, 0, 0.3, 0);
   // animação de preparo
-  const cupG = cup(0xffffff, 0x3a2416); cupG.visible = false; g.add(cupG);
+  const cupG = group('xicara_expresso');
+  cupG.add(lathe([[0, 0], [0.05, 0], [0.058, 0.008], [0.06, 0.011], [0.03, 0.006], [0, 0.006]], 'louca_branca', { seg: 24 }));
+  cupG.add(lathe([[0, 0.008], [0.02, 0.008], [0.03, 0.02], [0.034, 0.045], [0.035, 0.062], [0.032, 0.062], [0.03, 0.03], [0, 0.03]], 'louca_branca', { seg: 24 }));
+  cupG.add(cyl(0.031, 0.031, 0.002, new THREE.MeshStandardMaterial({ color: 0x5a3315, roughness: 0.35 }), { y: 0.05, seg: 20 }));
+  cupG.add(tube([[0.032, 0.05, 0], [0.048, 0.046, 0], [0.047, 0.026, 0], [0.032, 0.022, 0]], 0.0045, 'louca_branca', { seg: 12, radial: 6 }));
+  cupG.visible = false; g.add(cupG);
   const steam = [];
   const steamMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.25, depthWrite: false });
   for (let i = 0; i < 8; i++) { const s = new THREE.Mesh(new THREE.SphereGeometry(0.02, 8, 6), steamMat); s.visible = false; g.add(s); steam.push(s); }
-  const stream = cyl(0.004, 0.004, 0.12, new THREE.MeshStandardMaterial({ color: 0x3a1d0c, roughness: 0.2 }), { y: 0.2 }); stream.visible = false; g.add(stream);
+  const stream = cyl(0.0025, 0.0025, 0.05, new THREE.MeshStandardMaterial({ color: 0x3a1d0c, roughness: 0.2 }), { y: 0.2 }); stream.visible = false; g.add(stream);
   const state = { t: 0, dur: 0, busy: false, onDone: null, head: 0 };
   ctx.onUpdate((dt) => {
     if (!state.busy) return;
@@ -174,7 +142,7 @@ export function maquina_cafe(d, ctx) {
     const k = Math.min(1, state.t / state.dur);
     drawDisp(k < 1 ? `EXTRAINDO ${Math.round(k * 100)}%` : 'PRONTO  93°C');
     stream.visible = k > 0.1 && k < 0.95;
-    steam.forEach((s, i) => { s.visible = true; const ph = (state.t * 0.6 + i / 8) % 1; s.position.set(state.head + Math.sin(i * 7 + state.t) * 0.02, 0.24 + ph * 0.35, 0.3); s.scale.setScalar(0.6 + ph * 2); });
+    steam.forEach((s, i) => { s.visible = true; const ph = (state.t * 0.6 + i / 8) % 1; s.position.set(state.head + Math.sin(i * 7 + state.t) * 0.02, 0.24 + ph * 0.35, ESPRESSO.headZ + 0.04); s.scale.setScalar(0.6 + ph * 2); });
     steamMat.opacity = 0.25 * (1 - Math.abs(k - 0.5));
     if (k >= 1) { state.busy = false; stream.visible = false; steam.forEach((s) => (s.visible = false)); const cb = state.onDone; state.onDone = null; cb && cb(); setTimeout(() => (cupG.visible = false), 6000); }
   });
@@ -182,8 +150,8 @@ export function maquina_cafe(d, ctx) {
     brew(seconds, onDone) {
       if (state.busy) return false;
       state.head = heads[Math.random() < 0.5 ? 0 : 1];
-      cupG.position.set(state.head, 0.12, 0.3); cupG.visible = true;
-      stream.position.set(state.head, 0.2, 0.3);
+      cupG.position.set(state.head, ESPRESSO.trayY, ESPRESSO.headZ); cupG.visible = true;
+      stream.position.set(state.head, 0.205, ESPRESSO.headZ);
       state.t = 0; state.dur = seconds; state.busy = true; state.onDone = onDone;
       ctx.services.audio?.coffee(seconds);
       return true;
@@ -305,15 +273,20 @@ export function caixa_loja(d, ctx) {
   const bal = group('expositor_balas');
   for (let r = 0; r < 3; r++) {
     bal.add(box(w - 0.1, 0.01, 0.14, 'metal_preto', { y: 0.25 + r * 0.22 }));
-    for (let i = 0; i < 6; i++) bal.add(boxB(0.11, 0.14, 0.1, new THREE.MeshStandardMaterial({ color: [0xc8102e, 0x1e6ad8, 0x22a24a, 0xf6c400, 0x8b2fc9, 0xff7a00][(i + r) % 6], roughness: 0.45 }), { x: -w / 2 + 0.12 + i * 0.13, y: 0.26 + r * 0.22 }));
+    for (let i = 0; i < 6; i++) { const sd = sweetsDisplay(i + r * 2); sd.position.set(-w / 2 + 0.12 + i * 0.13, 0.255 + r * 0.22, 0); bal.add(sd); }
   }
   bal.position.set(0, 0, dd / 2 + 0.08); g.add(bal);
   ctx.collider(g, w, 0.9, 0.16, 0, 0.45, dd / 2 + 0.08);
-  // sacolas e bobina
-  g.add(boxB(0.25, 0.04, 0.2, 'plastico_branco', { x: -0.3, y: h, z: -0.18 }));
+  // periféricos do PDV (lado do operador = -Z): teclado, leitor, impressora, gaveta
+  const kb = keyboardDetail(); kb.position.set(0.1, h, -0.24); kb.rotation.y = Math.PI; g.add(kb);
+  const sc2 = barcodeScanner(); sc2.position.set(-0.12, h, -0.02); sc2.rotation.y = Math.PI * 0.85; g.add(sc2);
+  const rp = receiptPrinter(); rp.position.set(0.32, h, -0.2); rp.rotation.y = Math.PI * 1.15; g.add(rp);
+  const dr = cashDrawer(); dr.position.set(0.05, h - 0.17, -dd / 2 + 0.2); dr.rotation.y = Math.PI; g.add(dr);
+  // sacolas
+  g.add(boxB(0.25, 0.04, 0.2, 'plastico_branco', { x: -0.28, y: h, z: -0.2 }));
   ctx.api[d.id] = { show(txt, valor) { drawCD(txt, brl(valor)); } };
   ctx.interact(cdScreen, { label: 'Caixa — finalizar compra', icon: '🧾', action: () => ctx.services.shop?.checkout(d.id) });
-  ctx.interact(bal.children[1], { label: 'Pegar balas/snacks', icon: '🍬', action: () => ctx.services.shop?.openMenu('snacks') });
+  ctx.interact(bal.children[1].children ? bal.children[1].children[0] : bal.children[1], { label: 'Pegar balas/snacks', icon: '🍬', action: () => ctx.services.shop?.openMenu('snacks') });
   return g;
 }
 
@@ -605,9 +578,7 @@ export function loja_decor(d, ctx) {
   // tapete na entrada
   g.add(plane(1.8, 1.0, new THREE.MeshStandardMaterial({ color: 0x2a2a2a, roughness: 1 }), { x: -11.15, y: P + 0.004, z: -12.75, rx: -Math.PI / 2 }));
   // planta decorativa (canto)
-  const pot = group('planta_loja');
-  pot.add(cyl(0.2, 0.15, 0.45, 'ceramica_vaso', { y: 0.225 }));
-  for (let i = 0; i < 14; i++) { const lf = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.55), M('folha')); lf.position.set(Math.sin(i * 2.4) * 0.08, 0.7, Math.cos(i * 2.4) * 0.08); lf.rotation.set(Math.cos(i) * 0.4, i * 2.4, Math.sin(i * 1.7) * 0.4); pot.add(lf); }
+  const pot = vaso_planta({ dims: { h: 0.5 }, material: 'ceramica_vaso' }, { ...ctx, collider: () => {} });
   pot.position.set(-8.0, P, -13.2); g.add(pot);
   return g;
 }

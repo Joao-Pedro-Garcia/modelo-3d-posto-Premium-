@@ -3,6 +3,7 @@
 // Tudo é gerado em canvas no carregamento: não depende de arquivos externos.
 // Cada textura é gerada uma única vez e reaproveitada (cache por chave).
 // =============================================================================
+import { pectenOutline, pectenGrooves, RIM as PECTEN_RIM, PECTEN_ASPECT } from './pecten.js';
 import * as THREE from 'three';
 
 const cache = new Map();
@@ -223,9 +224,10 @@ export function paintedWall(key, color) {
 }
 
 // Madeira (MDF/laminado) — veios horizontais
-export function wood(key, light, dark, { gloss = 0.45, scale = 1 } = {}) {
+export function wood(key, light, dark, { gloss = 0.45, scale = 1, vertical = false } = {}) {
   const s = sizeQ(512), a = hex(light), d = hex(dark);
-  return proceduralSet('wood_' + key, s, s, (u, v) => {
+  return proceduralSet('wood_' + key, s, s, (u0, v0) => {
+    const u = vertical ? v0 : u0, v = vertical ? u0 : v0;
     const warp = fbm(u * 3, v * 0.6, 2, 3, 81);
     const ring = Math.sin((v * 46 * scale + warp * 2.2) * Math.PI) * 0.5 + 0.5;
     const fiber = fbm(u * 0.15, v * 9, 8, 4, 83);
@@ -371,56 +373,30 @@ export function foliage() {
 export const SIGN_FONT = '"Futura", "Century Gothic", "Trebuchet MS", "Inter", "Liberation Sans", Arial, sans-serif';
 export const BOLD_FONT = '"Inter", "Liberation Sans", "Arial Black", Arial, sans-serif';
 
-// Desenha o símbolo (concha) em um contexto 2D, centrado em (cx, cy) com altura h
-export function drawPecten(ctx, cx, cy, h) {
-  const w = h * 1.12;
+// Desenha o símbolo (concha) em um contexto 2D, centrado em (cx, cy) com altura h.
+// Geometria vetorial única em core/pecten.js (a mesma do emblema 3D).
+const pathOf = (pts) => { const p = new Path2D(); pts.forEach(([x, y], i) => (i ? p.lineTo(x, y) : p.moveTo(x, y))); p.closePath(); return p; };
+let _pectenPaths = null;
+export function drawPecten(ctx, cx, cy, h, { red = '#DD1D21', yellow = '#FBCE07' } = {}) {
+  if (!_pectenPaths) {
+    _pectenPaths = {
+      outer: pathOf(pectenOutline(0)),
+      field: pathOf(pectenOutline(PECTEN_RIM)),
+      grooves: pectenGrooves().map(pathOf),
+    };
+  }
+  const P = _pectenPaths, s = h / 100;
   ctx.save();
   ctx.translate(cx, cy);
-  const s = h / 100;
   ctx.scale(s, s);
-  // contorno: base estreita com "orelhas", leque com 7 lóbulos no topo
-  const path = new Path2D();
-  const lobes = 7, R = 52, baseY = 44, topY = -46;
-  path.moveTo(-20, baseY);
-  path.lineTo(-23, 36);
-  path.lineTo(-34, 34);
-  path.quadraticCurveTo(-52, 10, -52, -8);
-  // lóbulos (arco superior)
-  const startA = Math.PI * 1.06, endA = Math.PI * 1.94;
-  for (let i = 0; i < lobes; i++) {
-    const a0 = startA + (endA - startA) * (i / lobes);
-    const a1 = startA + (endA - startA) * ((i + 1) / lobes);
-    const am = (a0 + a1) / 2;
-    const p1 = [Math.cos(a1) * R, Math.sin(a1) * R * 1.02 + 2];
-    const pm = [Math.cos(am) * (R + 9), Math.sin(am) * (R + 9) * 1.02 + 2];
-    if (i === 0) path.lineTo(Math.cos(a0) * R, Math.sin(a0) * R * 1.02 + 2);
-    path.quadraticCurveTo(pm[0], pm[1], p1[0], p1[1]);
-  }
-  path.quadraticCurveTo(52, 10, 34, 34);
-  path.lineTo(23, 36);
-  path.lineTo(20, baseY);
-  path.closePath();
-  ctx.fillStyle = '#FBCE07';
-  ctx.fill(path);
-  ctx.lineWidth = 7;
-  ctx.strokeStyle = '#DD1D21';
   ctx.lineJoin = 'round';
-  ctx.stroke(path);
-  // nervuras radiais vermelhas
-  ctx.lineWidth = 4.2;
-  ctx.lineCap = 'round';
-  for (let i = 1; i < lobes; i++) {
-    const a = startA + (endA - startA) * (i / lobes);
-    const ex = Math.cos(a) * (R - 3), ey = Math.sin(a) * (R - 3) * 1.02 + 2;
-    ctx.beginPath();
-    ctx.moveTo(ex * 0.08, 30);
-    ctx.quadraticCurveTo(ex * 0.55, ey * 0.2 + 12, ex, ey);
-    ctx.stroke();
-  }
-  // faixa da base
-  ctx.beginPath(); ctx.moveTo(-24, 32); ctx.lineTo(24, 32); ctx.stroke();
+  ctx.fillStyle = red; ctx.fill(P.outer);
+  ctx.fillStyle = yellow; ctx.fill(P.field);
+  ctx.save(); ctx.clip(P.field);
+  ctx.fillStyle = red; for (const g of P.grooves) ctx.fill(g);
   ctx.restore();
-  return w;
+  ctx.restore();
+  return h * PECTEN_ASPECT;
 }
 
 // Cria textura de placa: draw(ctx, w, h)

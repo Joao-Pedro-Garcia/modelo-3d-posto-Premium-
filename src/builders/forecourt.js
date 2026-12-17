@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { box, boxB, rbox, cyl, plane, decal, group, tube, extrude, sphere, mat, loft, mergeChildren } from './helpers.js';
 import { M, Msized, emissiveFor } from '../core/Materials.js';
+import { pectenEmblem } from './emblem.js';
 import { dynamicTexture, signTexture, drawPecten, fitText, slatCeiling, withRepeat, SIGN_FONT, BOLD_FONT } from '../core/Textures.js';
 import * as G from './graphics.js';
 import { FUELS } from '../config/fuels.config.js';
@@ -141,15 +142,18 @@ export function testeira(d) {
   // (fotos rua01/rua03). Altura ≈ 1,5 × altura da faixa; base no nível do filete
   // vermelho e topo acima da faixa — proporções lidas nas fotos, não medidas.
   const FH = y1 - y0, s = 1.5 * FH, dep = 0.42;
-  const pt = G.pectenTex('#ffffff', 512);
-  const lbM = new THREE.MeshStandardMaterial({ map: pt, emissive: 0xffffff, emissiveMap: pt, emissiveIntensity: 0.15, roughness: 0.3 });
-  lbM.userData.nightGlow = 1.3;
+  // face em acrílico branco translúcido (luminosa) + Pecten em RELEVO real
+  const lbM = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.25, clearcoat: 0.5, emissive: 0xffffff, emissiveIntensity: 0.12 });
+  lbM.userData.nightGlow = 0.9;
   const lb = group('pecten_box');
   // caixa em ACM com cantos levemente arredondados e moldura/rebaixo da face
   lb.add(rbox(s, s, dep, 0.05, 'acm_branco', {}));
   lb.add(rbox(s * 0.94, s * 0.94, 0.03, 0.02, 'metal_branco', { z: dep / 2 + 0.01 }));
-  const face = new THREE.Mesh(new THREE.PlaneGeometry(s * 0.86, s * 0.86), lbM);
-  face.position.z = dep / 2 + 0.027; lb.add(face);
+  const face = rbox(s * 0.88, s * 0.88, 0.02, 0.03, lbM, { z: dep / 2 + 0.025 });
+  lb.add(face);
+  const emb = pectenEmblem(s * 0.72);
+  emb.position.set(0, -s * 0.01, dep / 2 + 0.035);
+  lb.add(emb);
   const [nx0, nz0] = [P[0][2], P[0][3]];
   lb.position.set(P[0][0] + nx0 * (dep / 2 + 0.02), y0 + 0.04 * FH + s / 2, P[0][1] + nz0 * (dep / 2 + 0.02));
   lb.rotation.y = Math.atan2(nx0, nz0);
@@ -660,12 +664,16 @@ export function totem(d, ctx) {
   const base = 0.45;
   const body = boxB(w, h - base, dd, 'acm_branco', { y: base });
   g.add(ctx.collide(body));
-  // concha no topo (caixa luminosa)
-  const pt = G.pectenTex('#ffffff', 512);
-  const pm = new THREE.MeshStandardMaterial({ map: pt, emissive: 0xffffff, emissiveMap: pt, emissiveIntensity: 0.12, roughness: 0.3 });
-  pm.userData.nightGlow = 1.2;
+  // concha no topo (caixa luminosa): face branca + Pecten em RELEVO nos dois lados
+  const pm = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.25, clearcoat: 0.5, emissive: 0xffffff, emissiveIntensity: 0.1 });
+  pm.userData.nightGlow = 0.8;
   const top = h - 1.0;
-  for (const s of [-1, 1]) { const p = plane(w * 0.92, w * 0.85, pm, { y: top, z: s * (dd / 2 + 0.003), ry: s > 0 ? 0 : Math.PI }); g.add(p); }
+  for (const s of [-1, 1]) {
+    const p = plane(w * 0.92, w * 0.85, pm, { y: top, z: s * (dd / 2 + 0.003), ry: s > 0 ? 0 : Math.PI }); g.add(p);
+    const emb = pectenEmblem(w * 0.62);
+    emb.position.set(0, top, s * (dd / 2 + 0.004)); emb.rotation.y = s > 0 ? 0 : Math.PI;
+    g.add(emb);
+  }
   // painel com nome (desbotado na foto — estimado)
   const nameT = totemLabelTex(['Posto Premium'], '#b7b7b7');
   const rows = [
