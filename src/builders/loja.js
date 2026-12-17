@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { box, boxB, rbox, cyl, plane, decal, group, tube, sphere, lathe } from './helpers.js';
 import { M, Msized, emissiveFor } from '../core/Materials.js';
-import { signTexture, dynamicTexture, BOLD_FONT, SIGN_FONT } from '../core/Textures.js';
+import { signTexture, dynamicTexture, BOLD_FONT, SIGN_FONT, rand } from '../core/Textures.js';
 import * as G from './graphics.js';
 import { PRODUTOS, GELADEIRAS, CAFE, SALGADOS, SNACKS } from '../config/shop.config.js';
 import { monitor } from './furniture.js';
@@ -448,10 +448,39 @@ export function geladeira(d, ctx) {
 }
 
 // ================================================================ GÔNDOLA ====
+// régua de preços: etiquetas brancas com preço e código de barras sobre perfil amarelo
+const _strips = new Map();
+function priceStripM(len) {
+  const key = len.toFixed(2);
+  if (_strips.has(key)) return _strips.get(key);
+  const W = Math.max(256, Math.round(len * 400)), tex = signTexture('regua_' + key, W, 16 * 2, (c, w, h) => {
+    c.fillStyle = '#f5d000'; c.fillRect(0, 0, w, h);
+    rand(Math.round(len * 100));
+    for (let x = 10; x < w - 60; x += 60) {
+      c.fillStyle = '#ffffff'; c.fillRect(x, 3, 50, h - 6);
+      c.fillStyle = '#c8102e'; c.font = `800 13px ${BOLD_FONT}`; c.textAlign = 'left';
+      c.fillText((4 + Math.floor(rand() * 9)) + ',' + ['49', '90', '99', '79'][Math.floor(rand() * 4)], x + 3, h - 10);
+      c.fillStyle = '#111'; for (let b = 0; b < 12; b++) c.fillRect(x + 30 + b * 1.6, 6, rand() < 0.5 ? 1 : 0.6, h - 14);
+    }
+  });
+  const m = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.45 });
+  _strips.set(key, m); return m;
+}
+function pegboardTex(w, h) {
+  const tex = signTexture('pegboard', 128, 128, (c, W, H) => {
+    c.fillStyle = '#efefec'; c.fillRect(0, 0, W, H);
+    c.fillStyle = '#9a9b98'; for (let y = 8; y < H; y += 16) for (let x = 8; x < W; x += 16) { c.beginPath(); c.arc(x, y, 2.6, 0, 7); c.fill(); }
+  });
+  const t = tex.clone(); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(w / 0.4, h / 0.4); t.needsUpdate = true;
+  return t;
+}
+
 export function gondola(d, ctx) {
   const { w, h, d: dd } = d.dims;
   const g = group('gondola');
   g.add(boxB(w, h, 0.04, 'metal_branco', { z: -dd / 2 + 0.02 }));
+  // fundo perfurado (pegboard) na face interna do painel traseiro
+  g.add(decal(w - 0.08, h - 0.14, pegboardTex(w - 0.08, h - 0.14), { y: 0.12 + (h - 0.14) / 2, z: -dd / 2 + 0.041, rough: 0.4 }));
   for (const s of [-1, 1]) g.add(boxB(0.04, h, dd, 'metal_branco', { x: s * (w / 2 - 0.02) }));
   g.add(boxB(w, 0.12, dd, 'metal_branco', {}));
   const colors = [0xc8102e, 0xf6c400, 0x1e6ad8, 0x22a24a, 0xff7a00, 0x7a2fc9, 0x2a2a2a, 0xe0e0e0];
@@ -488,7 +517,7 @@ export function gondola(d, ctx) {
   for (let s = 0; s < n; s++) {
     const y = 0.12 + s * ((h - 0.2) / n);
     g.add(box(w - 0.08, 0.02, dd - 0.05, 'metal_branco', { y, z: 0.01 }));
-    g.add(box(w - 0.08, 0.035, 0.01, new THREE.MeshStandardMaterial({ color: 0xfff6cc }), { y: y + 0.01, z: dd / 2 - 0.02 }));
+    g.add(box(w - 0.08, 0.035, 0.01, priceStripM(w - 0.08), { y: y + 0.01, z: dd / 2 - 0.02 }));
     for (let i = 0; i < per; i++) for (let r = 0; r < 3; r++) {
       q.setFromEuler(new THREE.Euler(-0.08, 0, 0));
       m4.compose(new THREE.Vector3(-w / 2 + 0.1 + i * 0.15, y + 0.012, dd / 2 - 0.08 - r * 0.1), q, new THREE.Vector3(1, s === 0 ? 1.3 : 1, 1));
