@@ -445,6 +445,12 @@ export function vitrine(d, ctx) {
     gasket((a + b) / 2, (transom + h - prof) / 2, b - a - prof, h - transom - prof);
   }
   mergeChildren(gaskets); g.add(gaskets);
+  // vitrine acesa à noite: luz quente (≈3200 K) do salão derramando na calçada
+  // inclinada para baixo: o plano da luz deixa o letreiro acima da vitrine "atrás" dela
+  const spill = new THREE.RectAreaLight(0xffd8aa, 0, w - 0.6, 1.8);
+  spill.position.set(w / 2, 1.0, 0.08); spill.rotation.y = Math.PI; spill.rotateX(-0.65);
+  g.add(spill);
+  ctx.addRoomLight('vitrine', spill).userData = { nightOnly: true, intensity: 2.4, dayFactor: 0 };
   // adesivos/painéis de parceiros vistos na vitrine (foto 10) — sem marcas de terceiros
   const ad = signTexture('vitrine_cerveja', 256, 300, (c, W, Hh) => { c.fillStyle = '#1b140f'; c.fillRect(0, 0, W, Hh); c.strokeStyle = '#c9a44c'; c.lineWidth = 6; c.strokeRect(12, 12, W - 24, Hh - 24); c.fillStyle = '#c9a44c'; c.font = `700 40px serif`; c.textAlign = 'center'; c.fillText('CERVEJARIA', W / 2, Hh / 2 + 10); c.font = `400 20px serif`; c.fillText('artesanal', W / 2, Hh / 2 + 44); });
   g.add(decal(1.05, 1.25, ad, { x: 6.0, y: 1.6, z: -0.03, ry: Math.PI }));

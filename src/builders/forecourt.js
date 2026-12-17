@@ -101,7 +101,26 @@ export function cobertura(d, ctx) {
     rl.position.set(x, c.alturaLivre - 0.05, z);
     rl.lookAt(x, 0, z);
     g.add(rl);
-    ctx.addRoomLight('cobertura', rl).userData = { nightOnly: true, intensity: 5 };
+    ctx.addRoomLight('cobertura', rl).userData = { nightOnly: true, intensity: 3.8 };
+  }
+  // Rebote do piso no forro à noite: o concreto claro iluminado devolve luz para cima
+  // (sem isto o forro fica preto entre as luminárias). Área voltada para cima, rente
+  // ao piso, com ≈ albedo × iluminância do piso; não projeta sombra.
+  for (const x of [-12.5, -3.5, 4.5]) {
+    const up = new THREE.RectAreaLight(0xf2efe8, 0, 8.5, 17);
+    up.position.set(x, 0.25, 0.2); up.lookAt(x, 10, 0.2);
+    g.add(up);
+    ctx.addRoomLight('cobertura', up).userData = { nightOnly: true, intensity: 0.35, dayFactor: 0 };
+  }
+  // Focos de LED (5000 K) sobre cada ilha, com SOMBRA: à noite bombas, carros e
+  // frentistas projetam sombra no piso (as luzes de área do Three.js não projetam).
+  for (const [ix, iz] of SITE.ilhas.pontos) {
+    const sp = new THREE.SpotLight(0xf3f6ff, 0, 16, 1.2, 0.85, 2);
+    sp.position.set(ix + 1.8, c.alturaLivre - 0.06, iz - 1.2);   // afastado da coluna (sem estourar o topo dela)
+    sp.target.position.set(ix + 0.6, 0, iz + 0.2);
+    sp.shadow.mapSize.set(1024, 1024); sp.shadow.bias = -0.0004; sp.shadow.normalBias = 0.03; sp.shadow.camera.near = 0.5; sp.shadow.camera.far = 16;
+    g.add(sp, sp.target);
+    ctx.addRoomLight('cobertura', sp).userData = { nightOnly: true, intensity: 40, dayFactor: 0, nightShadow: true };
   }
   return g;
 }
@@ -803,6 +822,13 @@ export function totem(d, ctx) {
   const refresh = () => { for (const l of leds) ledPriceTex(l.dt, (FUELS.find((f) => f.id === l.fuel) || FUELS[0]).preco); };
   refresh();
   g.userData.nightMaterials = [pm];
+  // as faces luminosas iluminam o entorno (área do tamanho da face, só à noite)
+  for (const s of [-1, 1]) {
+    const al = new THREE.RectAreaLight(0xf4f6ff, 0, w * 0.9, 4.4);
+    al.position.set(0, h - 3.1, s * (dd / 2 + 0.05)); al.rotation.y = s > 0 ? Math.PI : 0; al.rotateX(-0.25);
+    g.add(al);
+    ctx.addRoomLight('totem', al).userData = { nightOnly: true, intensity: 1.6, dayFactor: 0 };
+  }
   ctx.api[d.id] = { refresh };
   ctx.interact(body, { label: 'Totem — ver/editar preços', icon: '💲', action: () => ctx.services.ui?.openPrices() });
   return g;
@@ -843,6 +869,12 @@ export function painel_precos(d, ctx) {
     const fw = w * 0.94, fh = h * 0.94, t = 0.03, zf = s * (dd / 2 + 0.0065), yc = 0.45 + h / 2;
     for (const [fx, fy, a, b] of [[0, fh / 2 - t / 2, fw, t], [0, -fh / 2 + t / 2, fw, t], [-fw / 2 + t / 2, 0, t, fh], [fw / 2 - t / 2, 0, t, fh]]) g.add(rbox(a, b, 0.006, 0.002, 'aluminio', { x: fx, y: yc + fy, z: zf, shadow: false }));
     g.userData.nightMaterials = [...(g.userData.nightMaterials || []), p.material];
+  }
+  for (const s of [-1, 1]) {
+    const al = new THREE.RectAreaLight(0xf8f8ff, 0, w * 0.9, h * 0.9);
+    al.position.set(0, 0.45 + h / 2, s * (dd / 2 + 0.05)); al.rotation.y = s > 0 ? Math.PI : 0; al.rotateX(-0.2);
+    g.add(al);
+    ctx.addRoomLight('painel_precos', al).userData = { nightOnly: true, intensity: 1.3, dayFactor: 0 };
   }
   ctx.api[d.id] = { refresh: draw };
   ctx.interact(body, { label: 'Painel de preços — editar', icon: '💲', action: () => ctx.services.ui?.openPrices() });
