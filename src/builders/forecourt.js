@@ -731,6 +731,10 @@ function ledPriceTex(dt, value) {
   c.font = `700 ${H * 0.72}px "DSEG7 Classic", "JetBrains Mono", "Liberation Mono", monospace`;
   c.fillText(value.toFixed(2).replace('.', ','), W / 2, H / 2 + 4);
   c.shadowBlur = 0;
+  // matriz de LEDs: grade escura fina sobre os dígitos (pixels do módulo)
+  c.fillStyle = 'rgba(0,0,0,0.55)';
+  for (let x = 0; x < W; x += 4) c.fillRect(x, 0, 1, H);
+  for (let y = 0; y < H; y += 4) c.fillRect(0, y, W, 1);
   dt.texture.needsUpdate = true;
 }
 function totemLabelTex(lines, color = G.SHELL_RED, bg = '#ffffff') {
@@ -739,6 +743,14 @@ function totemLabelTex(lines, color = G.SHELL_RED, bg = '#ffffff') {
     c.fillStyle = color; c.textAlign = 'left'; c.textBaseline = 'middle';
     lines.forEach((t, i) => { c.font = `600 ${H * 0.3}px ${SIGN_FONT}`; fitText(c, t, 26, H * (lines.length === 1 ? 0.5 : 0.32 + i * 0.38), W - 40, H * 0.3, SIGN_FONT, '600'); });
   });
+}
+// moldura de módulo LED: aro preto boleado + vidro frontal com reflexo (fica rente à face)
+const _ledGlass = new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.1, roughness: 0.03, clearcoat: 1, depthWrite: false });
+function ledFrame(g, x, y, z, s, w, h) {
+  const t = 0.022;
+  const fm = M('plastico_preto');
+  for (const [fx, fy, fw, fh] of [[0, h / 2 + t / 2, w + 2 * t, t], [0, -h / 2 - t / 2, w + 2 * t, t], [-w / 2 - t / 2, 0, t, h], [w / 2 + t / 2, 0, t, h]]) g.add(rbox(fw, fh, 0.012, 0.003, fm, { x: x + fx, y: y + fy, z: z + s * 0.004, shadow: false }));
+  const gl = new THREE.Mesh(new THREE.PlaneGeometry(w, h), _ledGlass); gl.position.set(x, y, z + s * 0.006); gl.rotation.y = s > 0 ? 0 : Math.PI; gl.renderOrder = 2; g.add(gl);
 }
 export function totem(d, ctx) {
   const { w, h, d: dd } = d.dims;
@@ -772,6 +784,7 @@ export function totem(d, ctx) {
       const led = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.42, 0.5), new THREE.MeshStandardMaterial({ map: dt.texture, emissive: 0xffffff, emissiveMap: dt.texture, emissiveIntensity: 0.9 }));
       led.position.set(sx * w * 0.23, r.y, z); led.rotation.y = ry;
       g.add(led);
+      ledFrame(g, sx * w * 0.23, r.y, z, s, w * 0.42, 0.5);
       leds.push({ dt, fuel: r.fuel });
     }
     // faixa vermelha Shell V-Power
@@ -782,6 +795,9 @@ export function totem(d, ctx) {
     const dt = dynamicTexture(256, 128);
     const led = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.42, 0.42), new THREE.MeshStandardMaterial({ map: dt.texture, emissive: 0xffffff, emissiveMap: dt.texture, emissiveIntensity: 0.9 }));
     led.position.set(sx * w * 0.24, h - 5.0, z); led.rotation.y = ry; g.add(led);
+    ledFrame(g, sx * w * 0.24, h - 5.0, z, s, w * 0.42, 0.42);
+    // juntas de sombra entre os painéis de ACM (faixas horizontais escuras)
+    for (const yj of [h - 1.52, h - 1.98, h - 3.42, h - 4.68]) g.add(box(w - 0.02, 0.008, 0.004, new THREE.MeshStandardMaterial({ color: 0x8b8e90, roughness: 0.7 }), { y: yj, z: z - s * 0.0015, shadow: false }));
     leds.push({ dt, fuel: 'vpower' });
   }
   // frisos laterais cinza
@@ -825,6 +841,9 @@ export function painel_precos(d, ctx) {
     p.material.userData.nightGlow = 0.6;
     p.position.set(0, 0.45 + h / 2, s * (dd / 2 + 0.003)); p.rotation.y = s > 0 ? 0 : Math.PI;
     g.add(p);
+    // moldura em perfil de alumínio (dentro da face) + vidro de proteção
+    const fw = w * 0.94, fh = h * 0.94, t = 0.03, zf = s * (dd / 2 + 0.004), yc = 0.45 + h / 2;
+    for (const [fx, fy, a, b] of [[0, fh / 2 - t / 2, fw, t], [0, -fh / 2 + t / 2, fw, t], [-fw / 2 + t / 2, 0, t, fh], [fw / 2 - t / 2, 0, t, fh]]) g.add(rbox(a, b, 0.006, 0.002, 'aluminio', { x: fx, y: yc + fy, z: zf, shadow: false }));
     g.userData.nightMaterials = [...(g.userData.nightMaterials || []), p.material];
   }
   ctx.api[d.id] = { refresh: draw };
