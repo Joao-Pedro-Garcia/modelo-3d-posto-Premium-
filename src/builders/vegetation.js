@@ -130,7 +130,10 @@ function pushCard(out, center, size, rot, canopyC, canopyR, colorK) {
     // oclusão: folhas internas e de baixo mais escuras
     const hgt = THREE.MathUtils.clamp((v.y - (canopyC.y - canopyR.y)) / (2 * canopyR.y), 0, 1);
     const ao = (0.5 + 0.5 * outward) * (0.72 + 0.28 * hgt) * colorK;
-    out.col.push(ao * 0.95, ao, ao * 0.9);
+    // variação de tom por cacho: folhas expostas puxam para o verde-amarelado, internas
+    // para o verde-azulado escuro (tint vem do cartão; 0 = neutro)
+    const tw = out.tint || 0;
+    out.col.push(ao * (0.95 + 0.08 * tw), ao * (1 + 0.03 * tw), ao * (0.9 - 0.1 * tw));
   }
 }
 function cardsGeometry(out) {
@@ -193,11 +196,14 @@ function buildTree(sp, seed) {
   const cc = bb.getCenter(new THREE.Vector3()); cc.y += 0.35;
   const cr = bb.getSize(new THREE.Vector3()).multiplyScalar(0.5).addScalar(0.9);
   const cards = { pos: [], nor: [], uv: [], col: [] };
+  const cmin = new THREE.Vector3(Infinity, Infinity, Infinity), cmax = new THREE.Vector3(-Infinity, -Infinity, -Infinity);
   for (const t of tips) {
     for (let k = 0; k < sp.cardsPerTip; k++) {
       const c = t.p.clone().add(new THREE.Vector3((rand() - 0.5) * 0.9, (rand() - 0.3) * 0.7, (rand() - 0.5) * 0.9));
       const yaw = rand() * Math.PI * 2;
       const tilt = (rand() - 0.5) * 1.4;
+      cards.tint = (c.y - cc.y) / cr.y + (((k * 7919) % 13) / 13 - 0.5) * 0.8;   // sem consumir o gerador
+      cmin.min(c); cmax.max(c);
       pushCard(cards, c, sp.cardSize * (0.8 + rand() * 0.45), new THREE.Euler(tilt, yaw, (rand() - 0.5) * 0.8, 'YXZ'), cc, cr, 0.85 + rand() * 0.3);
     }
   }
@@ -206,16 +212,54 @@ function buildTree(sp, seed) {
   for (let k = 0; k < fill; k++) {
     const u = rand() * Math.PI * 2, v = Math.acos(2 * rand() - 1), rr = Math.cbrt(rand()) * 0.75;
     const c = new THREE.Vector3(cc.x + Math.sin(v) * Math.cos(u) * cr.x * rr, cc.y + Math.cos(v) * cr.y * rr * 0.8, cc.z + Math.sin(v) * Math.sin(u) * cr.z * rr);
+    cards.tint = -0.6;
     pushCard(cards, c, sp.cardSize * 1.15, new THREE.Euler((rand() - 0.5) * 1.2, rand() * 6.28, 0, 'YXZ'), cc, cr, 0.85);
   }
+  // Adensamento (acabamento): cachos extras com gerador PRÓPRIO, depois da copa original
+  // (que fica idêntica). Centros limitados à caixa dos cachos originais, encolhida, e
+  // tamanho menor — a copa ganha massa sem crescer. Na metade de cima, cachos deitados
+  // fecham a copa vista do alto.
+  rand(seed + 7777);
+  const shrink = new THREE.Vector3().subVectors(cmax, cmin).multiplyScalar(0.15);
+  const lo = cmin.clone().add(shrink), hi = cmax.clone().sub(shrink);
+  const extra = Math.round(tips.length * sp.cardsPerTip * 0.45);
+  for (let k = 0; k < extra; k++) {
+    const t = tips[Math.floor(rand() * tips.length)];
+    const c = t.p.clone().add(new THREE.Vector3((rand() - 0.5) * 0.9, (rand() - 0.1) * 0.6, (rand() - 0.5) * 0.9)).clamp(lo, hi);
+    const up = c.y > cc.y;
+    const tilt = up ? -Math.PI / 2 + (rand() - 0.5) * 0.8 : (rand() - 0.5) * 1.2;
+    cards.tint = up ? 0.6 + rand() * 0.5 : -0.3;
+    pushCard(cards, c, sp.cardSize * (0.6 + rand() * 0.2), new THREE.Euler(tilt, rand() * 6.28, (rand() - 0.5) * 0.6, 'YXZ'), cc, cr, 0.9 + rand() * 0.2);
+  }
   return { trunk: mergeGeometries(wood), leaves: cardsGeometry(cards) };
+}
+
+// relevo da casca: fissuras verticais irregulares (mapa de normais a partir de altura)
+function barkNormal() {
+  const W = 64, H = 256, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d'), im = x.createImageData(W, H), h = new Float32Array(W * H);
+  rand(9);
+  const cols = Array.from({ length: 7 }, () => ({ x: rand() * W, w: 1.5 + rand() * 2.5, f: rand() * 6 }));
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    let v = 1;
+    for (const k of cols) { const cx = k.x + Math.sin(j * 0.05 + k.f) * 3; let dx = Math.abs(i - cx); dx = Math.min(dx, W - dx); v = Math.min(v, dx / k.w); }
+    h[j * W + i] = Math.min(1, v) * (0.85 + 0.15 * Math.sin(j * 0.31 + i));
+  }
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    const hx = h[j * W + ((i + 1) % W)] - h[j * W + ((i - 1 + W) % W)], hy = h[((j + 1) % H) * W + i] - h[((j - 1 + H) % H) * W + i];
+    const n = new THREE.Vector3(-hx * 2, -hy * 2, 1).normalize(), o = (j * W + i) * 4;
+    im.data[o] = (n.x * 0.5 + 0.5) * 255; im.data[o + 1] = (n.y * 0.5 + 0.5) * 255; im.data[o + 2] = (n.z * 0.5 + 0.5) * 255; im.data[o + 3] = 255;
+  }
+  x.putImageData(im, 0, 0);
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.NoColorSpace;
+  return t;
 }
 
 let PROTO = null;
 function protos() {
   if (PROTO) return PROTO;
-  const texA = leafClusterTex('folhas_oiti', { hue: [70, 122, 40], leafLen: 24, count: 170, broad: 0.42, seed: 7 });
-  const texB = leafClusterTex('folhas_copa2', { hue: [84, 128, 46], leafLen: 19, count: 210, broad: 0.46, seed: 13 });
+  const texA = leafClusterTex('folhas_oiti', { hue: [70, 122, 40], leafLen: 24, count: 230, broad: 0.42, seed: 7 });
+  const texB = leafClusterTex('folhas_copa2', { hue: [84, 128, 46], leafLen: 19, count: 280, broad: 0.46, seed: 13 });
   const mk = (map) => new THREE.MeshStandardMaterial({ map, alphaTest: 0.42, vertexColors: true, roughness: 0.92, metalness: 0, envMapIntensity: 0.3, side: THREE.FrontSide, color: 0xffffff });
   const mats = [mk(texA), mk(texB)];
   const barkTex = signTexture('casca_arvore', 64, 256, (c, w, h) => {
@@ -225,7 +269,8 @@ function protos() {
     for (let i = 0; i < 40; i++) { c.fillStyle = 'rgba(160,160,140,0.25)'; c.beginPath(); c.ellipse(rand() * w, rand() * h, 3 + rand() * 6, 2 + rand() * 4, 0, 0, 7); c.fill(); }
   });
   barkTex.wrapS = barkTex.wrapT = THREE.RepeatWrapping; barkTex.repeat.set(2, 3);
-  const bark = new THREE.MeshStandardMaterial({ map: barkTex, color: 0xd8d0c4, roughness: 0.95 });
+  const barkN = barkNormal(); barkN.repeat.set(2, 3);
+  const bark = new THREE.MeshStandardMaterial({ map: barkTex, normalMap: barkN, normalScale: new THREE.Vector2(1.4, 1.4), color: 0xd8d0c4, roughness: 0.95 });
   const list = [];
   SPECIES.forEach((sp, i) => list.push({ ...buildTree(sp, 1000 + i * 77), mat: mats[sp.tex] }));
   PROTO = { list, bark, mats, texA };
@@ -315,6 +360,7 @@ export function shrub(x, z, r = 0.8, flowerM = null) {
   rand(Math.floor(x * 13 + z * 7) + 991);
   const g = group('arbusto');
   const cards = { pos: [], nor: [], uv: [], col: [] };
+  const cmin = new THREE.Vector3(Infinity, Infinity, Infinity), cmax = new THREE.Vector3(-Infinity, -Infinity, -Infinity);
   const cc = new THREE.Vector3(0, r * 0.55, 0), cr = new THREE.Vector3(r, r * 0.6, r);
   const n = Math.round(18 + r * 26);
   for (let k = 0; k < n; k++) {
