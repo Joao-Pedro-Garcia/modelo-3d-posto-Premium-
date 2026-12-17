@@ -7,11 +7,14 @@ import * as THREE from 'three';
 import { allEmissives } from '../core/Materials.js';
 
 // elev/azim em graus. Orientação: o pátio é voltado para o SUL (+Z); fictício.
+// Preenchimento do céu (hemi) calibrado pela razão física céu/sol de céu limpo
+// (difusa/direta ≈ 0,14 para elevação 24–38°: luz do céu ≈ 0,37–0,38 para sol 2,6–3,0;
+// a parcela restante vem do reflexo do céu e do rebote sob a cobertura).
 export const PERIODOS = {
-  manha:   { label: 'Manhã (8h)', hora: 8, elev: 24, azim: 80, sun: 2.6, sunColor: 0xffe2bf, hemi: 0.75, sky: 0xbcd3ea, ground: 0x8a7f70, turb: 3.5, rayl: 1.4, fog: 0xc9d7e6, exp: 0.62, env: 0.4, night: 0, cloud: 0.35 },
-  meiodia: { label: 'Meio-dia (12h)', hora: 12, elev: 72, azim: 10, sun: 3.4, sunColor: 0xfff6ea, hemi: 0.95, sky: 0xd2e4f6, ground: 0x8c8478, turb: 2.5, rayl: 1.0, fog: 0xd6e2ee, exp: 0.55, env: 0.35, night: 0, cloud: 0.3 },
-  tarde:   { label: 'Tarde (15h30)', hora: 15.5, elev: 38, azim: -55, sun: 3.0, sunColor: 0xfff0d6, hemi: 0.85, sky: 0xc8dcf0, ground: 0x8a7f70, turb: 3.2, rayl: 1.2, fog: 0xd2dde8, exp: 0.6, env: 0.38, night: 0, cloud: 0.4 },
-  por:     { label: 'Pôr do sol (18h)', hora: 18, elev: 4, azim: -82, sun: 2.2, sunColor: 0xff9b55, hemi: 0.45, sky: 0xf0b48a, ground: 0x5a4a40, turb: 8, rayl: 2.6, fog: 0xe0a882, exp: 0.75, env: 0.6, night: 0.55, cloud: 0.45 },
+  manha:   { label: 'Manhã (8h)', hora: 8, elev: 24, azim: 80, sun: 2.6, sunColor: 0xffe2bf, hemi: 0.4, sky: 0xbcd3ea, ground: 0x8a7f70, turb: 3.5, rayl: 1.4, fog: 0xc9d7e6, exp: 0.67, env: 0.4, night: 0, cloud: 0.35 },
+  meiodia: { label: 'Meio-dia (12h)', hora: 12, elev: 72, azim: 10, sun: 3.4, sunColor: 0xfff6ea, hemi: 0.48, sky: 0xd2e4f6, ground: 0x8c8478, turb: 2.5, rayl: 1.0, fog: 0xd6e2ee, exp: 0.59, env: 0.35, night: 0, cloud: 0.3 },
+  tarde:   { label: 'Tarde (15h30)', hora: 15.5, elev: 38, azim: -55, sun: 3.0, sunColor: 0xfff0d6, hemi: 0.44, sky: 0xc8dcf0, ground: 0x8a7f70, turb: 3.2, rayl: 1.2, fog: 0xd2dde8, exp: 0.65, env: 0.38, night: 0, cloud: 0.4 },
+  por:     { label: 'Pôr do sol (18h)', hora: 18, elev: 4, azim: -82, sun: 2.2, sunColor: 0xff9b55, hemi: 0.36, sky: 0xf0b48a, ground: 0x5a4a40, turb: 8, rayl: 2.6, fog: 0xe0a882, exp: 0.78, env: 0.6, night: 0.55, cloud: 0.45 },
   noite:   { label: 'Noite (21h)', hora: 21, elev: -18, azim: -110, sun: 0.0, sunColor: 0x8899cc, hemi: 0.12, sky: 0x1a2440, ground: 0x0e0e12, turb: 1, rayl: 0.3, fog: 0x0c1020, exp: 0.9, env: 2.5, night: 1, cloud: 0.2 },
 };
 
@@ -98,7 +101,7 @@ export class TimeOfDay {
     for (const sl of this.streetPointLights) sl.intensity = night > 0.4 ? 60 * night : 0;
     // luzes da cobertura (noturnas) — luminárias sempre acesas são emissivas
     for (const rl of this.ctx.roomLights) {
-      if (rl.light.userData?.nightOnly) rl.light.intensity = (rl.light.userData.intensity || 5) * Math.max(0.15, night);
+      if (rl.light.userData?.nightOnly) rl.light.intensity = (rl.light.userData.intensity || 5) * Math.max(0.25, night); // de dia: rebote do piso claro no forro (substitui GI)
     }
     const em = allEmissives();
     const cob = em.get('cobertura'); if (cob) cob.emissiveIntensity = (cob.userData.baseIntensity || 1.6) * (0.5 + night * 1.6);
