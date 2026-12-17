@@ -82,7 +82,7 @@ Etapa só de acabamento: nenhuma posição, rotação, escala, dimensão ou orga
 | Árvores: copa mais densa (cachos extras dentro da copa original), tons variados, casca em relevo | 🟣 | Mesmas posições, escalas e silhuetas |
 | Frentistas: pele e tecido (malha piquet) com sheen | 🟣 | Criação autorizada |
 | Gôndolas: réguas de preço com etiquetas e fundo perfurado | 🟠 | Preços das etiquetas fictícios |
-| Iluminação diurna: luz do céu calibrada pela razão física sol/céu (skill de iluminação), exposição compensada, rebote sob a cobertura | — | Mais contraste entre sol e sombra; noite inalterada |
+| Iluminação diurna: luz do céu calibrada pela razão física sol/céu (skill de iluminação), exposição levemente compensada | — | Mais contraste entre sol e sombra; noite inalterada. Medido contra a foto 02 (mesma câmera): sob a cobertura o modelo continua mais claro que a foto (mediana ≈ 170 × 103) — diferença que já existia antes do acabamento e vem da exposição automática do celular e da falta de luz indireta real; não foi "corrigida" na pós-produção |
 
 ## Limitações conhecidas
 - Os carros e os frentistas são geometria procedural (sem modelos 3D externos). Foram detalhados (ver acima), mas não têm o nível de um modelo escaneado: rostos e mãos são simplificados e não há tecido simulado.
