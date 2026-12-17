@@ -37,5 +37,9 @@
 ## Domain Behavior Guardrails
 1. **[2026-12-17] `box()` agora é chanfrada (6 mm, dentro da medida); paredes (`wallWithOpenings`) e peças > 6 m ou < 1 cm continuam caixas simples**
    Do instead: não trocar paredes por `box()` (segmentos encostados ganhariam sulcos).
-2. **[2026-12-17] Materiais por nome em Materials.js afetam o projeto inteiro**
+2. **[2026-12-17] Luz do céu (hemisfério/ambiente) não tem sombra: pátio coberto clareava como céu aberto**
+   Do instead: usar `applySkyOcclusion` (core/SkyOcclusion.js) para volumes cobertos; nunca "corrigir" com exposição/pós.
+3. **[2026-12-17] Luz de área (RectAreaLight) ilumina tudo no semiespaço à frente, sem sombra**
+   Do instead: inclinar/posicionar para que letreiros e colunas próximos fiquem atrás do plano da luz; sombras só com SpotLight dedicado.
+4. **[2026-12-17] Materiais por nome em Materials.js afetam o projeto inteiro**
    Do instead: mudar acabamento por material (verniz, sheen, mapas) em vez de duplicar materiais por peça.
