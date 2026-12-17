@@ -3,11 +3,12 @@
 // =============================================================================
 import './style.css';
 import * as THREE from 'three';
+import { applySkyOcclusion } from './core/SkyOcclusion.js';
 import { Engine } from './systems/Engine.js';
 import { BuildContext } from './core/Context.js';
 import { Registry } from './core/Registry.js';
 import { initMaterials, M } from './core/Materials.js';
-import { ELEMENTS } from './config/station.config.js';
+import { ELEMENTS, SITE } from './config/station.config.js';
 import { BUILDERS } from './builders/index.js';
 import { Input } from './systems/Input.js';
 import { Player, CINEMATIC } from './systems/Player.js';
@@ -56,6 +57,10 @@ class App {
     for (const [id, obj] of this.registry.objects) this.freeze(id, obj);
     this.registry.onChange((id) => this.afterRebuild(id));
     this.time.collect();
+    // luz do céu ocluída sob a cobertura (pátio coberto não "brilha" como céu aberto)
+    const cob = SITE.cobertura;
+    this.skyOcc = { x0: cob.x0, x1: cob.x1, z0: cob.z0, z1: cob.z1 + cob.curvaSul * 0.5, yTop: cob.alturaLivre - 0.02 };
+    applySkyOcclusion(this.engine.scene, this.skyOcc);
     this.time.set(localStorage.getItem('posto3d.periodo') || 'tarde', { instant: true });
     this.engine.applyQuality(this.engine.qualityName, false);
     this.time.set(this.time.current, { instant: true });
@@ -95,6 +100,7 @@ class App {
       this.freeze(i, obj);
     }
     this.time.collect(); this.time.apply(this.time.state);
+    if (this.skyOcc) applySkyOcclusion(this.engine.scene, this.skyOcc);
     this.inspector?.highlight();
   }
   setMode(m) {

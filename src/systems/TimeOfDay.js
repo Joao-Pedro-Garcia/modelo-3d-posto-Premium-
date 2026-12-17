@@ -101,7 +101,14 @@ export class TimeOfDay {
     for (const sl of this.streetPointLights) sl.intensity = night > 0.4 ? 60 * night : 0;
     // luzes da cobertura (noturnas) — luminárias sempre acesas são emissivas
     for (const rl of this.ctx.roomLights) {
-      if (rl.light.userData?.nightOnly) rl.light.intensity = (rl.light.userData.intensity || 5) * Math.max(0.15, night); // de dia: rebote do piso claro no forro (substitui GI)
+      if (rl.light.userData?.nightOnly) {
+        // dayFactor: fração acesa de dia (cobertura 0,15 = rebote do piso no forro; luzes
+        // práticas noturnas 0). Focos com sombra só projetam sombra quando é noite.
+        const df = rl.light.userData.dayFactor ?? 0.15;
+        rl.light.intensity = (rl.light.userData.intensity || 5) * Math.max(df, night);
+        rl.light.visible = rl.light.intensity > 0.001;
+        if (rl.light.userData.nightShadow) rl.light.castShadow = night > 0.5;
+      }
     }
     const em = allEmissives();
     const cob = em.get('cobertura'); if (cob) cob.emissiveIntensity = (cob.userData.baseIntensity || 1.6) * (0.5 + night * 1.6);
