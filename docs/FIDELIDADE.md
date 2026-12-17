@@ -25,7 +25,7 @@ O checklist completo, elemento por elemento (162 IDs), é gerado dentro do aplic
 | Totem e painel de preços (6,39 · 6,79 · 6,78) no lado oeste, junto à rua, na altura das ilhas | 🟡 | posição marcada pelo proprietário sobre a planta (círculo branco, aproximada); aspecto pelas fotos 06, 09. O preço do V-Power não estava legível e é fictício |
 | Base zebrada, placa "proibido estacionar" | 🟢 | fotos 06, 09 |
 | Cones, extintor sobre carreta, canaletas (grelha em módulos de 1 m, cantoneiras), tampa metálica | 🟢 | fotos 02, 07, 09 |
-| Juntas serradas das placas de concreto do pátio | 🟡 | fotos 05, 06, 09. Modulação ≈4,8 m estimada |
+| Juntas serradas das placas de concreto do pátio (na textura do concreto, placas de 4 m) | 🟡 | fotos 05, 06, 09. Modulação estimada; a grade duplicada de linhas a 4,8 m foi removida no acabamento |
 | Tampas redondas das câmaras de descarga dos tanques (4, perto do totem) | 🟡 | fotos 06, 09. Quantidade aproximada; posição acompanha o totem; diâmetro estimado; marca colorida por produto é convenção |
 | Testeira: faixas branco 32 % / amarelo 47 % / vermelho 17 % / filete branco 4 %, caixote do Pecten sobre a faixa na quina NO e um segundo caixote igual na quina SO, no meio da curva (diagonal da ilha 1/2, à frente dela) | 🟡 | fotos rua01, rua02, rua03 (proporções medidas em pixels na rua02) + descrição do proprietário para o 2º caixote. Altura total e tamanho do caixote estimados pela proporção |
 | Lateral oeste da loja: letreiro "Posto Premium", faixa amarelo/vermelho, vitrine adesivada, pilar em pastilha | 🟡 | fotos rua01, rua03. Alturas estimadas; textos dos adesivos genéricos |
@@ -62,6 +62,27 @@ O checklist completo, elemento por elemento (162 IDs), é gerado dentro do aplic
 | Avenida sul (do outro lado: academia térrea salmão e prédio cinza alto — fotos 02/06/09), rua leste com canteiro, muro de gabião e casas baixas do outro lado (foto 05), semáforos, edificações distantes e vegetação do entorno | genéricos, sem marcas. Árvores com tronco afunilado e galhos ramificados, copa de folhas recortadas (copa larga, como nas fotos 02/05/06 e rua01-03); palmeiras com estipe anelado e folhas pinadas; arbustos de folhas |
 | 6 carros esportivos (1 por posição) | procedurais, sem marca; não reproduzem modelos reais. Carroceria paramétrica com caixas de roda recortadas, faróis/DRL/lanternas que acompanham a lataria, colunas e teto, frisos de portas, saias, grade em colmeia, retrovisores, rodas com pneu de banda e flancos, aro com raios duplos, porcas, disco ventilado e pinça; interior com painel, volante e bancos com abas |
 | 6 frentistas com uniforme inspirado na identidade Shell | procedurais, pessoas genéricas. Corpo modelado por seções (tronco, membros afunilados), rosto com olhos, nariz, lábios e orelhas, mãos com dedos, calçados com sola; camisa polo vermelha (foto 03) com gola e punhos amarelos, faixa refletiva e símbolo; calça com faixas refletivas; boné com aba curva |
+
+## Acabamento (refinamento sem mudança de posição — /modelo3d)
+
+Etapa só de acabamento: nenhuma posição, rotação, escala, dimensão ou organização foi alterada. Conferido por registro automático dos 162 elementos (posição, rotação, escala, definição e caixa envolvente de cada um) antes e depois: 0 alterações e nenhuma caixa envolvente variando mais de 1 cm.
+
+| Item | Status | Observação |
+|---|---|---|
+| Arestas chanfradas (6 mm) em todas as peças feitas de caixas | 🟣 | Acabamento genérico de fabricação; o chanfro fica dentro da medida |
+| Materiais: chapa pintada com verniz, ACM laqueado, plástico acetinado, borracha, cromado/inox, latão | 🟣 | Aparência típica desses materiais, não medida nas fotos |
+| Testeira: juntas das placas de ACM a cada 1,25 m | 🟠 | Modulação típica do ACM; as juntas não são legíveis nas fotos |
+| Luminárias da cobertura com corpo, friso e difusor; grelhas com aletas | 🟠 | Mesma posição e projeção; construção interna estimada |
+| Bombas: breakaway, parafusos, chumbadores, viseira, grelha da cabeça | 🟠 | Detalhes técnicos genéricos de bombas; não verificados nas fotos |
+| Totem: moldura e matriz dos módulos LED, juntas entre painéis | 🟠 | Estimado |
+| Vitrine: guarnições de borracha nos vidros | 🟠 | Estimado (padrão de esquadria) |
+| Banheiros: tampa oval do vaso, dobradiças, indicador livre/ocupado, ralos com grelha | 🟠 | Estimado; as fotos 12–14 não mostram esses detalhes de perto |
+| Troca de Óleo: portas do roupeiro estampadas, tambores com bordas e bujões, galões com alça e rótulo genérico, carrinho de arame | 🟠 | Itens da foto 01 refinados; rótulos genéricos, sem marcas |
+| Asfalto com agregado, remendos e trincas seladas; tinta de demarcação desgastada; meio-fio com juntas | 🟣 | Ruas são criação autorizada |
+| Árvores: copa mais densa (cachos extras dentro da copa original), tons variados, casca em relevo | 🟣 | Mesmas posições, escalas e silhuetas |
+| Frentistas: pele e tecido (malha piquet) com sheen | 🟣 | Criação autorizada |
+| Gôndolas: réguas de preço com etiquetas e fundo perfurado | 🟠 | Preços das etiquetas fictícios |
+| Iluminação diurna: luz do céu calibrada pela razão física sol/céu (skill de iluminação), exposição compensada, rebote sob a cobertura | — | Mais contraste entre sol e sombra; noite inalterada |
 
 ## Limitações conhecidas
 - Os carros e os frentistas são geometria procedural (sem modelos 3D externos). Foram detalhados (ver acima), mas não têm o nível de um modelo escaneado: rostos e mãos são simplificados e não há tecido simulado.
