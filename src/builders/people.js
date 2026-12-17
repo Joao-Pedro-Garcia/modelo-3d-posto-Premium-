@@ -11,7 +11,7 @@
 // ombros, cotovelos, pescoço) animado proceduralmente. Frente = +Z local.
 // =============================================================================
 import * as THREE from 'three';
-import { group, sphere, loft, loftGeo, tube, extrude, mergeChildren } from './helpers.js';
+import { group, sphere, loft, loftGeo, tube, extrude, mergeChildren, rbox, box, decal } from './helpers.js';
 import { signTexture, BOLD_FONT, drawPecten, rand } from '../core/Textures.js';
 
 const SKINS = [0xc58c64, 0x8d5a3b, 0xe0b18f, 0x6e4530, 0xd49a72, 0xa86c49];
@@ -90,8 +90,49 @@ function fabricNormal() {
   return _knit;
 }
 
+// íris: fibras radiais em dois tons, anel limbal escuro e pupila
+const _iris = new Map();
+function irisTex(color) {
+  if (_iris.has(color)) return _iris.get(color);
+  const t = signTexture('iris_' + color, 64, 64, (c, w, h) => {
+    const base = new THREE.Color(color), light = base.clone().lerp(new THREE.Color(0xc79a5a), 0.35);
+    c.fillStyle = '#' + base.getHexString(); c.fillRect(0, 0, w, h);
+    for (let k = 0; k < 90; k++) { const a = (k / 90) * Math.PI * 2; c.strokeStyle = k % 2 ? '#' + light.getHexString() : 'rgba(0,0,0,0.35)'; c.lineWidth = 1; c.beginPath(); c.moveTo(w / 2 + Math.cos(a) * 9, h / 2 + Math.sin(a) * 9); c.lineTo(w / 2 + Math.cos(a) * 30, h / 2 + Math.sin(a) * 30); c.stroke(); }
+    c.strokeStyle = 'rgba(0,0,0,0.75)'; c.lineWidth = 4; c.beginPath(); c.arc(w / 2, h / 2, 30, 0, 7); c.stroke();
+  });
+  _iris.set(color, t); return t;
+}
+// cabelo: fios (estrias claras/escuras ao longo da direção de penteado)
+let _hairT = null;
+function hairTex() {
+  if (_hairT) return _hairT;
+  _hairT = signTexture('cabelo_fios', 128, 128, (c, w, h) => {
+    c.fillStyle = '#9a9a9a'; c.fillRect(0, 0, w, h);
+    rand(77);
+    for (let i = 0; i < 700; i++) { const x = rand() * w, g = 90 + rand() * 120; c.strokeStyle = `rgb(${g | 0},${g | 0},${g | 0})`; c.lineWidth = 0.6 + rand(); c.beginPath(); c.moveTo(x, rand() * h); c.lineTo(x + (rand() - 0.5) * 4, rand() * h); c.stroke(); }
+  });
+  _hairT.wrapS = _hairT.wrapT = THREE.RepeatWrapping; _hairT.repeat.set(6, 2);
+  return _hairT;
+}
+// crachá genérico
+let _badge = null;
+function badgeTex() {
+  if (_badge) return _badge;
+  _badge = signTexture('cracha_frentista', 128, 80, (c, w, h) => {
+    c.fillStyle = '#ffffff'; c.fillRect(0, 0, w, h);
+    c.fillStyle = '#c8161d'; c.fillRect(0, 0, w, 18);
+    c.fillStyle = '#f8c80a'; c.fillRect(0, 18, w, 4);
+    c.fillStyle = '#fff'; c.font = `800 12px ${BOLD_FONT}`; c.textAlign = 'center'; c.fillText('POSTO PREMIUM', w / 2, 13);
+    c.fillStyle = '#c9cdd1'; c.fillRect(8, 28, 32, 42);
+    c.fillStyle = '#9aa0a6'; c.beginPath(); c.arc(24, 42, 8, 0, 7); c.fill(); c.fillRect(13, 53, 22, 14);
+    c.fillStyle = '#222'; c.textAlign = 'left'; c.font = `800 13px ${BOLD_FONT}`; c.fillText('FRENTISTA', 46, 46);
+    c.fillStyle = '#666'; c.font = `600 9px ${BOLD_FONT}`; c.fillText('Atendimento', 46, 60);
+  });
+  return _badge;
+}
+
 // --------------------------------------------------------- partes do corpo --
-function headParts(skin, hair, irisColor, civil, capM, brimM) {
+function headParts(skin, hair, irisColor, civil, capM, brimM, beard = false) {
   const head = group('cabeca');
   // crânio + rosto (y = 0 logo abaixo dos olhos; chin -0,115; topo 0,155)
   const skull = loft([
@@ -99,18 +140,57 @@ function headParts(skin, hair, irisColor, civil, capM, brimM) {
     [-0.06, 0.068, 0.088, 0, 0.006], [-0.02, 0.073, 0.095, 0, 0], [0.025, 0.076, 0.098, 0, -0.003],
     [0.07, 0.075, 0.097, 0, -0.008], [0.11, 0.065, 0.086, 0, -0.012], [0.14, 0.042, 0.058, 0, -0.015], [0.156, 0.006, 0.008, 0, -0.015],
   ], skin, { radial: 24, sub: 3 });
+  // tom de pele por região (cor por vértice): órbitas mais escuras, bochechas e nariz
+  // levemente corados, sombra sob o queixo e — em parte dos frentistas — barba rala
+  {
+    const pa = skull.geometry.attributes.position, col = [];
+    const g = (x, y, z, cx, cy, cz, r) => Math.exp(-((x - cx) ** 2 + (y - cy) ** 2 + (z - cz) ** 2) / (r * r));
+    // escultura leve do rosto (milímetros): arcada supraciliar, órbitas, maçãs do rosto,
+    // mandíbula e queixo — o contorno geral da cabeça não muda
+    for (let i = 0; i < pa.count; i++) {
+      let x = pa.getX(i), y = pa.getY(i), z = pa.getZ(i);
+      if (z < 0.02) continue;
+      const brow = Math.max(g(x, y, z, 0.03, 0.046, 0.09, 0.02), g(x, y, z, -0.03, 0.046, 0.09, 0.02));
+      const sock = Math.max(g(x, y, z, 0.032, 0.022, 0.088, 0.014), g(x, y, z, -0.032, 0.022, 0.088, 0.014));
+      const cheek = Math.max(g(x, y, z, 0.05, -0.004, 0.075, 0.02), g(x, y, z, -0.05, -0.004, 0.075, 0.02));
+      const jaw = THREE.MathUtils.smoothstep(-y, 0.06, 0.095) * THREE.MathUtils.smoothstep(Math.abs(x), 0.03, 0.06);
+      const chin = g(x, y, z, 0, -0.105, 0.08, 0.02);
+      z += brow * 0.0035 - sock * 0.003 + cheek * 0.0025 + chin * 0.004;
+      x += Math.sign(x) * (cheek * 0.0025 + jaw * 0.003);
+      pa.setXYZ(i, x, y, z);
+    }
+    skull.geometry.computeVertexNormals();
+    for (let i = 0; i < pa.count; i++) {
+      const x = pa.getX(i), y = pa.getY(i), z = pa.getZ(i);
+      let r = 1, gg = 1, b = 1;
+      const sock = Math.max(g(x, y, z, 0.032, 0.024, 0.08, 0.022), g(x, y, z, -0.032, 0.024, 0.08, 0.022));
+      r -= sock * 0.16; gg -= sock * 0.19; b -= sock * 0.15;
+      const cheek = Math.max(g(x, y, z, 0.048, -0.012, 0.08, 0.028), g(x, y, z, -0.048, -0.012, 0.08, 0.028));
+      gg -= cheek * 0.06; b -= cheek * 0.07;
+      const chin = THREE.MathUtils.smoothstep(-y, 0.09, 0.125);
+      r -= chin * 0.14; gg -= chin * 0.15; b -= chin * 0.14;
+      if (beard && y < -0.03 && z > -0.02) { const k = THREE.MathUtils.smoothstep(-y, 0.03, 0.06) * 0.22; r -= k; gg -= k * 1.02; b -= k * 0.95; }
+      col.push(r, gg, b);
+    }
+    skull.geometry.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    const faceM = skin.clone(); faceM.vertexColors = true; skull.material = faceM;
+  }
   head.add(skull);
   // nariz
   head.add(loft([[0.03, 0.007, 0.005, 0, 0.094], [0.005, 0.01, 0.012, 0, 0.1], [-0.022, 0.016, 0.014, 0, 0.103], [-0.032, 0.012, 0.008, 0, 0.098]], skin, { radial: 10, sub: 2 }));
+  const nostrilM = new THREE.MeshStandardMaterial({ color: new THREE.Color(skin.color).multiplyScalar(0.35), roughness: 0.8 });
+  for (const s2 of [-1, 1]) head.add(sphere(0.0042, nostrilM, { x: s2 * 0.0085, y: -0.03, z: 0.097, sx: 1.2, sy: 0.55, sz: 1, seg: 8, shadow: false }));
   // olhos: esclera, íris, pupila; pálpebra superior
   const white = new THREE.MeshPhysicalMaterial({ color: 0xf2efe8, roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.05 });   // olho úmido
-  const irisM = new THREE.MeshPhysicalMaterial({ color: irisColor, roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.03 });
+  const irisM = new THREE.MeshPhysicalMaterial({ map: irisTex(irisColor), roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.03 });
   const pupilM = new THREE.MeshStandardMaterial({ color: 0x050505, roughness: 0.1 });
   for (const s of [-1, 1]) {
     head.add(sphere(0.0125, white, { x: s * 0.032, y: 0.024, z: 0.083, sx: 1.15, sy: 0.75, sz: 0.7, seg: 12, shadow: false }));
     const ir = new THREE.Mesh(new THREE.CircleGeometry(0.0062, 14), irisM); ir.position.set(s * 0.032, 0.024, 0.0918); head.add(ir);
     const pu = new THREE.Mesh(new THREE.CircleGeometry(0.0028, 10), pupilM); pu.position.set(s * 0.032, 0.024, 0.0921); head.add(pu);
     head.add(sphere(0.014, skin, { x: s * 0.032, y: 0.031, z: 0.08, sx: 1.15, sy: 0.45, sz: 0.75, seg: 10, shadow: false })); // pálpebra
+    head.add(sphere(0.013, skin, { x: s * 0.032, y: 0.0165, z: 0.08, sx: 1.12, sy: 0.3, sz: 0.72, seg: 10, shadow: false })); // pálpebra inferior
+    head.add(tube([[s * 0.0185, 0.0285, 0.0905], [s * 0.032, 0.0315, 0.0935], [s * 0.046, 0.0285, 0.0885]], 0.0012, hair, { seg: 6, radial: 3, shadow: false })); // linha dos cílios
     head.add(tube([[s * 0.014, 0.043, 0.094], [s * 0.032, 0.048, 0.095], [s * 0.05, 0.044, 0.088]], 0.0035, hair, { seg: 6, radial: 4, shadow: false })); // sobrancelha
     // orelha (concha achatada com hélice)
     const ear = sphere(0.028, skin, { x: s * 0.075, y: 0.012, z: -0.006, sx: 0.32, sy: 1, sz: 0.62, seg: 12 });
@@ -149,6 +229,7 @@ function headParts(skin, hair, irisColor, civil, capM, brimM) {
 
 function handParts(skin, s) {
   const hand = group('mao');
+  const nailM = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(skin.color).lerp(new THREE.Color(0xf3d6cc), 0.55), roughness: 0.3, clearcoat: 0.6 });
   // palma (largura no eixo Z, espessura no eixo X — palma voltada para o corpo)
   hand.add(loft([[0.01, 0.017, 0.024], [-0.02, 0.019, 0.036], [-0.06, 0.017, 0.041], [-0.085, 0.014, 0.039]], skin, { radial: 12, sub: 2 }));
   // dedos (indicador → mínimo) levemente flexionados em direção à palma
@@ -156,6 +237,7 @@ function handParts(skin, s) {
   fingers.forEach(([z, L]) => {
     const f = group('dedo'); f.position.set(0, -0.083, z); f.rotation.z = -s * 0.28;
     f.add(loft([[0, 0.0095, 0.0095], [-L * 0.45, 0.0088, 0.009], [-L * 0.8, 0.0078, 0.008], [-L, 0.004, 0.004]], skin, { radial: 8, sub: 2, shadow: false }));
+    f.add(sphere(0.0062, nailM, { x: s * 0.0062, y: -L * 0.84, sx: 0.28, sy: 1.25, sz: 0.95, seg: 8, shadow: false })); // unha (dorso do dedo)
     hand.add(f);
   });
   // polegar (frente, apontando para baixo e para dentro)
@@ -183,7 +265,7 @@ export function frentista(d, ctx) {
   // pele: base acetinada + sheen (penugem/oleosidade) tingido pela própria cor
   const skinC = new THREE.Color(SKINS[v % SKINS.length]);
   const skin = new THREE.MeshPhysicalMaterial({ color: skinC, roughness: 0.52, sheen: 0.35, sheenRoughness: 0.45, sheenColor: skinC.clone().lerp(new THREE.Color(0xffd9c4), 0.5), clearcoat: 0.06, clearcoatRoughness: 0.5 });
-  const hair = new THREE.MeshStandardMaterial({ color: HAIR[v % HAIR.length], roughness: 0.85 });
+  const hair = new THREE.MeshStandardMaterial({ color: HAIR[v % HAIR.length], map: hairTex(), bumpMap: hairTex(), bumpScale: 0.6, roughness: 0.75 });
   const knit = fabricNormal();
   const cloth = (o) => new THREE.MeshPhysicalMaterial({ roughness: 0.85, sheen: 0.25, sheenRoughness: 0.8, sheenColor: 0x3a3a3a, normalMap: knit, normalScale: new THREE.Vector2(0.35, 0.35), ...o });
   const shirt = cloth({ map: shirtTex(civil) });
@@ -229,6 +311,16 @@ export function frentista(d, ctx) {
   ], shirt, { radial: 28, sub: 3 });
   torso.userData.noMerge = true; // alvo de interação (falar com o frentista)
   spine.add(torso);
+  if (!civil) {
+    // crachá no peito direito do usuário (o símbolo fica no esquerdo): cartão em porta-crachá
+    // rígido com presilha cromada — identificação genérica, sem nome real
+    const badge = group('cracha');
+    badge.add(rbox(0.062, 0.04, 0.004, 0.003, new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, roughness: 0.05, clearcoat: 1 })));
+    badge.add(decal(0.058, 0.036, badgeTex(), { z: -0.0005 }));
+    badge.add(box(0.016, 0.01, 0.006, 'cromado', { y: 0.024 }));
+    badge.position.set(-0.075, 0.3, 0.1196); badge.rotation.y = -0.28;
+    spine.add(badge);
+  }
   // gola polo (colarinho dobrado)
   spine.add(loft([[0.505, 0.064, 0.06, 0, -0.002], [0.475, 0.074, 0.068, 0, -0.002], [0.455, 0.084, 0.076, 0, -0.004]], yellow, { radial: 20, sub: 2, cap: false }));
   // braços
@@ -251,7 +343,7 @@ export function frentista(d, ctx) {
   // pescoço e cabeça
   const neck = group('pescoco'); neck.position.y = 0.47; spine.add(neck);
   neck.add(loft([[-0.02, 0.053, 0.056, 0, -0.004], [0.06, 0.047, 0.05, 0, 0.002], [0.12, 0.046, 0.05, 0, 0.004]], skin, { radial: 14, sub: 2 }));
-  const head = headParts(skin, hair, IRIS[v % IRIS.length], civil, capM, brimM);
+  const head = headParts(skin, hair, IRIS[v % IRIS.length], civil, capM, brimM, v % 3 === 1);
   // proporção do rosto: crânio ≈ 23 cm (queixo → topo) × 15,5 cm de largura
   head.scale.set(1.04, 0.86, 0.96);
   head.position.set(0, 0.15, 0.012); neck.add(head);
