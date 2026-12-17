@@ -129,6 +129,17 @@ export function Msized(name, w, h, texSize = 1, rot = 0) {
 
 // Material de pintura automotiva com cor específica
 const paints = new Map();
+let _flake = null;
+function flakeNormal() {
+  if (_flake) return _flake;
+  const S = 128, c = document.createElement('canvas'); c.width = c.height = S;
+  const x = c.getContext('2d'), im = x.createImageData(S, S);
+  let st = 7; const r = () => (st = (st * 1664525 + 1013904223) >>> 0) / 4294967296;
+  for (let i = 0; i < S * S; i++) { const nx = (r() - 0.5) * 1.6, ny = (r() - 0.5) * 1.6, l = Math.hypot(nx, ny, 1); im.data[i * 4] = (nx / l * 0.5 + 0.5) * 255; im.data[i * 4 + 1] = (ny / l * 0.5 + 0.5) * 255; im.data[i * 4 + 2] = (1 / l * 0.5 + 0.5) * 255; im.data[i * 4 + 3] = 255; }
+  x.putImageData(im, 0, 0);
+  _flake = new THREE.CanvasTexture(c); _flake.wrapS = _flake.wrapT = THREE.RepeatWrapping; _flake.repeat.set(60, 30); _flake.colorSpace = THREE.NoColorSpace;
+  return _flake;
+}
 export function carPaint(color, { metallic = true, matte = false } = {}) {
   const key = `${color}|${metallic}|${matte}`;
   if (paints.has(key)) return paints.get(key);
@@ -136,6 +147,8 @@ export function carPaint(color, { metallic = true, matte = false } = {}) {
     color, metalness: metallic ? 0.6 : 0.05, roughness: matte ? 0.55 : metallic ? 0.3 : 0.18,
     clearcoat: matte ? 0.2 : 1, clearcoatRoughness: matte ? 0.4 : 0.03, envMapIntensity: 1.3,
   });
+  // pintura metálica: micropartículas (flocos) sob o verniz — normal map de ruído fino
+  if (metallic && !matte) { m.normalMap = flakeNormal(); m.normalScale = new THREE.Vector2(0.06, 0.06); }
   m.name = 'pintura_carro';
   paints.set(key, m);
   return m;

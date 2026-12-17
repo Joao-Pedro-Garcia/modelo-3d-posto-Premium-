@@ -137,7 +137,7 @@ function wheel(r, width, rimColor = 0x2b2d30, caliperColor = 0xd61f1f) {
   // raios duplos (5×2), côncavos
   const spokeShape = [[0.0, -0.022], [rr - 0.09, -0.015], [rr - 0.05, -0.02], [rr - 0.05, 0.02], [rr - 0.09, 0.015], [0.0, 0.022]];
   for (let i = 0; i < 5; i++) for (const off of [-0.16, 0.16]) {
-    const sp = extrude(spokeShape, 0.022, rimM, { curveSeg: 2 });
+    const sp = extrude(spokeShape, 0.016, rimM, { curveSeg: 2, bevel: 0.0035, bevelSeg: 2 });   // raio com arestas boleadas
     const p = sp.geometry.attributes.position;
     for (let k = 0; k < p.count; k++) { const x = p.getX(k); p.setZ(k, p.getZ(k) + 0.03 * (1 - x / rr)); }
     sp.geometry.computeVertexNormals();
@@ -152,12 +152,20 @@ function wheel(r, width, rimColor = 0x2b2d30, caliperColor = 0xd61f1f) {
   }
   const capC = cyl(0.028, 0.028, 0.012, new THREE.MeshStandardMaterial({ color: 0x111111, metalness: 0.5, roughness: 0.3 }), { z: W * 0.415, seg: 18, shadow: false }); capC.rotation.x = Math.PI / 2; g.add(capC);
   // disco de freio ventilado (com furos) e pinça em arco
-  const discTex = signTexture('disco_freio', 128, 128, (c, w, h) => {
-    c.fillStyle = '#8d9094'; c.fillRect(0, 0, w, h);
+  const discTex = signTexture('disco_freio2', 256, 256, (c, w, h) => {
     const cx = w / 2, cy = h / 2;
-    c.fillStyle = '#3c3e40';
-    for (let k = 0; k < 3; k++) for (let i = 0; i < 18; i++) { const a = (i / 18) * Math.PI * 2 + k * 0.12, rr2 = 34 + k * 9; c.beginPath(); c.arc(cx + Math.cos(a) * rr2, cy + Math.sin(a) * rr2, 2, 0, 7); c.fill(); }
-    c.fillStyle = '#555'; c.beginPath(); c.arc(cx, cy, 24, 0, 7); c.fill();
+    // pista de frenagem com marcas circulares de uso
+    c.fillStyle = '#8f9397'; c.fillRect(0, 0, w, h);
+    for (let r = 56; r < 126; r += 2) { c.strokeStyle = `rgba(${r % 6 ? '255,255,255' : '0,0,0'},${0.05 + (r % 7) * 0.006})`; c.lineWidth = 1; c.beginPath(); c.arc(cx, cy, r, 0, 7); c.stroke(); }
+    // furos escalonados e ranhuras curvas
+    c.fillStyle = '#26282a';
+    for (let k = 0; k < 3; k++) for (let i = 0; i < 18; i++) { const a = (i / 18) * Math.PI * 2 + k * 0.12, rr2 = 70 + k * 18; c.beginPath(); c.arc(cx + Math.cos(a) * rr2, cy + Math.sin(a) * rr2, 3.4, 0, 7); c.fill(); }
+    c.strokeStyle = 'rgba(30,30,32,0.8)'; c.lineWidth = 2;
+    for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2 + 0.17; c.beginPath(); c.arc(cx, cy, 98, a, a + 0.35); c.stroke(); }
+    // chapéu (centro) e borda externa escurecida
+    c.fillStyle = '#4b4e51'; c.beginPath(); c.arc(cx, cy, 50, 0, 7); c.fill();
+    c.fillStyle = '#2c2e30'; for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2 + 0.3; c.beginPath(); c.arc(cx + Math.cos(a) * 30, cy + Math.sin(a) * 30, 5, 0, 7); c.fill(); }
+    c.strokeStyle = '#5e6266'; c.lineWidth = 5; c.beginPath(); c.arc(cx, cy, 125, 0, 7); c.stroke();
   });
   const disc = new THREE.Mesh(new THREE.CircleGeometry(rr - 0.03, 32), new THREE.MeshStandardMaterial({ map: discTex, metalness: 0.8, roughness: 0.45, side: THREE.DoubleSide }));
   disc.position.z = W * 0.08; g.add(disc);
@@ -189,21 +197,27 @@ export function veiculo(d, ctx) {
   g.add(new THREE.Mesh(capGeo(P, 0, 48, false), paint), new THREE.Mesh(capGeo(P, 1, 48, true), paint));
   // ---------------- cabine (vidros) + teto pintado + colunas
   const c0 = spec.cabin[0][0], c1 = spec.cabin[spec.cabin.length - 1][0];
-  const glassM = new THREE.MeshPhysicalMaterial({ color: 0x0a1015, metalness: 0.2, roughness: 0.03, transparent: true, opacity: 0.86, envMapIntensity: 2.0, clearcoat: 1, depthWrite: false });
+  // vidro automotivo com película: escuro, reflexivo; interior visível só de perto
+  const glassM = new THREE.MeshPhysicalMaterial({ color: 0x070b0e, metalness: 0.25, roughness: 0.02, transparent: true, opacity: 0.92, envMapIntensity: 2.2, clearcoat: 1, depthWrite: false });
   const cabSec = (t) => { const [hw, y1] = interp(spec.cabin, t); const [, , by] = interp(spec.body, t); return [hw * hwMax, by - 0.12, y1]; };
   const C = makeSurface(L, cabSec, { exp: 2.6 });
   const cab = new THREE.Mesh(surfGeo(C, c0, c1, -0.7, Math.PI + 0.7, 48, 34), glassM);
   cab.renderOrder = 2; g.add(cab);
   const rt0 = c0 + (c1 - c0) * 0.22, rt1 = c0 + (c1 - c0) * 0.72;
-  const roof = new THREE.Mesh(surfGeo(C, rt0, rt1, 0.95, Math.PI - 0.95, 24, 14, 0.006), paint);
+  // teto pintado até a linha das janelas (antes era uma faixa estreita e sobrava vidro)
+  const roof = new THREE.Mesh(surfGeo(C, rt0, rt1, 0.4, Math.PI - 0.4, 24, 22, 0.006), paint);
   roof.castShadow = true; g.add(roof);
   // colunas A/B/C (preto brilhante) e moldura das janelas sobre o vidro
   const trimM = new THREE.MeshStandardMaterial({ color: 0x07080a, roughness: 0.18, metalness: 0.3 });
   const tA0 = rt1, tA1 = c1 - 0.01, tB = c0 + (c1 - c0) * 0.5, tC0 = c0 + 0.01, tC1 = rt0;
   for (const [a0, a1] of [[0.02, 1.0], [Math.PI - 1.0, Math.PI - 0.02]]) {
-    g.add(new THREE.Mesh(surfGeo(C, tB - 0.008, tB + 0.008, a0 < 1 ? -0.6 : a0, a0 < 1 ? a1 : Math.PI + 0.6, 1, 10, 0.004), trimM));
-    g.add(new THREE.Mesh(surfGeo(C, tA0, tA1, a0 < 1 ? 0.78 : Math.PI - 1.0, a0 < 1 ? 1.0 : Math.PI - 0.78, 10, 2, 0.005), paint));
-    g.add(new THREE.Mesh(surfGeo(C, tC0, tC1, a0 < 1 ? 0.55 : Math.PI - 1.0, a0 < 1 ? 1.0 : Math.PI - 0.55, 10, 3, 0.005), paint));
+    const L_ = a0 < 1;
+    g.add(new THREE.Mesh(surfGeo(C, tB - 0.008, tB + 0.008, L_ ? -0.6 : Math.PI - 0.42, L_ ? 0.42 : Math.PI + 0.6, 1, 10, 0.004), trimM));
+    // colunas A (laterais do para-brisa) e C (laterais do vidro traseiro), pintadas
+    g.add(new THREE.Mesh(surfGeo(C, tA0, tA1, L_ ? 0.22 : Math.PI - 0.62, L_ ? 0.62 : Math.PI - 0.22, 10, 4, 0.005), paint));
+    g.add(new THREE.Mesh(surfGeo(C, tC0, tC1, L_ ? 0.18 : Math.PI - 0.62, L_ ? 0.62 : Math.PI - 0.18, 10, 4, 0.005), paint));
+    // friso preto brilhante contornando a janela lateral (borda do teto)
+    g.add(new THREE.Mesh(surfGeo(C, tC1 - 0.01, tA0 + 0.01, L_ ? 0.385 : Math.PI - 0.415, L_ ? 0.415 : Math.PI - 0.385, 16, 1, 0.0065), trimM));
   }
   // ---------------- caixas de roda (forro escuro) e rodas
   const archM = new THREE.MeshStandardMaterial({ color: 0x0a0a0a, roughness: 0.9, side: THREE.DoubleSide });
@@ -218,10 +232,11 @@ export function veiculo(d, ctx) {
   }
   // ---------------- faróis, DRL e lanternas (acompanham a lataria)
   const front = L / 2, rear = -L / 2;
-  const headM = new THREE.MeshPhysicalMaterial({ color: 0xd8dde2, emissive: 0xfff6e0, emissiveIntensity: 0.0, roughness: 0.05, metalness: 0.6, clearcoat: 1 });
+  const hlTex = headlightTex(), tlTex = taillightTex();
+  const headM = new THREE.MeshPhysicalMaterial({ map: hlTex, color: 0xffffff, emissive: 0xfff6e0, emissiveMap: hlTex, emissiveIntensity: 0.0, roughness: 0.05, metalness: 0.35, clearcoat: 1, clearcoatRoughness: 0.02 });
   headM.userData.nightGlow = 3;
   const drlM = emissiveFor('drl', 0xeaf4ff, 2.5);
-  const tailM = new THREE.MeshPhysicalMaterial({ color: 0x5a0000, emissive: 0xff1010, emissiveIntensity: 0.25, roughness: 0.1, clearcoat: 1 });
+  const tailM = new THREE.MeshPhysicalMaterial({ map: tlTex, color: 0xffffff, emissive: 0xff1010, emissiveMap: tlTex, emissiveIntensity: 0.25, roughness: 0.1, clearcoat: 1 });
   const blackM = new THREE.MeshStandardMaterial({ color: 0x0b0b0c, roughness: 0.55 });
   for (const [a0, a1] of [[0.3, 0.78], [Math.PI - 0.78, Math.PI - 0.3]]) {
     g.add(new THREE.Mesh(surfGeo(Pn, 0.925, 0.985, a0, a1, 6, 8, 0.004), headM));
@@ -254,7 +269,12 @@ export function veiculo(d, ctx) {
   }
   // placa (Mercosul genérica)
   const plateTex = signTexture('placa_' + d.id, 256, 84, (c, Wd, Hh) => { c.fillStyle = '#fff'; c.fillRect(0, 0, Wd, Hh); c.fillStyle = '#1b3f9a'; c.fillRect(0, 0, Wd, 18); c.fillStyle = '#fff'; c.font = '700 12px sans-serif'; c.fillText('BRASIL', 100, 14); c.fillStyle = '#111'; c.font = `800 44px ${BOLD_FONT}`; c.textAlign = 'center'; c.fillText(`PST${d.posicao || 0}A${10 + (d.posicao || 0) * 7}`, Wd / 2, 70); });
-  for (const [x, ry] of [[front + 0.012, Math.PI / 2], [rear - 0.012, -Math.PI / 2]]) g.add(plane(0.4, 0.13, new THREE.MeshStandardMaterial({ map: plateTex, roughness: 0.4 }), { x, y: x > 0 ? fy0 + 0.06 : 0.5, ry }));
+  for (const [x, ry] of [[front + 0.012, Math.PI / 2], [rear - 0.012, -Math.PI / 2]]) {
+    g.add(plane(0.4, 0.13, new THREE.MeshStandardMaterial({ map: plateTex, roughness: 0.4 }), { x, y: x > 0 ? fy0 + 0.06 : 0.5, ry }));
+    // moldura plástica preta da placa (rente à placa, sem avançar)
+    const fx = x > 0 ? x - 0.0075 : x + 0.0075;   // atrás do plano da placa (sem disputa de profundidade)
+    g.add(rbox(0.006, 0.15, 0.42, 0.002, blackM, { x: fx, y: x > 0 ? fy0 + 0.06 : 0.5 }));
+  }
   // retrovisores: haste, carcaça arredondada e espelho
   const tm = c1 - 0.03, [mhw, , mTop] = interp(spec.body, tm);
   const mirM = new THREE.MeshStandardMaterial({ color: 0xbfc6cc, metalness: 1, roughness: 0.05 });
@@ -267,6 +287,32 @@ export function veiculo(d, ctx) {
     shell.position.set(mx, mTop + 0.09, mz); g.add(shell);
     const glassMir = new THREE.Mesh(new THREE.CircleGeometry(0.048, 18), mirM); glassMir.scale.set(1, 0.8, 1); glassMir.position.set(mx - 0.077, mTop + 0.09, mz); glassMir.rotation.y = -Math.PI / 2; g.add(glassMir);
   }
+  // vincos (frestas) do capô e da tampa traseira: transversais junto ao para-brisa/vidro
+  // traseiro e longitudinais ao longo dos para-lamas — sobre a própria lataria
+  const gapM = new THREE.MeshStandardMaterial({ color: 0x050506, roughness: 0.6 });
+  const hoodT = Math.min(0.995, c1 + 0.018), trunkT = Math.max(0.005, c0 - 0.03);
+  g.add(new THREE.Mesh(surfGeo(Pn, hoodT - 0.0016, hoodT + 0.0016, 0.42, Math.PI - 0.42, 1, 18, 0.0025), gapM));
+  g.add(new THREE.Mesh(surfGeo(Pn, trunkT - 0.0016, trunkT + 0.0016, 0.42, Math.PI - 0.42, 1, 18, 0.0025), gapM));
+  for (const a of [0.42, Math.PI - 0.42]) {
+    g.add(new THREE.Mesh(surfGeo(Pn, hoodT, 0.975, a - 0.004, a + 0.004, 16, 1, 0.0025), gapM));
+    g.add(new THREE.Mesh(surfGeo(Pn, 0.03, trunkT, a - 0.004, a + 0.004, 8, 1, 0.0025), gapM));
+  }
+  // palhetas do limpador sobre o para-brisa (braço + palheta de borracha)
+  const wipM = new THREE.MeshStandardMaterial({ color: 0x0c0c0d, roughness: 0.5, metalness: 0.2 });
+  for (const [aBase, aTip] of [[1.0, 1.75], [1.62, 2.3]]) {
+    const pts = []; for (let k = 0; k <= 6; k++) { const a = aBase + (aTip - aBase) * (k / 6), t = c1 - 0.03 - 0.035 * Math.sin((k / 6) * Math.PI * 0.5); const q = C(t, a, 0.012, new THREE.Vector3()); pts.push([q.x, q.y, q.z]); }
+    g.add(tube(pts, 0.006, wipM, { seg: 12, radial: 5, shadow: false }));
+  }
+  // antena tipo barbatana no fim do teto e 3ª luz de freio no alto do vidro traseiro
+  { const q = C(rt0 + 0.015, Math.PI / 2, 0.006, new THREE.Vector3());
+    const fin = extrude([[-0.07, 0], [0.06, 0], [0.03, 0.05], [-0.01, 0.06]], 0.035, paint, { bevel: 0.006, bevelSeg: 2, curveSeg: 3 });
+    // não pode passar da altura máxima original do teto (o carro não muda de tamanho)
+    const roofMax = Math.max(...spec.cabin.map((r) => r[2]));
+    const room = Math.max(0.012, roofMax - (q.y - 0.006) - 0.002);
+    fin.scale.y = Math.min(1, room / 0.066);
+    fin.position.set(q.x, q.y - 0.006 + 0.006 * fin.scale.y, q.z); g.add(fin);
+    const qb = C(c0 + (rt0 - c0) * 0.35, Math.PI / 2, 0.006, new THREE.Vector3());
+    g.add(rbox(0.02, 0.018, 0.34, 0.006, tailM, { x: qb.x, y: qb.y - 0.01, z: qb.z })); }
   // maçanetas embutidas
   const tDoor = (c0 + c1) / 2;
   for (const [a0, a1] of [[0.18, 0.26], [Math.PI - 0.26, Math.PI - 0.18]]) g.add(new THREE.Mesh(surfGeo(P, tDoor - 0.09, tDoor - 0.06, a0, a1, 2, 2, 0.004), M('cromado')));
@@ -340,6 +386,37 @@ export function veiculo(d, ctx) {
   ctx.interact(cab, { label: () => (st.engine ? 'Desligar motor' : 'Ligar motor'), icon: '🔑', action: () => { st.engine = !st.engine; ctx.services.audio?.engine(d.id, st.engine, g); } });
   void tube; void wheels;
   return g;
+}
+
+// Interior do farol (visto pela lente): refletor cromado em degradê, dois projetores
+// (lente escura com anel cromado) e filete de LED. u = comprimento, v = ao redor.
+let _hl, _tl;
+function headlightTex() {
+  if (_hl) return _hl;
+  _hl = signTexture('farol_interno', 256, 128, (c, w, h) => {
+    const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#9ea4aa'); gr.addColorStop(0.5, '#eef1f4'); gr.addColorStop(1, '#7d838a');
+    c.fillStyle = gr; c.fillRect(0, 0, w, h);
+    for (const cx of [w * 0.38, w * 0.68]) {
+      const r = h * 0.3;
+      const rg = c.createRadialGradient(cx - r * 0.3, h * 0.5 - r * 0.3, r * 0.1, cx, h * 0.5, r);
+      rg.addColorStop(0, '#f6f8fa'); rg.addColorStop(0.35, '#3a4048'); rg.addColorStop(0.8, '#0d1014'); rg.addColorStop(1, '#c9ced3');
+      c.fillStyle = rg; c.beginPath(); c.arc(cx, h * 0.5, r, 0, 7); c.fill();
+      c.strokeStyle = '#d9dde1'; c.lineWidth = 4; c.beginPath(); c.arc(cx, h * 0.5, r + 3, 0, 7); c.stroke();
+    }
+    c.fillStyle = '#ffffff'; c.fillRect(w * 0.08, h * 0.12, w * 0.84, h * 0.07);       // filete de LED (DRL)
+    c.fillStyle = 'rgba(0,0,0,0.25)'; c.fillRect(0, 0, w, h * 0.06); c.fillRect(0, h * 0.94, w, h * 0.06);
+  });
+  return _hl;
+}
+function taillightTex() {
+  if (_tl) return _tl;
+  _tl = signTexture('lanterna_interna', 256, 128, (c, w, h) => {
+    c.fillStyle = '#4a0006'; c.fillRect(0, 0, w, h);
+    for (let k = 0; k < 4; k++) { c.fillStyle = k % 2 ? '#ff2a2a' : '#c2101a'; c.fillRect(w * 0.06, h * (0.18 + k * 0.18), w * 0.88, h * 0.07); }
+    c.fillStyle = '#e8e8e8'; c.fillRect(w * 0.66, h * 0.36, w * 0.18, h * 0.22);          // luz de ré
+    c.fillStyle = '#f08a00'; c.fillRect(w * 0.12, h * 0.36, w * 0.14, h * 0.22);          // seta
+  });
+  return _tl;
 }
 
 let _ao;
