@@ -3,7 +3,7 @@
 // guichês do caixa, letreiros e comunicação visual da fachada.
 // =============================================================================
 import * as THREE from 'three';
-import { box, boxB, rbox, cyl, plane, decal, group, tube, wallWithOpenings, mat, sphere } from './helpers.js';
+import { box, boxB, rbox, cyl, plane, decal, group, tube, wallWithOpenings, mat, sphere, mergeChildren } from './helpers.js';
 import { M, Msized, emissiveFor } from '../core/Materials.js';
 import { signTexture, BOLD_FONT, SIGN_FONT, fitText } from '../core/Textures.js';
 import * as G from './graphics.js';
@@ -418,6 +418,18 @@ export function vitrine(d, ctx) {
   g.add(box(w, prof, 0.1, al, { x: w / 2, y: h - prof / 2 }));
   g.add(box(w, prof, 0.1, al, { x: w / 2, y: prof / 2 }));
   const transom = 2.3;
+  // guarnição de borracha EPDM preta nas bordas de cada vidro (as duas faces)
+  const gasM = new THREE.MeshStandardMaterial({ color: 0x111213, roughness: 0.85 });
+  const gaskets = group('guarnicoes');
+  const gasket = (cx, cy, gw, gh) => {
+    for (const sz of [-1, 1]) {
+      const z = sz * 0.009;
+      gaskets.add(box(gw, 0.008, 0.006, gasM, { x: cx, y: cy - gh / 2 + 0.004, z, shadow: false }));
+      gaskets.add(box(gw, 0.008, 0.006, gasM, { x: cx, y: cy + gh / 2 - 0.004, z, shadow: false }));
+      gaskets.add(box(0.008, gh, 0.006, gasM, { x: cx - gw / 2 + 0.004, y: cy, z, shadow: false }));
+      gaskets.add(box(0.008, gh, 0.006, gasM, { x: cx + gw / 2 - 0.004, y: cy, z, shadow: false }));
+    }
+  };
   for (let i = 0; i < montantes.length - 1; i++) {
     const a = montantes[i], b = montantes[i + 1];
     const isDoor = porta && Math.abs(a - porta[0]) < 0.01 && Math.abs(b - porta[1]) < 0.01;
@@ -426,10 +438,13 @@ export function vitrine(d, ctx) {
       const gl = box(b - a - prof, transom - prof, 0.012, 'vidro', { x: (a + b) / 2, y: (transom + prof) / 2, shadow: false });
       gl.renderOrder = 3; g.add(gl);
       ctx.collide(gl, { walk: false });
+      gasket((a + b) / 2, (transom + prof) / 2, b - a - prof, transom - prof);
     }
     const top = box(b - a - prof, h - transom - prof, 0.012, 'vidro', { x: (a + b) / 2, y: (transom + h - prof) / 2, shadow: false });
     top.renderOrder = 3; g.add(top);
+    gasket((a + b) / 2, (transom + h - prof) / 2, b - a - prof, h - transom - prof);
   }
+  mergeChildren(gaskets); g.add(gaskets);
   // adesivos/painéis de parceiros vistos na vitrine (foto 10) — sem marcas de terceiros
   const ad = signTexture('vitrine_cerveja', 256, 300, (c, W, Hh) => { c.fillStyle = '#1b140f'; c.fillRect(0, 0, W, Hh); c.strokeStyle = '#c9a44c'; c.lineWidth = 6; c.strokeRect(12, 12, W - 24, Hh - 24); c.fillStyle = '#c9a44c'; c.font = `700 40px serif`; c.textAlign = 'center'; c.fillText('CERVEJARIA', W / 2, Hh / 2 + 10); c.font = `400 20px serif`; c.fillText('artesanal', W / 2, Hh / 2 + 44); });
   g.add(decal(1.05, 1.25, ad, { x: 6.0, y: 1.6, z: -0.03, ry: Math.PI }));
