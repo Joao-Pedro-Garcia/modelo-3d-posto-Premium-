@@ -17,18 +17,8 @@ export function piso_patio(d, ctx) {
   const slab = box(w, 0.3, dd, Msized(d.material, w, dd, 4), { x: (x0 + x1) / 2, y: -0.15, z: (z0 + z1) / 2, shadow: false });
   slab.userData.surface = 'concreto';
   g.add(ctx.collide(slab));
-  // juntas serradas das placas de concreto (fotos 05/06/09: placas grandes, juntas
-  // escuras e finas). Modulação ≈ 4,8 m (estimada pela foto 09).
-  const jm = new THREE.MeshStandardMaterial({ color: 0x3a3b3b, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2 });
-  const jg = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
-  const joints = [];
-  for (let x = x0 + 4.8; x < x1 - 0.5; x += 4.8) joints.push([x, (z0 + z1) / 2, 0.012, dd]);
-  for (let z = z0 + 4.8; z < z1 - 0.5; z += 4.8) joints.push([(x0 + x1) / 2, z, w, 0.012]);
-  const ji = new THREE.InstancedMesh(jg, jm, joints.length);
-  const jm4 = new THREE.Matrix4();
-  joints.forEach(([x, z, sx, sz], i) => { jm4.compose(new THREE.Vector3(x, 0.002, z), new THREE.Quaternion(), new THREE.Vector3(sx, 1, sz)); ji.setMatrixAt(i, jm4); });
-  ji.receiveShadow = true;
-  g.add(ji);
+  // juntas serradas: vêm da própria textura do concreto (placas de 4 m) — a antiga grade
+  // extra de linhas a 4,8 m duplicava as juntas e aparecia pontilhada à distância.
   // faixas laterais do lote (oeste da loja e leste da Ala B)
   for (const [a, b] of [[x0, SITE.alaA.x0], [SITE.alaB.x1, x1]]) {
     const ww = b - a, dz = z0 - SITE.lote.z0;

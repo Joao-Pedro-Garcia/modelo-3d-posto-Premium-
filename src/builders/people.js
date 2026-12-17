@@ -185,12 +185,12 @@ export function frentista(d, ctx) {
   const skin = new THREE.MeshPhysicalMaterial({ color: skinC, roughness: 0.52, sheen: 0.35, sheenRoughness: 0.45, sheenColor: skinC.clone().lerp(new THREE.Color(0xffd9c4), 0.5), clearcoat: 0.06, clearcoatRoughness: 0.5 });
   const hair = new THREE.MeshStandardMaterial({ color: HAIR[v % HAIR.length], roughness: 0.85 });
   const knit = fabricNormal();
-  const cloth = (o) => new THREE.MeshPhysicalMaterial({ roughness: 0.85, sheen: 0.7, sheenRoughness: 0.75, sheenColor: 0xffffff, normalMap: knit, normalScale: new THREE.Vector2(0.35, 0.35), ...o });
+  const cloth = (o) => new THREE.MeshPhysicalMaterial({ roughness: 0.85, sheen: 0.25, sheenRoughness: 0.8, sheenColor: 0x3a3a3a, normalMap: knit, normalScale: new THREE.Vector2(0.35, 0.35), ...o });
   const shirt = cloth({ map: shirtTex(civil) });
   const sleeveM = cloth({ color: civil ? 0x2d4f7c : 0xc8161d });
   const yellow = cloth({ color: civil ? 0x2d4f7c : 0xf8c80a, roughness: 0.78 });
   const ptx = pantsTex(civil); ptx.wrapS = ptx.wrapT = THREE.RepeatWrapping; ptx.repeat.set(3, 3);
-  const pants = cloth({ map: ptx, roughness: 0.9, sheen: 0.45 });
+  const pants = cloth({ map: ptx, roughness: 0.9, sheen: 0.2 });
   const shoeM = new THREE.MeshStandardMaterial({ color: civil ? 0xe8e8e8 : 0x111111, roughness: civil ? 0.6 : 0.35 });
   const soleM = new THREE.MeshStandardMaterial({ color: civil ? 0xf4f4f4 : 0x2a2a2a, roughness: 0.8 });
   const reflect = new THREE.MeshStandardMaterial({ color: 0xdde1e4, roughness: 0.25, metalness: 0.55 });

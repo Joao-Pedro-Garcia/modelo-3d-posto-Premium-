@@ -144,7 +144,7 @@ export function testeira(d) {
     geo.setIndex(idx); geo.computeVertexNormals();
   }
   const tex = G.canopyFasciaTex(); tex.wrapS = THREE.RepeatWrapping; tex.repeat.x = 0.8; // placas de ACM de 1,25 m
-  const fasciaM = new THREE.MeshPhysicalMaterial({ map: tex, roughness: 0.34, metalness: 0.05, clearcoat: 0.35, clearcoatRoughness: 0.25, side: THREE.FrontSide, envMapIntensity: 0.8, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0 });
+  const fasciaM = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.38, metalness: 0.05, side: THREE.FrontSide, envMapIntensity: 0.8, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0 });
   fasciaM.userData.nightGlow = 0.35;
   fasciaM.name = 'acm_testeira';
   const band = new THREE.Mesh(geo, fasciaM);
@@ -732,7 +732,7 @@ function ledPriceTex(dt, value) {
   c.fillText(value.toFixed(2).replace('.', ','), W / 2, H / 2 + 4);
   c.shadowBlur = 0;
   // matriz de LEDs: grade escura fina sobre os dígitos (pixels do módulo)
-  c.fillStyle = 'rgba(0,0,0,0.55)';
+  c.fillStyle = 'rgba(0,0,0,0.22)';
   for (let x = 0; x < W; x += 4) c.fillRect(x, 0, 1, H);
   for (let y = 0; y < H; y += 4) c.fillRect(0, y, W, 1);
   dt.texture.needsUpdate = true;
@@ -745,7 +745,7 @@ function totemLabelTex(lines, color = G.SHELL_RED, bg = '#ffffff') {
   });
 }
 // moldura de módulo LED: aro preto boleado + vidro frontal com reflexo (fica rente à face)
-const _ledGlass = new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.1, roughness: 0.03, clearcoat: 1, depthWrite: false });
+const _ledGlass = new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.035, roughness: 0.08, envMapIntensity: 0.4, depthWrite: false });
 function ledFrame(g, x, y, z, s, w, h) {
   const t = 0.022;
   const fm = M('plastico_preto');
@@ -842,7 +842,7 @@ export function painel_precos(d, ctx) {
     p.position.set(0, 0.45 + h / 2, s * (dd / 2 + 0.003)); p.rotation.y = s > 0 ? 0 : Math.PI;
     g.add(p);
     // moldura em perfil de alumínio (dentro da face) + vidro de proteção
-    const fw = w * 0.94, fh = h * 0.94, t = 0.03, zf = s * (dd / 2 + 0.004), yc = 0.45 + h / 2;
+    const fw = w * 0.94, fh = h * 0.94, t = 0.03, zf = s * (dd / 2 + 0.0065), yc = 0.45 + h / 2;
     for (const [fx, fy, a, b] of [[0, fh / 2 - t / 2, fw, t], [0, -fh / 2 + t / 2, fw, t], [-fw / 2 + t / 2, 0, t, fh], [fw / 2 - t / 2, 0, t, fh]]) g.add(rbox(a, b, 0.006, 0.002, 'aluminio', { x: fx, y: yc + fy, z: zf, shadow: false }));
     g.userData.nightMaterials = [...(g.userData.nightMaterials || []), p.material];
   }

@@ -53,8 +53,8 @@ export function canopyFasciaTex() {
     ctx.fillStyle = SHELL_RED; ctx.fillRect(0, h * 0.79, w, h * 0.17);
     ctx.fillStyle = '#f0f0ee'; ctx.fillRect(0, h * 0.96, w, h * 0.04);
     // junta entre placas de ACM (1 por repetição) + leve sombreado de borda dobrada
-    ctx.fillStyle = 'rgba(40,30,20,0.55)'; ctx.fillRect(0, 0, 1, h);
-    ctx.fillStyle = 'rgba(0,0,0,0.08)'; ctx.fillRect(1, 0, 1, h); ctx.fillRect(w - 1, 0, 1, h);
+    ctx.fillStyle = 'rgba(40,30,20,0.2)'; ctx.fillRect(0, 0, 1, h);   // junta discreta (contínua nas fotos à distância)
+    ctx.fillStyle = 'rgba(0,0,0,0.04)'; ctx.fillRect(1, 0, 1, h); ctx.fillRect(w - 1, 0, 1, h);
     ctx.fillStyle = 'rgba(0,0,0,0.10)'; ctx.fillRect(0, h * 0.32 - 1, w, 2); ctx.fillRect(0, h * 0.79 - 1, w, 2);
   });
 }

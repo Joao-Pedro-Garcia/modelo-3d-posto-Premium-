@@ -166,9 +166,9 @@ export function wornPaint() {
   if (cache.has('wornPaint')) return cache.get('wornPaint');
   const S = sizeQ(256), cc = canvas(S, S), cx = cc.getContext('2d'), im = cx.createImageData(S, S);
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
-    const u = x / S, v = y / S, n = fbm(u, v, 6, 4, 81), g = hash(x, y, 83);
-    const a = n > 0.36 ? 1 : n > 0.3 ? 0.55 : 0.0;                 // falhas da tinta
-    const tone = 0.88 + (n - 0.5) * 0.18 - (g > 0.93 ? 0.25 : 0);   // sujeira/agregado aparente
+    const u = x / S, v = y / S, n = fbm(u, v, 14, 4, 81), g = hash(x, y, 83);
+    const a = n > 0.26 ? 1 : n > 0.22 ? 0.6 : 0.0;                 // falhas da tinta: finas e raras
+    const tone = 0.9 + (n - 0.5) * 0.12 - (g > 0.95 ? 0.18 : 0);    // sujeira/agregado aparente
     const i = (y * S + x) * 4;
     im.data[i] = im.data[i + 1] = im.data[i + 2] = Math.max(0, Math.min(255, tone * 255));
     im.data[i + 3] = Math.max(0, Math.min(255, (a * (g > 0.97 ? 0.3 : 1)) * 255));
