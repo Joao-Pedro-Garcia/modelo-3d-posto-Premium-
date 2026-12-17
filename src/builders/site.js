@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { box, boxB, cyl, plane, group, mat, tube, sphere, lathe, decal } from './helpers.js';
 import { M, Msized } from '../core/Materials.js';
-import { rand, signTexture, BOLD_FONT } from '../core/Textures.js';
+import { rand, signTexture, BOLD_FONT, wornPaint } from '../core/Textures.js';
 import { treesInstanced, palm, shrub } from './vegetation.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { SITE } from '../config/station.config.js';
@@ -60,7 +60,7 @@ export function passeio(d, ctx) {
   const m = box(w, h, dd, Msized(d.material, w, dd, 4), { x: (x0 + x1) / 2, y: h / 2, z: (z0 + z1) / 2 });
   g.add(ctx.collide(m));
   // cantoneira/meio-fio frontal
-  g.add(box(w, h + 0.005, 0.12, 'meio_fio', { x: (x0 + x1) / 2, y: h / 2, z: z1 - 0.06 }));
+  g.add(box(w, h + 0.005, 0.12, 'meio_fio', { x: (x0 + x1) / 2, y: h / 2, z: z1 - 0.06, texSize: 1 }));
   return g;
 }
 
@@ -130,8 +130,16 @@ export function tampa_piso(d) {
 }
 
 // ----------------------------------------------------------------- RUAS -----
+// demarcação viária: tinta com desgaste (falhas e sujeira) em escala de mundo (1 m)
+const _stripeMats = new Map();
 function stripe(g, x, z, w, d, color = 0xf4f4f0, rot = 0) {
-  const m = new THREE.MeshStandardMaterial({ color, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -3 });
+  const key = `${color}|${w.toFixed(2)}|${d.toFixed(2)}`;
+  let m = _stripeMats.get(key);
+  if (!m) {
+    const map = wornPaint().clone(); map.wrapS = map.wrapT = THREE.RepeatWrapping; map.repeat.set(Math.max(0.2, w), Math.max(0.2, d)); map.offset.set((w * 13.7) % 1, (d * 7.3) % 1); // determinístico map.needsUpdate = true;
+    m = new THREE.MeshStandardMaterial({ color, map, roughness: 0.62, alphaTest: 0.4, polygonOffset: true, polygonOffsetFactor: -3 });
+    _stripeMats.set(key, m);
+  }
   const p = plane(w, d, m, { x, y: 0.004, z, rx: -Math.PI / 2 });
   p.rotation.z = rot;
   g.add(p);
@@ -162,7 +170,7 @@ export function ruas(d, ctx) {
   const can = walk(X0, X1, AV.canteiro[0], AV.canteiro[1], 0.2, 'grama');
   can.material = Msized('grama', X1 - X0, AV.canteiro[1] - AV.canteiro[0], 4);
   // meio-fio do canteiro
-  for (const z of AV.canteiro) g.add(box(X1 - X0, 0.24, 0.15, 'meio_fio', { y: 0.1, z, shadow: false }));
+  for (const z of AV.canteiro) g.add(box(X1 - X0, 0.24, 0.15, 'meio_fio', { y: 0.1, z, shadow: false, texSize: 1 }));
   walk(X0, X1, AV.calcada2[0], AV.calcada2[1]);
   // calçada do lote (rebaixada nas entradas: trecho do pátio fica no nível 0)
   const roOuter = RO.pista2 ? RO.pista2[1] : RO.pista[1];
@@ -194,7 +202,7 @@ export function ruas(d, ctx) {
       asphaltBox(ma, mb, AV.calcada[0] - 0.6, AV.pista1[0]); // travessia do canteiro junto à avenida
       const med = walk(ma, mb, -90, AV.calcada[0] - 0.6, 0.18, 'grama_terra');
       med.material = Msized('grama_terra', mb - ma, 90, 4);
-      for (const x of [ma, mb]) g.add(box(0.15, 0.24, 90 + AV.calcada[0] - 0.6, 'meio_fio', { x, y: 0.1, z: (-90 + AV.calcada[0] - 0.6) / 2, shadow: false }));
+      for (const x of [ma, mb]) g.add(box(0.15, 0.24, 90 + AV.calcada[0] - 0.6, 'meio_fio', { x, y: 0.1, z: (-90 + AV.calcada[0] - 0.6) / 2, shadow: false, texSize: 1 }));
       for (let z = -88; z < AV.calcada[0] - 3; z += 6) stripe(g, (pa + pb) / 2, z, 0.12, 3, 0xf0f0ea);
       for (let i = 0; i < 9; i++) stripe(g, pa + 0.6 + i * ((pb - pa - 1.2) / 8), AV.pista1[0] - 2.2, 0.45, 3.2);
     }

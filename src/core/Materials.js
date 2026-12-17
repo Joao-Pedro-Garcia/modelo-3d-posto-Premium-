@@ -30,7 +30,7 @@ export function initMaterials() {
   std('concreto_patio', { ...T.withRepeat(conc, 1, 1), color: 0xffffff, roughness: 1, normalScale: new THREE.Vector2(0.6, 0.6) }, 'Concreto polido do pátio (placas 4×4 m)');
   std('asfalto', { ...T.withRepeat(T.asphalt(), 1, 1), roughness: 1, normalScale: new THREE.Vector2(0.8, 0.8) }, 'Asfalto (CBUQ)');
   std('calcada', { ...T.withRepeat(T.sidewalk(), 1, 1), roughness: 1 }, 'Calçada de concreto');
-  std('meio_fio', { color: 0xb9b6ae, roughness: 0.85 }, 'Meio-fio de concreto');
+  std('meio_fio', { ...T.withRepeat(T.curbStone(), 1, 1), roughness: 1 }, 'Meio-fio de concreto pré-moldado (peças de 1 m)');
   std('grama', { ...T.withRepeat(T.grass(), 1, 1), roughness: 1 }, 'Grama');
   std('pastilha_branca', { ...T.withRepeat(T.mosaicWhite(), 1, 1), roughness: 1, envMapIntensity: 0.8 }, 'Pastilha cerâmica branca 10×10');
   std('grama_terra', { ...T.withRepeat(T.grassSoil(), 1, 1), roughness: 1 }, 'Canteiro: grama com terra vermelha');

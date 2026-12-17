@@ -143,12 +143,52 @@ export function concreteSlab() {
 
 // Asfalto
 export function asphalt() {
-  const s = sizeQ(512);
-  return proceduralSet('asphalt', s, s, (u, v, x, y) => {
-    const g = hash(x, y, 7), n = fbm(u, v, 6, 5, 11), patch = fbm(u, v, 2, 3, 13);
-    let c = 0.17 + (n - 0.5) * 0.06 + (g > 0.93 ? 0.10 : 0) + (g < 0.08 ? -0.05 : 0) + (patch - 0.5) * 0.05;
-    return { c: [c, c, c * 1.02], r: 0.88 - (g > 0.95 ? 0.25 : 0), h: g * 0.6 + n * 0.4 };
+  // CBUQ: matriz escura + agregado graúdo (pedriscos claros e escuros), poros, remendos
+  // levemente mais escuros e trincas seladas com piche (linhas finas sinuosas).
+  const s = sizeQ(1024);
+  return proceduralSet('asphalt2', s, s, (u, v, x, y) => {
+    const g = hash(x, y, 7), g2 = hash(x >> 1, y >> 1, 17), n = fbm(u, v, 6, 5, 11), patch = fbm(u, v, 2, 3, 13);
+    let c = 0.165 + (n - 0.5) * 0.05 + (patch - 0.5) * 0.04;
+    let r = 0.9, h = n * 0.35;
+    if (g2 > 0.86) { c += 0.07 + (g - 0.5) * 0.06; r = 0.7; h += 0.6; }       // agregado claro
+    else if (g2 < 0.1) { c -= 0.04; h -= 0.3; }                            // poro
+    if (g > 0.985) c += 0.12;                                               // brilho de quartzo
+    const rep = fbm(u + 0.3, v + 0.7, 1.5, 2, 61);
+    if (rep > 0.66) { c *= 0.82; h *= 0.6; }                                // remendo (recapeamento)
+    const crack = Math.abs(fbm(u, v, 3, 3, 71) - 0.5);
+    if (crack < 0.006 && fbm(u, v, 1, 2, 73) > 0.55) { c = 0.07; r = 0.45; h = -0.4; } // trinca selada
+    return { c: [c, c, c * 1.03], r, h };
   }, 3);
+}
+
+// Tinta de demarcação viária desgastada (alfa = presença de tinta), 1 m × 1 m
+export function wornPaint() {
+  if (cache.has('wornPaint')) return cache.get('wornPaint');
+  const S = sizeQ(256), cc = canvas(S, S), cx = cc.getContext('2d'), im = cx.createImageData(S, S);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const u = x / S, v = y / S, n = fbm(u, v, 6, 4, 81), g = hash(x, y, 83);
+    const a = n > 0.36 ? 1 : n > 0.3 ? 0.55 : 0.0;                 // falhas da tinta
+    const tone = 0.88 + (n - 0.5) * 0.18 - (g > 0.93 ? 0.25 : 0);   // sujeira/agregado aparente
+    const i = (y * S + x) * 4;
+    im.data[i] = im.data[i + 1] = im.data[i + 2] = Math.max(0, Math.min(255, tone * 255));
+    im.data[i + 3] = Math.max(0, Math.min(255, (a * (g > 0.97 ? 0.3 : 1)) * 255));
+  }
+  cx.putImageData(im, 0, 0);
+  const t = toTex(cc); cache.set('wornPaint', t); return t;
+}
+
+// Meio-fio de concreto pré-moldado: peças de 1 m com junta de argamassa
+export function curbStone() {
+  const s = sizeQ(256);
+  return proceduralSet('curbStone', s, s, (u, v, x, y) => {
+    const n = fbm(u, v, 5, 4, 91), g = hash(x, y, 93);
+    let c = 0.68 + (n - 0.5) * 0.12 + (g - 0.5) * 0.05;
+    const dirt = Math.max(0, 0.35 - v) * 0.0 + Math.max(0, v - 0.75) * 0.35;  // sujeira junto ao pavimento
+    c -= dirt;
+    let h = n * 0.5;
+    if (u < 0.008 || u > 0.992) { c *= 0.55; h = -0.6; }
+    return { c: [c * 0.98, c * 0.97, c * 0.93], r: 0.92, h };
+  }, 1.5);
 }
 
 // Calçada de concreto (placas 1x1m com juntas)
