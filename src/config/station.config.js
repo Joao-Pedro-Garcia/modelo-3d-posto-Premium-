@@ -120,10 +120,11 @@ parede('PAREDE_011', 'Fundo do Caixa', 'Caixa', [4.5, -15], [B.x0, -15], { ext: 
 parede('PAREDE_012', 'Fachada Escritório (porta de vidro)', 'Escritório', [B.x0, -12], [B.x0, -9.8], { h: SITE.alturaFachada - P, ext: 'ceramica_branca', aberturas: [{ em: 0.7, larg: 0.95, y0: 0, y1: 2.2, ref: 'PORTA_ESC_001' }], fonte: ['foto07', 'video01'] });
 parede('PAREDE_013', 'Fachada Administração (vidro fumê)', 'Administração', [B.x0, -9.8], [B.x0, B.z1], { h: SITE.alturaFachada - P, ext: 'ceramica_branca', int: 'pintura_bege', aberturas: [{ em: 0.4, larg: 5.6, y0: 0.35, y1: 2.65, ref: 'VIDRO_ADM_001' }], fonte: ['foto07', 'foto15'] });
 parede('PAREDE_014', 'Parede sul Ala B', 'Administração', [B.x0, B.z1], [B.x1, B.z1], { h: SITE.alturaFachada - P, ext: 'ceramica_branca', int: 'pintura_bege', status: 'estimado' });
-parede('PAREDE_015', 'Parede leste Ala B (janela alta sobre o sofá da Diretoria)', 'Administração', [B.x1, B.z1], [B.x1, B.z0], { h: SITE.alturaFachada - P, ext: 'pintura_branca', int: 'pintura_bege', status: 'estimado', aberturas: [{ em: 1.7, larg: 1.0, y0: 1.45, y1: 2.35, ref: 'JANELA_DIR_001' }], fonte: ['video07'] });
+parede('PAREDE_015', 'Parede leste Ala B — Diretoria (janela alta sobre o sofá)', 'Administração', [B.x1, B.z1], [B.x1, -9.8], { h: SITE.alturaFachada - P, ext: 'pintura_branca', int: 'pintura_bege', status: 'estimado', aberturas: [{ em: 1.7, larg: 1.0, y0: 1.45, y1: 2.35, ref: 'JANELA_DIR_001' }], fonte: ['video07'] });
+parede('PAREDE_015B', 'Parede leste Ala B — Sala de apoio e Arquivo (pintura branca, vídeo …1165 t = 10–14 s)', 'Escritório', [B.x1, -9.8], [B.x1, B.z0], { h: SITE.alturaFachada - P, ext: 'pintura_branca', int: 'pintura_branca', status: 'parcial', fonte: ['video06'] });
 parede('PAREDE_016', 'Divisa Caixa | Escritório (sem porta: aparador e mesa encostados — vídeo …1165)', 'Escritório', [B.x0, -15.2], [B.x0, -12], { ext: 'pintura_branca', int: 'pintura_branca', status: 'parcial', fonte: ['video01'] });
-parede('PAREDE_017', 'Divisa Escritório/Sala de apoio | Diretoria', 'Administração', [B.x0, -9.8], [B.x1, -9.8], { ext: 'pintura_branca', int: 'pintura_bege', aberturas: [{ em: 1.75, larg: 0.85, y0: 0, y1: 2.1, ref: 'PORTA_ADM_001' }], fonte: ['video01', 'video07', 'foto16'] });
-parede('PAREDE_018', 'Divisa Escritório | Sala de apoio (porta de vidro fumê com quadros acima)', 'Escritório', [11.8, -9.8], [11.8, -15.2], { aberturas: [{ em: 1.5, larg: 0.9, y0: 0, y1: 2.1, ref: 'PORTA_ESC_002' }], fonte: ['video01', 'video06'] });
+parede('PAREDE_017', 'Divisa Escritório/Sala de apoio | Diretoria', 'Administração', [B.x0, -9.8], [B.x1, -9.8], { ext: 'pintura_bege', int: 'pintura_branca', aberturas: [{ em: 1.75, larg: 0.85, y0: 0, y1: 2.1, ref: 'PORTA_ADM_001' }], fonte: ['video01', 'video07', 'foto16'] });
+parede('PAREDE_018', 'Divisa Escritório | Sala de apoio (porta de vidro fumê com quadros acima)', 'Escritório', [11.8, -9.8], [11.8, -15.2], { aberturas: [{ em: 0.45, larg: 0.9, y0: 0, y1: 2.1, ref: 'PORTA_ESC_002' }], fonte: ['video01', 'video06'] });
 parede('PAREDE_019', 'Corredor de fundos — Escritório | WC / Rack', 'Escritório', [B.x1, -15.2], [B.x0, -15.2], { aberturas: [{ em: 3.6, larg: 0.8, y0: 0, y1: 2.1, ref: 'PORTA_WCESC_001' }, { em: 1.2, larg: 0.8, y0: 0, y1: 2.1, ref: 'PORTA_RACK_001' }], fonte: ['video01', 'video06'] });
 parede('PAREDE_020', 'Divisa WC funcionários | Arquivo', 'Escritório', [11.8, -15.2], [11.8, A.zFundo], { status: 'estimado' });
 parede('PAREDE_021', 'WC da Diretoria (parede oeste — armário, frigobar e planta encostados)', 'Administração', [12.9, -9.8], [12.9, -7.4], { int: 'pintura_bege', ext: 'pintura_bege', status: 'parcial', fonte: ['video07'] });
@@ -139,7 +140,7 @@ porta('PORTA_LOJA_002', 'Porta de vidro da loja (folha direita)', 'Shell Select'
 porta('PORTA_WCM_001', 'Porta Sanitário Masculino', 'Sanitários', [-5.95, P, A.zFachada], 0, { w: 0.9, estilo: 'texturizada', abre: 100, fonte: ['foto04', 'foto12'], status: 'fiel' });
 porta('PORTA_WCF_001', 'Porta Sanitário Feminino', 'Sanitários', [-3.95, P, A.zFachada], 0, { w: 0.9, estilo: 'texturizada', abre: 100, fonte: ['foto04'] });
 porta('PORTA_ESC_001', 'Porta de vidro com grade “ESCRITÓRIO”', 'Escritório', [B.x0, P, -11.3], -90, { w: 0.95, h: 2.2, estilo: 'vidro_grade', abre: 95, fonte: ['foto07', 'video05'], status: 'fiel' });
-porta('PORTA_ESC_002', 'Porta de vidro fumê (perfil preto) — Escritório/Sala de apoio', 'Escritório', [11.8, P, -11.3], 90, { w: 0.9, estilo: 'vidro_preto', abre: -95, fonte: ['video01', 'video06'], status: 'fiel' });
+porta('PORTA_ESC_002', 'Porta preta (vidro fumê) dos funcionários — atrás da mesa, um pouco à direita', 'Escritório', [11.8, P, -10.25], 90, { w: 0.9, estilo: 'vidro_preto', abre: -95, fonte: ['video01', 'video06'], status: 'fiel' });
 porta('PORTA_ADM_001', 'Porta de vidro fumê — Escritório/Diretoria (ao lado do painel do CFTV)', 'Administração', [9.75, P, -9.8], 0, { w: 0.85, estilo: 'vidro_preto', abre: 95, fonte: ['video01', 'video07'], status: 'fiel' });
 porta('PORTA_WCESC_001', 'Porta marrom (madeira envernizada) — banheiro, ao lado do armário preto', 'Escritório', [11.4, P, -15.2], 180, { w: 0.8, estilo: 'mel', abre: -95, fonte: ['video01', 'informação do proprietário'], status: 'fiel' });
 porta('PORTA_RACK_001', 'Porta marrom (madeira envernizada) — Arquivo, fundo da Sala de apoio', 'Escritório', [13.8, P, -15.2], 180, { w: 0.8, estilo: 'mel', abre: -95, fonte: ['video01', 'video06'], status: 'fiel' });
@@ -182,6 +183,12 @@ add({ id: 'DEPOSITO_001', nome: 'Depósito atrás do Caixa', tipo: 'deposito', a
 //   …1166: Sala de apoio até a porta marrom do fundo (Arquivo, sala escura);
 //   …1167: volta pela Sala 1 (mesa com calculadora) → capacho → Diretoria.
 // Porta marrom ao lado do armário = banheiro (informado pelo proprietário).
+// Descrição do proprietário (confirmada no vídeo …1165, t = 0–7 s): quem entra
+// pela porta preta ESCRITÓRIO dá de frente com a mesa do computador; logo atrás
+// da mesa, um pouco à direita, a porta preta dos funcionários (Sala de apoio,
+// com várias cadeiras e PCs) e, dentro dela, a porta da salinha reservada
+// (Arquivo); à esquerda da mesa, a porta marrom do banheiro; à direita, a porta
+// preta do escritório principal (Diretoria, com o sofá).
 // Medidas: estimadas por escala (portas 2,10 m, pé-direito, piso 60×60).
 const esc = (o) => add({ ambiente: 'Escritório', status: 'fiel', fonte: ['video01'], ...o });
 // --- Sala 1 (Escritório): x 8–11,8 · z −15,2…−9,8
@@ -191,14 +198,14 @@ esc({ id: 'CADEIRA_ESC_003', nome: 'Cadeira giratória (mesa oeste)', tipo: 'cad
 esc({ id: 'EXTINTOR_ESC_001', nome: 'Extintor (parede norte, entre o aparador e o armário)', tipo: 'extintor', pos: [8.95, P, -15.1], rot: [0, 0, 0], dims: {}, material: 'pintura_vermelha' });
 esc({ id: 'ARMARIO_ESC_001', nome: 'Armário alto preto (2 portas + gavetões, puxadores de alumínio) com capacete em cima', tipo: 'armario_alto', pos: [9.95, P, -14.85], rot: [0, 0, 0], dims: { w: 0.9, h: 2.05, d: 0.55 }, material: 'mdf_preto_madeirado' });
 esc({ id: 'AC_ESC_001', nome: 'Ar-condicionado split (sobre o armário/porta do banheiro)', tipo: 'ar_condicionado', pos: [10.2, P + 2.45, -15.12], rot: [0, 0, 0], dims: {}, material: 'plastico_branco' });
-esc({ id: 'PAINEL_ESC_001', nome: 'Painel preto de parede até o forro (atrás da mesa em L) com avisos amarelos', tipo: 'painel_parede', pos: [11.71, P, -13.5], rot: [0, -90, 0], dims: { w: 2.1, h: 2.7, d: 0.03 }, material: 'mdf_preto' });
-esc({ id: 'MESA_ESC_001', nome: 'Mesa em L (tampo preto + retorno carvalho) diante do painel preto', tipo: 'mesa_l', pos: [10.95, P, -13.55], rot: [0, 90, 0], dims: { w: 1.8, h: 0.75, d: 0.7, retorno: 0.75, retLado: -1, retFrente: true }, material: 'madeira_carvalho' });
-esc({ id: 'PC_ESC_001', nome: 'Computador da mesa em L (monitor, teclado, mouse)', tipo: 'computador', pos: [10.85, P + 0.75, -13.75], rot: [0, 90, 0], dims: {}, material: 'plastico_preto' });
-esc({ id: 'CADEIRA_ESC_001', nome: 'Cadeira giratória (mesa em L)', tipo: 'cadeira_escritorio', pos: [11.45, P, -13.65], rot: [0, -90, 0], dims: {}, material: 'tecido_preto' });
-esc({ id: 'CADEIRA_ESC_002', nome: 'Cadeira de visitante', tipo: 'cadeira_escritorio', pos: [9.75, P, -13.85], rot: [0, 80, 0], dims: {}, material: 'tecido_preto' });
-esc({ id: 'IMPRESSORA_ESC_001', nome: 'Impressora/scanner sobre gaveteiro, à esquerda da mesa em L (junto à porta marrom)', tipo: 'impressora', pos: [11.52, P + 0.62, -14.85], rot: [0, -90, 0], dims: { w: 0.42, h: 0.36, d: 0.4 }, material: 'plastico_preto' });
-esc({ id: 'GAVETEIRO_ESC_001', nome: 'Gaveteiro preto (apoio da impressora)', tipo: 'aparador', pos: [11.55, P, -14.85], rot: [0, -90, 0], dims: { w: 0.45, h: 0.62, d: 0.45, simples: true }, material: 'mdf_preto' });
-esc({ id: 'QUADROS_ESC_001', nome: 'Quadros de alvarás/certificados acima da porta de vidro fumê', tipo: 'quadros_docs', pos: [11.715, P + 2.55, -11.75], rot: [0, -90, 0], dims: { w: 1.7, linhas: 2, colunas: 5 }, material: 'aluminio' });
+esc({ id: 'PAINEL_ESC_001', nome: 'Painel preto de parede até o forro (atrás da mesa em L) com avisos amarelos', tipo: 'painel_parede', pos: [11.71, P, -12.2], rot: [0, -90, 0], dims: { w: 2.1, h: 2.7, d: 0.03 }, material: 'mdf_preto' });
+esc({ id: 'MESA_ESC_001', nome: 'Mesa em L (tampo preto + retorno carvalho) diante do painel preto — logo em frente à porta de entrada ESCRITÓRIO', tipo: 'mesa_l', pos: [10.95, P, -11.75], rot: [0, 90, 0], dims: { w: 1.8, h: 0.75, d: 0.7, retorno: 0.75, retLado: -1, retFrente: true }, material: 'madeira_carvalho' });
+esc({ id: 'PC_ESC_001', nome: 'Computador da mesa em L (monitor, teclado, mouse)', tipo: 'computador', pos: [10.85, P + 0.75, -11.95], rot: [0, 90, 0], dims: {}, material: 'plastico_preto' });
+esc({ id: 'CADEIRA_ESC_001', nome: 'Cadeira giratória (mesa em L)', tipo: 'cadeira_escritorio', pos: [11.45, P, -11.85], rot: [0, -90, 0], dims: {}, material: 'tecido_preto' });
+esc({ id: 'CADEIRA_ESC_002', nome: 'Cadeira de visitante', tipo: 'cadeira_escritorio', pos: [9.85, P, -11.9], rot: [0, 80, 0], dims: {}, material: 'tecido_preto' });
+esc({ id: 'IMPRESSORA_ESC_001', nome: 'Impressora/scanner sobre gaveteiro, à esquerda da mesa em L (junto à porta marrom)', tipo: 'impressora', pos: [11.52, P + 0.62, -13.6], rot: [0, -90, 0], dims: { w: 0.42, h: 0.36, d: 0.4 }, material: 'plastico_preto' });
+esc({ id: 'GAVETEIRO_ESC_001', nome: 'Gaveteiro preto (apoio da impressora)', tipo: 'aparador', pos: [11.55, P, -13.6], rot: [0, -90, 0], dims: { w: 0.45, h: 0.62, d: 0.45, simples: true }, material: 'mdf_preto' });
+esc({ id: 'QUADROS_ESC_001', nome: 'Quadros de alvarás/certificados acima da porta de vidro fumê', tipo: 'quadros_docs', pos: [11.715, P + 2.55, -10.5], rot: [0, -90, 0], dims: { w: 1.25, linhas: 2, colunas: 4 }, material: 'aluminio' });
 esc({ id: 'QUADRO_LUZ_ESC_001', nome: 'Avisos (perigo/quadro de iluminação) entre as portas de vidro', tipo: 'quadro_eletrico', pos: [11.3, P + 1.2, -9.88], rot: [0, 180, 0], dims: {}, material: 'metal_branco' });
 esc({ id: 'TAPETE_ESC_001', nome: 'Capacho diante da porta da Diretoria', tipo: 'tapete', pos: [10.18, P, -10.2], dims: { w: 0.85, d: 0.5 }, material: 'tecido_preto', fonte: ['video07'] });
 // --- Sala de apoio: x 11,8–15 · z −15,2…−9,8
@@ -207,7 +214,7 @@ esc({ id: 'ARMARIO_ESC2_001', nome: 'Armário aéreo (preto + vidro jateado + ni
 esc({ id: 'CADEIRA_ESC2_001', nome: 'Cadeira giratória', tipo: 'cadeira_escritorio', pos: [13.8, P, -13.6], rot: [0, 95, 0], dims: {}, material: 'tecido_preto' });
 esc({ id: 'CADEIRA_ESC2_002', nome: 'Cadeira giratória 2', tipo: 'cadeira_escritorio', pos: [13.85, P, -12.2], rot: [0, 80, 0], dims: {}, material: 'tecido_preto' });
 esc({ id: 'CADEIRA_ESC2_003', nome: 'Cadeira giratória 3', tipo: 'cadeira_escritorio', pos: [13.75, P, -10.85], rot: [0, 110, 0], dims: {}, material: 'tecido_preto' });
-esc({ id: 'MFP_ESC2_001', nome: 'Multifuncional laser de chão (junto à porta de vidro)', tipo: 'multifuncional', pos: [12.25, P, -12.55], rot: [0, 90, 0], dims: {}, material: 'plastico_preto', fonte: ['video01'] });
+esc({ id: 'MFP_ESC2_001', nome: 'Multifuncional laser de chão (junto à porta de vidro)', tipo: 'multifuncional', pos: [12.22, P, -11.85], rot: [0, 90, 0], dims: {}, material: 'plastico_preto', fonte: ['video01'] });
 esc({ id: 'AC_ESC2_001', nome: 'Ar-condicionado split sobre a porta marrom do fundo (câmera dome ao lado)', tipo: 'ar_condicionado', pos: [13.4, P + 2.45, -15.12], rot: [0, 0, 0], dims: {}, material: 'plastico_branco', fonte: ['video01', 'video06'] });
 esc({ id: 'RACK_001', nome: 'Rack de rede/DVR de parede (canto nordeste da Sala de apoio)', tipo: 'rack_rede', pos: [14.55, P + 1.95, -14.9], dims: {}, material: 'metal_preto', fonte: ['video01'] });
 // --- Banheiro (porta marrom da Sala 1) e Arquivo (porta marrom da Sala de apoio)

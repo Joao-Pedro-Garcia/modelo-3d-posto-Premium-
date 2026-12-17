@@ -36,9 +36,9 @@ export const PRESETS = {
   // Pessoas desfocadas nos quadros. Celular na vertical: FOV vertical ≈ 69°.
   video01: ['Escritório (…1165 0,0 s): aparador com flores, mesa, extintor, armário', [10.6, 1.5, -11.2], [8.4, 1.2, -14.8], 69],
   video02: ['Escritório (…1165 2,0 s): armário, porta marrom do banheiro, split', [10.4, 1.5, -11.0], [9.9, 1.5, -15.2], 69],
-  video03: ['Escritório (…1165 3,4 s): painel preto e mesa em L', [9.2, 1.5, -11.6], [11.8, 1.3, -13.6], 69],
-  video04: ['Escritório (…1165 4,5 s): quadros e porta de vidro fumê', [9.4, 1.5, -12.6], [11.8, 1.7, -11.75], 69],
-  video05: ['Escritório (…1165 6,6 s): porta de vidro com grade', [10.4, 1.5, -12.4], [8.0, 1.5, -10.6], 69],
+  video03: ['Escritório (…1165 3,4 s): painel preto e mesa em L, logo em frente à porta de entrada', [8.9, 1.5, -10.9], [11.8, 1.25, -11.9], 69],
+  video04: ['Escritório (…1165 4,5 s): quadros e porta preta dos funcionários', [9.3, 1.5, -11.6], [11.8, 1.7, -10.6], 69],
+  video05: ['Escritório (…1165 6,6 s): porta de vidro com grade', [10.4, 1.5, -11.9], [8.0, 1.5, -10.6], 69],
   video06: ['Sala de apoio (…1165 12,5 s): multifuncional e porta marrom do Arquivo', [12.6, 1.5, -10.4], [13.4, 1.3, -15.2], 69],
   video07: ['Diretoria (…1167 7,5 s): mesa, frigobar, armário espelhado', [10.0, 1.4, -8.4], [12.7, 1.1, -7.6], 69],
   video08: ['Diretoria (…1167 9,5 s): segunda mesa e estante', [11.8, 1.5, -7.2], [11.0, 1.0, -3.2], 69],

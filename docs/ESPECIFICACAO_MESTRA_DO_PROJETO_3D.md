@@ -245,10 +245,10 @@ Iluminação:
 | Status | Quantidade | Significado |
 |---|---|---|
 | fiel | 70 | conferido com foto, proporções lidas |
-| parcial | 43 | baseado em foto, com partes estimadas |
+| parcial | 44 | baseado em foto, com partes estimadas |
 | criado | 30 | criação autorizada (entorno, carros, frentistas, interior da loja) |
 | estimado | 17 | sem foto suficiente; dimensões e posição estimadas |
-| **total** | **160** | |
+| **total** | **161** | |
 
 ## 10. Como continuar o projeto
 
@@ -415,12 +415,13 @@ Iluminação:
 | ID | Nome | Tipo | Posição (x, y, z) | Rot. Y | Dimensões | Material | Status | Fontes |
 |---|---|---|---|---|---|---|---|---|
 | `PAREDE_012` | Fachada Escritório (porta de vidro) | parede | (8, 0.15, -12) | -90 | w 2.2; h 4.25; d 0.15 | ceramica_branca | parcial | foto07, video01 |
+| `PAREDE_015B` | Parede leste Ala B — Sala de apoio e Arquivo (pintura branca, vídeo …1165 t = 10–14 s) | parede | (15, 0.15, -9.8) | 90 | w 8.2; h 4.25; d 0.15 | pintura_branca | parcial | video06 |
 | `PAREDE_016` | Divisa Caixa / Escritório (sem porta: aparador e mesa encostados — vídeo …1165) | parede | (8, 0.15, -15.2) | -90 | w 3.2; h 2.9; d 0.15 | pintura_branca | parcial | video01 |
 | `PAREDE_018` | Divisa Escritório / Sala de apoio (porta de vidro fumê com quadros acima) | parede | (11.8, 0.15, -9.8) | 90 | w 5.4; h 2.9; d 0.15 | pintura_branca | parcial | video01, video06 |
 | `PAREDE_019` | Corredor de fundos — Escritório / WC / Rack | parede | (15, 0.15, -15.2) | -180 | w 7; h 2.9; d 0.15 | pintura_branca | parcial | video01, video06 |
 | `PAREDE_020` | Divisa WC funcionários / Arquivo | parede | (11.8, 0.15, -15.2) | 90 | w 2.8; h 2.9; d 0.15 | pintura_branca | estimado |  |
 | `PORTA_ESC_001` | Porta de vidro com grade “ESCRITÓRIO” | porta | (8, 0.15, -11.3) | -90 | w 0.95; h 2.2; d 0.04 | vidro_fume | fiel | foto07, video05 |
-| `PORTA_ESC_002` | Porta de vidro fumê (perfil preto) — Escritório/Sala de apoio | porta | (11.8, 0.15, -11.3) | 90 | w 0.9; h 2.1; d 0.04 | vidro_fume | fiel | video01, video06 |
+| `PORTA_ESC_002` | Porta preta (vidro fumê) dos funcionários — atrás da mesa, um pouco à direita | porta | (11.8, 0.15, -10.25) | 90 | w 0.9; h 2.1; d 0.04 | vidro_fume | fiel | video01, video06 |
 | `PORTA_WCESC_001` | Porta marrom (madeira envernizada) — banheiro, ao lado do armário preto | porta | (11.4, 0.15, -15.2) | 180 | w 0.8; h 2.1; d 0.04 | madeira_mel | fiel | video01, informação do proprietário |
 | `PORTA_RACK_001` | Porta marrom (madeira envernizada) — Arquivo, fundo da Sala de apoio | porta | (13.8, 0.15, -15.2) | 180 | w 0.8; h 2.1; d 0.04 | madeira_mel | fiel | video01, video06 |
 | `APARADOR_ESC_001` | Aparador escuro com rosas vermelhas e vaso dourado (canto noroeste) | aparador_flores | (8.3, 0.15, -14.65) | 90 | w 0.9; h 0.8; d 0.42 | mdf_preto_madeirado | fiel | video01 |
@@ -429,14 +430,14 @@ Iluminação:
 | `EXTINTOR_ESC_001` | Extintor (parede norte, entre o aparador e o armário) | extintor | (8.95, 0.15, -15.1) | 0 | — | pintura_vermelha | fiel | video01 |
 | `ARMARIO_ESC_001` | Armário alto preto (2 portas + gavetões, puxadores de alumínio) com capacete em cima | armario_alto | (9.95, 0.15, -14.85) | 0 | w 0.9; h 2.05; d 0.55 | mdf_preto_madeirado | fiel | video01 |
 | `AC_ESC_001` | Ar-condicionado split (sobre o armário/porta do banheiro) | ar_condicionado | (10.2, 2.6, -15.12) | 0 | — | plastico_branco | fiel | video01 |
-| `PAINEL_ESC_001` | Painel preto de parede até o forro (atrás da mesa em L) com avisos amarelos | painel_parede | (11.71, 0.15, -13.5) | -90 | w 2.1; h 2.7; d 0.03 | mdf_preto | fiel | video01 |
-| `MESA_ESC_001` | Mesa em L (tampo preto + retorno carvalho) diante do painel preto | mesa_l | (10.95, 0.15, -13.55) | 90 | w 1.8; h 0.75; d 0.7; retorno 0.75; retLado -1; retFrente 1 | madeira_carvalho | fiel | video01 |
-| `PC_ESC_001` | Computador da mesa em L (monitor, teclado, mouse) | computador | (10.85, 0.9, -13.75) | 90 | — | plastico_preto | fiel | video01 |
-| `CADEIRA_ESC_001` | Cadeira giratória (mesa em L) | cadeira_escritorio | (11.45, 0.15, -13.65) | -90 | — | tecido_preto | fiel | video01 |
-| `CADEIRA_ESC_002` | Cadeira de visitante | cadeira_escritorio | (9.75, 0.15, -13.85) | 80 | — | tecido_preto | fiel | video01 |
-| `IMPRESSORA_ESC_001` | Impressora/scanner sobre gaveteiro, à esquerda da mesa em L (junto à porta marrom) | impressora | (11.52, 0.77, -14.85) | -90 | w 0.42; h 0.36; d 0.4 | plastico_preto | fiel | video01 |
-| `GAVETEIRO_ESC_001` | Gaveteiro preto (apoio da impressora) | aparador | (11.55, 0.15, -14.85) | -90 | w 0.45; h 0.62; d 0.45; simples 1 | mdf_preto | fiel | video01 |
-| `QUADROS_ESC_001` | Quadros de alvarás/certificados acima da porta de vidro fumê | quadros_docs | (11.71, 2.7, -11.75) | -90 | w 1.7; linhas 2; colunas 5 | aluminio | fiel | video01 |
+| `PAINEL_ESC_001` | Painel preto de parede até o forro (atrás da mesa em L) com avisos amarelos | painel_parede | (11.71, 0.15, -12.2) | -90 | w 2.1; h 2.7; d 0.03 | mdf_preto | fiel | video01 |
+| `MESA_ESC_001` | Mesa em L (tampo preto + retorno carvalho) diante do painel preto — logo em frente à porta de entrada ESCRITÓRIO | mesa_l | (10.95, 0.15, -11.75) | 90 | w 1.8; h 0.75; d 0.7; retorno 0.75; retLado -1; retFrente 1 | madeira_carvalho | fiel | video01 |
+| `PC_ESC_001` | Computador da mesa em L (monitor, teclado, mouse) | computador | (10.85, 0.9, -11.95) | 90 | — | plastico_preto | fiel | video01 |
+| `CADEIRA_ESC_001` | Cadeira giratória (mesa em L) | cadeira_escritorio | (11.45, 0.15, -11.85) | -90 | — | tecido_preto | fiel | video01 |
+| `CADEIRA_ESC_002` | Cadeira de visitante | cadeira_escritorio | (9.85, 0.15, -11.9) | 80 | — | tecido_preto | fiel | video01 |
+| `IMPRESSORA_ESC_001` | Impressora/scanner sobre gaveteiro, à esquerda da mesa em L (junto à porta marrom) | impressora | (11.52, 0.77, -13.6) | -90 | w 0.42; h 0.36; d 0.4 | plastico_preto | fiel | video01 |
+| `GAVETEIRO_ESC_001` | Gaveteiro preto (apoio da impressora) | aparador | (11.55, 0.15, -13.6) | -90 | w 0.45; h 0.62; d 0.45; simples 1 | mdf_preto | fiel | video01 |
+| `QUADROS_ESC_001` | Quadros de alvarás/certificados acima da porta de vidro fumê | quadros_docs | (11.71, 2.7, -10.5) | -90 | w 1.25; linhas 2; colunas 4 | aluminio | fiel | video01 |
 | `QUADRO_LUZ_ESC_001` | Avisos (perigo/quadro de iluminação) entre as portas de vidro | quadro_eletrico | (11.3, 1.35, -9.88) | 180 | — | metal_branco | fiel | video01 |
 | `TAPETE_ESC_001` | Capacho diante da porta da Diretoria | tapete | (10.18, 0.15, -10.2) | 0 | w 0.85; d 0.5 | tecido_preto | fiel | video07 |
 | `MESA_ESC2_001` | Bancada preta com computadores (parede leste) | bancada_trabalho | (14.57, 0.15, -12.4) | -90 | w 4; h 0.75; d 0.7; pcs 3 | mdf_preto | fiel | video01, video06 |
@@ -444,7 +445,7 @@ Iluminação:
 | `CADEIRA_ESC2_001` | Cadeira giratória | cadeira_escritorio | (13.8, 0.15, -13.6) | 95 | — | tecido_preto | fiel | video01 |
 | `CADEIRA_ESC2_002` | Cadeira giratória 2 | cadeira_escritorio | (13.85, 0.15, -12.2) | 80 | — | tecido_preto | fiel | video01 |
 | `CADEIRA_ESC2_003` | Cadeira giratória 3 | cadeira_escritorio | (13.75, 0.15, -10.85) | 110 | — | tecido_preto | fiel | video01 |
-| `MFP_ESC2_001` | Multifuncional laser de chão (junto à porta de vidro) | multifuncional | (12.25, 0.15, -12.55) | 90 | — | plastico_preto | fiel | video01 |
+| `MFP_ESC2_001` | Multifuncional laser de chão (junto à porta de vidro) | multifuncional | (12.22, 0.15, -11.85) | 90 | — | plastico_preto | fiel | video01 |
 | `AC_ESC2_001` | Ar-condicionado split sobre a porta marrom do fundo (câmera dome ao lado) | ar_condicionado | (13.4, 2.6, -15.12) | 0 | — | plastico_branco | fiel | video01, video06 |
 | `RACK_001` | Rack de rede/DVR de parede (canto nordeste da Sala de apoio) | rack_rede | (14.55, 2.1, -14.9) | 0 | — | metal_preto | fiel | video01 |
 | `WC_ESC_001` | Banheiro (porta marrom ao lado do armário): vaso, pia com gabinete, espelho | wc_simples | (9.9, 0.15, -16.6) | 0 | x0 8; x1 11.8; z0 -18; z1 -15.2 | louca_branca | estimado | informação do proprietário |
@@ -456,8 +457,8 @@ Iluminação:
 |---|---|---|---|---|---|---|---|---|
 | `PAREDE_013` | Fachada Administração (vidro fumê) | parede | (8, 0.15, -9.8) | -90 | w 6.8; h 4.25; d 0.15 | ceramica_branca | parcial | foto07, foto15 |
 | `PAREDE_014` | Parede sul Ala B | parede | (8, 0.15, -3) | 0 | w 7; h 4.25; d 0.15 | ceramica_branca | estimado |  |
-| `PAREDE_015` | Parede leste Ala B (janela alta sobre o sofá da Diretoria) | parede | (15, 0.15, -3) | 90 | w 15; h 4.25; d 0.15 | pintura_branca | estimado | video07 |
-| `PAREDE_017` | Divisa Escritório/Sala de apoio / Diretoria | parede | (8, 0.15, -9.8) | 0 | w 7; h 2.9; d 0.15 | pintura_branca | parcial | video01, video07, foto16 |
+| `PAREDE_015` | Parede leste Ala B — Diretoria (janela alta sobre o sofá) | parede | (15, 0.15, -3) | 90 | w 6.8; h 4.25; d 0.15 | pintura_branca | estimado | video07 |
+| `PAREDE_017` | Divisa Escritório/Sala de apoio / Diretoria | parede | (8, 0.15, -9.8) | 0 | w 7; h 2.9; d 0.15 | pintura_bege | parcial | video01, video07, foto16 |
 | `PAREDE_021` | WC da Diretoria (parede oeste — armário, frigobar e planta encostados) | parede | (12.9, 0.15, -9.8) | -90 | w 2.4; h 2.9; d 0.15 | pintura_bege | parcial | video07 |
 | `PAREDE_022` | WC da Diretoria (frente, porta marrom ao lado do sofá) | parede | (12.9, 0.15, -7.4) | 0 | w 2.1; h 2.9; d 0.15 | pintura_bege | parcial | video07 |
 | `PORTA_ADM_001` | Porta de vidro fumê — Escritório/Diretoria (ao lado do painel do CFTV) | porta | (9.75, 0.15, -9.8) | 0 | w 0.85; h 2.1; d 0.04 | vidro_fume | fiel | video01, video07 |

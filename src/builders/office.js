@@ -16,6 +16,7 @@ import { signTexture } from '../core/Textures.js';
 // gerador pseudoaleatório local e determinístico
 const rng = (seed) => { let x = seed >>> 0; return () => (x = (x * 1664525 + 1013904223) >>> 0) / 4294967296; };
 import * as G from './graphics.js';
+import { binderAZ } from './office_detail.js';
 
 // ------------------------------------------------------------ materiais ----
 const mats = new Map();
@@ -529,10 +530,13 @@ export function arquivo_sala(d, ctx) {
   const pastaCols = [0xf2f2f0, 0xc8102e, 0x1d3d7a];
   for (let s = 0; s < 3; s++) for (let k = 0; k < Math.floor(sw / 0.08) - 2; k++) {
     if (r() < 0.12) continue;
-    est.add(boxB(0.07, 0.32, 0.28, std('az' + (k % 3), { color: pastaCols[(k + s) % 3 === 0 ? 0 : (k % 5 === 0 ? 1 : (k + s) % 3)], roughness: 0.6 }), { x: -sw / 2 + 0.07 + k * 0.08, y: 0.075 + s * 0.5 }));
+    const b = binderAZ(pastaCols[(k + s) % 3 === 0 ? 0 : (k % 5 === 0 ? 1 : (k + s) % 3)]);
+    b.position.set(-sw / 2 + 0.07 + k * 0.08, 0.063 + s * 0.5, 0.02);
+    if (r() < 0.15) { b.rotation.z = 0.12; b.position.y += 0.005; }
+    est.add(b);
   }
   est.position.set(ex, 0, ez);
-  mergeChildren(est);
+  mergeChildren(est, { deep: true });
   g.add(est);
   ctx.collider(g, sw, 1.6, 0.36, ex, 0.8, ez);
   // mesa de canto com monitor em braço articulado

@@ -224,12 +224,12 @@ export function paintedWall(key, color) {
 }
 
 // Madeira (MDF/laminado) — veios horizontais
-export function wood(key, light, dark, { gloss = 0.45, scale = 1, vertical = false } = {}) {
+export function wood(key, light, dark, { gloss = 0.45, scale = 1, vertical = false, warpAmt = 2.2 } = {}) {
   const s = sizeQ(512), a = hex(light), d = hex(dark);
   return proceduralSet('wood_' + key, s, s, (u0, v0) => {
     const u = vertical ? v0 : u0, v = vertical ? u0 : v0;
     const warp = fbm(u * 3, v * 0.6, 2, 3, 81);
-    const ring = Math.sin((v * 46 * scale + warp * 2.2) * Math.PI) * 0.5 + 0.5;
+    const ring = Math.sin((v * 46 * scale + warp * warpAmt) * Math.PI) * 0.5 + 0.5;
     const fiber = fbm(u * 0.15, v * 9, 8, 4, 83);
     const fine = fbm(u * 0.05, v * 40, 8, 2, 85);
     const t = Math.pow(ring, 3) * 0.32 + fiber * 0.45 + fine * 0.23;
