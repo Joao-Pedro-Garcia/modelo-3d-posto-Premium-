@@ -71,6 +71,24 @@ export function vpowerTex() {
   });
 }
 
+// Placa suspensa azul "Shell V-Power Diesel" (fotos rua01/rua02, ilha 5/6): moldura
+// vermelha, painel azul com filete amarelo, Pecten à esquerda e texto branco.
+export function vpowerDieselTex() {
+  return signTexture('vpower_diesel_sign', 768, 448, (ctx, w, h) => {
+    ctx.fillStyle = SHELL_RED; ctx.fillRect(0, 0, w, h);
+    const m = 34;
+    ctx.fillStyle = SHELL_YELLOW; ctx.fillRect(m - 6, m - 6, w - 2 * m + 12, h - 2 * m + 12);
+    const grd = ctx.createLinearGradient(0, m, 0, h - m);
+    grd.addColorStop(0, '#1d4f9c'); grd.addColorStop(1, '#123a78');
+    ctx.fillStyle = grd; ctx.fillRect(m, m, w - 2 * m, h - 2 * m);
+    drawPecten(ctx, w * 0.19, h * 0.5, h * 0.52);
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    ctx.font = `600 ${h * 0.12}px ${SIGN_FONT}`; ctx.fillText('Shell', w * 0.36, h * 0.36);
+    ctx.font = `700 ${h * 0.19}px ${SIGN_FONT}`; ctx.fillText('V-Power', w * 0.36, h * 0.57);
+    ctx.font = `600 ${h * 0.12}px ${SIGN_FONT}`; ctx.fillText('Diesel', w * 0.36, h * 0.74);
+  });
+}
+
 export function productsBoardTex() {
   return signTexture('placa_produtos', 384, 704, (ctx, w, h) => {
     ctx.fillStyle = '#f2f2ef'; ctx.fillRect(0, 0, w, h);

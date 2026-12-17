@@ -17,6 +17,18 @@ export function piso_patio(d, ctx) {
   const slab = box(w, 0.3, dd, Msized(d.material, w, dd, 4), { x: (x0 + x1) / 2, y: -0.15, z: (z0 + z1) / 2, shadow: false });
   slab.userData.surface = 'concreto';
   g.add(ctx.collide(slab));
+  // juntas serradas das placas de concreto (fotos 05/06/09: placas grandes, juntas
+  // escuras e finas). Modulação ≈ 4,8 m (estimada pela foto 09).
+  const jm = new THREE.MeshStandardMaterial({ color: 0x3a3b3b, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2 });
+  const jg = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+  const joints = [];
+  for (let x = x0 + 4.8; x < x1 - 0.5; x += 4.8) joints.push([x, (z0 + z1) / 2, 0.012, dd]);
+  for (let z = z0 + 4.8; z < z1 - 0.5; z += 4.8) joints.push([(x0 + x1) / 2, z, w, 0.012]);
+  const ji = new THREE.InstancedMesh(jg, jm, joints.length);
+  const jm4 = new THREE.Matrix4();
+  joints.forEach(([x, z, sx, sz], i) => { jm4.compose(new THREE.Vector3(x, 0.002, z), new THREE.Quaternion(), new THREE.Vector3(sx, 1, sz)); ji.setMatrixAt(i, jm4); });
+  ji.receiveShadow = true;
+  g.add(ji);
   // faixas laterais do lote (oeste da loja e leste da Ala B)
   for (const [a, b] of [[x0, SITE.alaA.x0], [SITE.alaB.x1, x1]]) {
     const ww = b - a, dz = z0 - SITE.lote.z0;
@@ -24,17 +36,19 @@ export function piso_patio(d, ctx) {
   }
   // faixas amarelas de demarcação ao redor das ilhas (fotos 05/06)
   const yel = new THREE.MeshStandardMaterial({ color: 0xf2c200, roughness: 0.75, polygonOffset: true, polygonOffsetFactor: -2 });
-  for (const cx of SITE.ilhas.centros) {
+  for (const [ix, cz] of SITE.ilhas.pontos) {
     const L = SITE.ilhas.comprimento + 1.0, W = SITE.ilhas.largura + 1.0, t = 0.1;
+    const mk = new THREE.Group();
+    mk.position.set(ix, 0, cz); mk.rotation.y = THREE.MathUtils.degToRad(SITE.ilhas.rot);
     for (const [lx, lz, lw, ld] of [[0, -W / 2, L, t], [0, W / 2, L, t], [-L / 2, 0, t, W], [L / 2, 0, t, W]]) {
-      const p = plane(lw, ld, yel, { x: cx + lx, y: 0.003, z: lz, rx: -Math.PI / 2 });
-      g.add(p);
+      mk.add(plane(lw, ld, yel, { x: lx, y: 0.003, z: lz, rx: -Math.PI / 2 }));
     }
     // faixas diagonais de parada
     for (let k = -1; k <= 1; k += 2) {
-      const p = plane(0.1, 1.4, yel, { x: cx + k * (L / 2 + 0.4), y: 0.003, z: k * 0.6, rx: -Math.PI / 2 });
-      p.rotation.z = 0.6 * k; g.add(p);
+      const p = plane(0.1, 1.4, yel, { x: k * (L / 2 + 0.4), y: 0.003, z: k * 0.6, rx: -Math.PI / 2 });
+      p.rotation.z = 0.6 * k; mk.add(p);
     }
+    g.add(mk);
   }
   return g;
 }
@@ -53,14 +67,56 @@ export function passeio(d, ctx) {
 export function canaleta(d) {
   const { w, d: len } = d.dims;
   const g = group('canaleta');
-  // grelha: barras transversais
-  const frame = box(w + 0.06, 0.02, len, 'metal_cinza', { y: 0.006, shadow: false });
-  frame.material = new THREE.MeshStandardMaterial({ color: 0x2a2b2c, metalness: 0.7, roughness: 0.6 });
-  g.add(frame);
-  const bars = new THREE.InstancedMesh(new THREE.BoxGeometry(w, 0.012, 0.012), new THREE.MeshStandardMaterial({ color: 0x5c5f63, metalness: 0.8, roughness: 0.4 }), Math.floor(len / 0.05));
+  // calha de concreto em U (fundo escuro e úmido visto entre as barras)
+  // (o piso é uma laje única: o vão da calha é representado por um fundo escuro rente)
+  const inner = new THREE.MeshStandardMaterial({ color: 0x141515, roughness: 0.3, polygonOffset: true, polygonOffsetFactor: -3 });
+  g.add(plane(w, len, inner, { y: 0.0015, rx: -Math.PI / 2 }));
+  // cantoneiras de aço galvanizado chumbadas nas bordas
+  const ang = new THREE.MeshStandardMaterial({ color: 0x3b3d3f, metalness: 0.75, roughness: 0.55 });
+  for (const sx of [-1, 1]) {
+    g.add(box(0.035, 0.008, len, ang, { x: sx * (w / 2 + 0.008), y: 0.004, shadow: false }));
+  }
+  // grelha em módulos de 1 m: barras portantes longitudinais + travessas soldadas
+  const barM = new THREE.MeshStandardMaterial({ color: 0x4a4d50, metalness: 0.8, roughness: 0.45 });
+  const nL = Math.max(3, Math.round(w / 0.035));
+  const lon = new THREE.InstancedMesh(new THREE.BoxGeometry(0.005, 0.025, 0.985), barM, nL * Math.floor(len));
+  const tra = new THREE.InstancedMesh(new THREE.BoxGeometry(w - 0.01, 0.006, 0.006), barM, Math.floor(len) * 10);
   const m4 = new THREE.Matrix4();
-  for (let i = 0; i < bars.count; i++) { m4.makeTranslation(0, 0.018, -len / 2 + i * 0.05 + 0.025); bars.setMatrixAt(i, m4); }
-  g.add(bars);
+  let a = 0, b = 0;
+  for (let k = 0; k < Math.floor(len); k++) {
+    const zc = -len / 2 + k + 0.5 + (len - Math.floor(len)) / 2;
+    for (let i = 0; i < nL; i++) { m4.makeTranslation(-w / 2 + 0.01 + i * ((w - 0.02) / (nL - 1)), 0.0125, zc); lon.setMatrixAt(a++, m4); }
+    for (let j = 0; j < 10; j++) { m4.makeTranslation(0, 0.022, zc - 0.45 + j * 0.1); tra.setMatrixAt(b++, m4); }
+  }
+  lon.count = a; tra.count = b;
+  lon.receiveShadow = tra.receiveShadow = true;
+  g.add(lon, tra);
+  return g;
+}
+
+// Tampas das câmaras de descarga/visita dos tanques subterrâneos (fotos 06/09):
+// discos de ferro fundido com aro claro, em fileira entre a ilha 1/2 e o totem.
+export function tampas_tanque(d) {
+  const { n = 4, passo = 1.25, r = 0.34 } = d.dims;
+  const g = group('tampas_tanque');
+  const iron = new THREE.MeshStandardMaterial({ color: 0x2f3133, metalness: 0.6, roughness: 0.55 });
+  const ring = new THREE.MeshStandardMaterial({ color: 0x8a8c8c, metalness: 0.3, roughness: 0.7 });
+  const cores = [0xc8102e, 0xf2c200, 0x1f4fa8, 0xe8e8e8, 0x2b8a3e];
+  for (let i = 0; i < n; i++) {
+    const x = (i - (n - 1) / 2) * passo;
+    g.add(cyl(r + 0.07, r + 0.07, 0.012, ring, { x, y: 0.006, seg: 32 }));
+    g.add(cyl(r, r, 0.016, iron, { x, y: 0.01, seg: 32 }));
+    // relevo antiderrapante (anéis concêntricos + nervuras radiais)
+    for (const rr of [r * 0.45, r * 0.75]) {
+      const t = new THREE.Mesh(new THREE.TorusGeometry(rr, 0.006, 4, 40), iron); t.rotation.x = Math.PI / 2; t.position.set(x, 0.018, 0); g.add(t);
+    }
+    for (let k = 0; k < 8; k++) { const rb = box(r * 0.9, 0.006, 0.012, iron, { x, y: 0.02, shadow: false }); rb.rotation.y = k * Math.PI / 8; g.add(rb); }
+    // marca colorida do produto no aro (padrão de identificação dos tanques)
+    const mk = plane(0.12, 0.05, new THREE.MeshStandardMaterial({ color: cores[i % cores.length], roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -2 }), { x, y: 0.0135, z: -(r + 0.035), rx: -Math.PI / 2 });
+    g.add(mk);
+    // furos de içamento
+    for (const sx of [-1, 1]) g.add(cyl(0.012, 0.012, 0.004, 'metal_preto', { x: x + sx * r * 0.6, y: 0.019, seg: 8 }));
+  }
   return g;
 }
 
@@ -113,13 +169,14 @@ export function ruas(d, ctx) {
   walk(X0, roOuter, AV.calcada[0], AV.calcada[1]);
   walk(RO.pista[0], L.x0, AV.calcada[0], AV.calcada[1]);
   walk(L.x1, RL.pista[0], AV.calcada[0], AV.calcada[1]);
-  walk(RL.pista[1], X1, AV.calcada[0], AV.calcada[1]);
+  const rlOuter = RL.pista2 ? RL.pista2[1] : RL.pista[1];
+  walk(rlOuter, X1, AV.calcada[0], AV.calcada[1]);
   const flush = box(L.x1 - L.x0, 0.3, AV.calcada[1] - AV.calcada[0], Msized('calcada', L.x1 - L.x0, 2.5, 2), { x: (L.x0 + L.x1) / 2, y: -0.15 + 0.03, z: (AV.calcada[0] + AV.calcada[1]) / 2, shadow: false });
   g.add(ctx.collide(flush));
   // faixas da avenida
   for (const [za, zb] of [AV.pista1, AV.pista2]) {
     const mid = (za + zb) / 2;
-    for (let x = X0; x < X1; x += 9) { if ((x > roOuter - 2 && x < RO.pista[0] + 2) || (x > RL.pista[0] - 2 && x < RL.pista[1] + 2)) continue; stripe(g, x, mid, 4, 0.12); }
+    for (let x = X0; x < X1; x += 9) { if ((x > roOuter - 2 && x < RO.pista[0] + 2) || (x > RL.pista[0] - 2 && x < rlOuter + 2)) continue; stripe(g, x, mid, 4, 0.12); }
     stripe(g, 0, za + 0.25, X1 - X0, 0.1, 0xf0f0ea); stripe(g, 0, zb - 0.25, X1 - X0, 0.1, 0xf0f0ea);
   }
   // Ruas laterais
@@ -134,6 +191,7 @@ export function ruas(d, ctx) {
       // pista dupla com canteiro central de grama e terra vermelha (rua oeste)
       const pa = Math.min(...R.pista2), pb = Math.max(...R.pista2), ma = Math.min(...R.canteiro), mb = Math.max(...R.canteiro);
       asphaltBox(pa, pb, -90, AV.pista1[0]);
+      asphaltBox(ma, mb, AV.calcada[0] - 0.6, AV.pista1[0]); // travessia do canteiro junto à avenida
       const med = walk(ma, mb, -90, AV.calcada[0] - 0.6, 0.18, 'grama_terra');
       med.material = Msized('grama_terra', mb - ma, 90, 4);
       for (const x of [ma, mb]) g.add(box(0.15, 0.24, 90 + AV.calcada[0] - 0.6, 'meio_fio', { x, y: 0.1, z: (-90 + AV.calcada[0] - 0.6) / 2, shadow: false }));
@@ -312,11 +370,14 @@ function genericBuilding(x, z, w, d, h, color, { floors = 2, glass = true, ry = 
 export function entorno(d, ctx) {
   const g = group('entorno');
   const AV = SITE.avenida, RL = SITE.ruaLeste, RO = SITE.ruaOeste;
-  // Leste (do outro lado da rua): academia (rosa salmão/cinza) e hotel (cinza) — volumes genéricos
-  g.add(genericBuilding(33.5, 4, 9, 14, 7, 0xe8b9a0, { floors: 1, ry: -Math.PI / 2 }));
-  g.add(genericBuilding(33.5, -9, 10, 12, 8, 0x2f3236, { floors: 2, ry: -Math.PI / 2 }));
-  g.add(genericBuilding(35, -24, 14, 14, 15, 0xa9adb3, { floors: 4, ry: -Math.PI / 2 }));
-  g.add(genericBuilding(36, -42, 14, 16, 9, 0xd8d2c4, { floors: 2, ry: -Math.PI / 2 }));
+  // Sul (do outro lado da avenida — fotos 02/06/09): academia térrea (salmão com faixa
+  // grafite) e edifício cinza de 4–5 pavimentos com telão — volumes genéricos, sem marcas.
+  const zs = AV.calcada2[1];
+  g.add(genericBuilding(-3, zs + 8, 16, 12, 5.5, 0xe8b9a0, { floors: 1, ry: Math.PI }));
+  g.add(boxB(16.2, 0.9, 0.25, 'plastico_preto', { x: -3, y: 4.1, z: zs + 1.85 }));
+  g.add(genericBuilding(17, zs + 10, 15, 14, 16, 0xa9adb3, { floors: 5, ry: Math.PI }));
+  g.add(genericBuilding(-24, zs + 9, 14, 12, 7, 0x2f3236, { floors: 2, ry: Math.PI }));
+  g.add(genericBuilding(36, zs + 9, 14, 14, 9, 0xd8d2c4, { floors: 2, ry: Math.PI }));
   // Oeste: comércio (volumes)
   const wx = RO.calcada2[1] - 7;
   g.add(genericBuilding(wx, 2, 12, 12, 6, 0x2b3a4a, { floors: 1, ry: Math.PI / 2 }));
@@ -331,21 +392,21 @@ export function entorno(d, ctx) {
   g.add(ctx.collide(wallN));
   g.add(genericBuilding(3, -27, 12, 14, 6.5, 0xe3ddd0, { floors: 2 }));
   g.add(genericBuilding(10, -28, 12, 14, 4.5, 0xd8c6a5, { floors: 1 }));
-  // Sul (outro lado da avenida): muro de gabião, terreno com capim e casas baixas (fotos 05/06)
-  const gab = boxB(120, 1.1, 0.8, Msized('gabiao', 120, 1.1, 2.2), { z: AV.calcada2[1] + 0.6 });
-  g.add(gab);
+  // Leste (do outro lado da rua leste — foto 05): muro de gabião, faixa de capim alto e
+  // casas baixas; prédio comercial claro mais ao norte (foto 06, à esquerda).
+  const xg = RL.calcada2[1] + 0.6;
+  g.add(boxB(0.8, 1.1, 120, Msized('gabiao', 120, 1.1, 2.2), { x: xg, z: -20 }));
   const tall = new THREE.MeshStandardMaterial({ color: 0x7c9a3c, roughness: 1 });
-  g.add(boxB(120, 1.3, 6, tall, { z: AV.calcada2[1] + 4.5 }));
-  g.add(genericBuilding(-30, 52, 14, 9, 4, 0xf0e1b8, { floors: 1, glass: false }));
-  g.add(genericBuilding(-14, 54, 12, 10, 7, 0xeae7e0, { floors: 2 }));
-  g.add(genericBuilding(18, 55, 22, 12, 9, 0xd8d8d4, { floors: 3 }));
-  g.add(genericBuilding(44, 50, 14, 12, 5, 0xc9b69a, { floors: 1 }));
+  g.add(boxB(6, 1.3, 120, tall, { x: xg + 4, z: -20 }));
+  g.add(genericBuilding(xg + 16, 6, 12, 10, 4, 0xf0e1b8, { floors: 1, glass: false, ry: -Math.PI / 2 }));
+  g.add(genericBuilding(xg + 17, -10, 12, 12, 7, 0xeae7e0, { floors: 2, ry: -Math.PI / 2 }));
+  g.add(genericBuilding(xg + 18, -30, 14, 16, 9, 0xd8d8d4, { floors: 3, ry: -Math.PI / 2 }));
 
   // Árvores: canteiro central da avenida e calçadas (fotos 02/05/06)
   const trees = [];
   rand(4242);
   for (let x = -85; x < 85; x += 7 + rand() * 3) {
-    if (Math.abs(x - 23) < 5 || Math.abs(x + 24.5) < 5) continue;
+    if ((x > RL.pista[0] - 2 && x < (RL.pista2 ? RL.pista2[1] : RL.pista[1]) + 2) || (x < RO.pista[0] + 2 && x > (RO.pista2 ? RO.pista2[1] : RO.pista[1]) - 2)) continue;
     trees.push({ x, z: (AV.canteiro[0] + AV.canteiro[1]) / 2 + (rand() - 0.5) * 1.6, s: 1.0 + rand() * 0.5, rot: rand() * 6, v: Math.floor(rand() * 3) });
   }
   for (let x = -85; x < 85; x += 9 + rand() * 4) {
@@ -353,8 +414,10 @@ export function entorno(d, ctx) {
     trees.push({ x, z: AV.calcada[1] - 0.8, s: 0.9 + rand() * 0.4, rot: rand() * 6, v: Math.floor(rand() * 3) });
   }
   for (let x = -85; x < 85; x += 8 + rand() * 4) trees.push({ x, z: AV.calcada2[0] + 1.2, s: 0.95 + rand() * 0.4, rot: rand() * 6, v: Math.floor(rand() * 3) });
-  for (let z = -80; z < 8; z += 10 + rand() * 4) {
+  for (let z = -80; z < AV.calcada[0] - 3; z += 10 + rand() * 4) {
     trees.push({ x: RL.calcada2[1] - 1.0, z, s: 0.9 + rand() * 0.3, rot: rand() * 6, v: 1 });
+    trees.push({ x: RL.calcada[1] - 0.9, z: z + 5, s: 1.0 + rand() * 0.35, rot: rand() * 6, v: Math.floor(rand() * 3) });
+    if (RL.canteiro) trees.push({ x: (RL.canteiro[0] + RL.canteiro[1]) / 2 + (rand() - 0.5) * 1.5, z: z + 2, s: 1.1 + rand() * 0.4, rot: rand() * 6, v: Math.floor(rand() * 3) });
     trees.push({ x: RO.calcada2[1] + 1.0, z, s: 0.9 + rand() * 0.3, rot: rand() * 6, v: 2 });
     if (RO.canteiro) trees.push({ x: (RO.canteiro[0] + RO.canteiro[1]) / 2 + (rand() - 0.5) * 1.5, z: z + 4, s: 1.1 + rand() * 0.4, rot: rand() * 6, v: Math.floor(rand() * 3) });
   }
@@ -375,7 +438,7 @@ export function entorno(d, ctx) {
   // Rede elétrica: postes de concreto com cruzetas, isoladores, transformador e
   // fiação ao longo da rua oeste e da avenida (fotos rua01/rua03)
   g.add(powerLines([
-    [[RO.calcada[0] - 0.5, -48], [RO.calcada[0] - 0.5, -32], [RO.calcada[0] - 0.5, -19.2], [RO.calcada[0] - 0.5, -4], [RO.calcada[0] - 0.5, 11.0]],
+    [[RO.calcada[0] - 0.5, -48], [RO.calcada[0] - 0.5, -32], [RO.calcada[0] - 0.5, -19.2], [RO.calcada[0] - 0.5, -4], [RO.calcada[0] - 0.5, AV.calcada[0] - 0.5]],
     [[-6, AV.calcada[0] + 0.45], [10, AV.calcada[0] + 0.45], [26, AV.calcada[0] + 0.45]],
   ]));
   // poste de iluminação alto junto à quina NO do lote (foto rua01)

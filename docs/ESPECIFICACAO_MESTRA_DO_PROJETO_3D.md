@@ -63,7 +63,7 @@ A unidade é o **metro**, com +X para leste, +Z para o sul (avenida) e +Y para c
 - **Ala B:** x 8 a 15, z -18 a -3, com a fachada voltada para o oeste (pátio). Contém Escritório, Sala de apoio, WC dos funcionários, Depósito e Administração.
 - **Cobertura:** x -18 a 7.6, z -9.6 a 9, altura livre 5.2 m e testeira de 1.1 m. A borda sul é convexa (+1.2 m). As quinas SO e SE são arredondadas, com raio 6 m (estimado). A quina SO aparece na foto rua02; a quina SE não tem foto. A quina NO é viva e leva o caixote do Pecten.
 - **Claraboia** em arcos de policarbonato, ligando a platibanda da Ala A à cobertura (fotos 01, 04, 07).
-- **Ilhas:** z 0, centros em x -13, -5, 3, comprimento 5 m. Colunas em x = centro + 1,45, numeradas 1-2 / 3-4 / 5-6 de oeste para leste.
+- **Ilhas:** 3, lado a lado em frente à edificação, giradas na vertical (eixo longo norte–sul, perpendicular à avenida). Centros (x, z): -13.3, 1; -5.8, 1; 4, 1; comprimento 5 m. Em cada ilha, de norte para sul: totem cinza, bomba (centro − 0,5 m) e coluna (centro + 1,45 m); numeração 1-2 / 3-4 / 5-6 de oeste para leste.
 - **Avenida (sul):** calçada do lote em z (11.5, 14), pista (14, 21.5), canteiro (21.5, 26), pista (26, 33.5).
 - **Rua oeste** (fotos rua01–03): calçada do lote em x (-18.5, -21), pista (-21, -28), **canteiro de grama com terra vermelha** (-28, -32), pista (-32, -39), calçada oposta (-39, -41.5). Larguras estimadas. Postes de concreto (seção duplo-T, cruzeta, isoladores, transformador em postes alternados) seguem pela calçada do lote, com fiação em catenária, e há um poste alto de iluminação na quina NO.
 - **Rua leste:** criação autorizada, calçada em x (17, 19.5) e pista (19.5, 26.5).
@@ -244,11 +244,11 @@ Iluminação:
 
 | Status | Quantidade | Significado |
 |---|---|---|
-| fiel | 70 | conferido com foto, proporções lidas |
-| parcial | 44 | baseado em foto, com partes estimadas |
+| fiel | 69 | conferido com foto, proporções lidas |
+| parcial | 46 | baseado em foto, com partes estimadas |
 | criado | 30 | criação autorizada (entorno, carros, frentistas, interior da loja) |
 | estimado | 17 | sem foto suficiente; dimensões e posição estimadas |
-| **total** | **161** | |
+| **total** | **162** | |
 
 ## 10. Como continuar o projeto
 
@@ -283,43 +283,44 @@ Iluminação:
 | `CANALETA_001` | Canaleta de drenagem com grelha | canaleta | (9.2, 0, 3.5) | 0 | w 0.25; d 15 | metal_cinza | parcial | foto02, foto09 |
 | `CANALETA_002` | Canaleta de drenagem frontal | canaleta | (-4, 0, -9.9) | 90 | w 0.25; d 26 | metal_cinza | estimado | foto07 |
 | `FOSSO_001` | Tampa metálica de caixa/fosso (frente da Troca de Óleo) | tampa_piso | (3.6, 0, -8.6) | 0 | w 1.4; d 3.2 | metal_cinza | parcial | foto07 |
+| `TAMPAS_TANQUE_001` | Tampas das câmaras de descarga dos tanques (fileira junto ao totem) | tampas_tanque | (-16.6, 0, 6.6) | 90 | n 4; passo 1.25; r 0.34 | metal_preto | parcial | foto06, foto09 |
 | `COBERTURA_001` | Cobertura principal (forro de lâminas brancas) | cobertura | (0, 0, 0) | 0 | x0 -18; x1 7.6; z0 -9.6; z1 9; alturaLivre 5.2; testeira 1.1; curvaSul 1.2; raioSO 6; raioSE 6 | acm_branco | parcial | foto02, foto05, foto06, foto09 |
 | `TESTEIRA_001` | Testeira Shell (faixas branco/amarelo/vermelho/branco + caixote do Pecten na quina NO) | testeira | (0, 0, 0) | 0 | x0 -18; x1 7.6; z0 -9.6; z1 9; alturaLivre 5.2; testeira 1.1; curvaSul 1.2; raioSO 6; raioSE 6 | acm_amarelo | parcial | rua01, rua02, rua03 |
 | `CLARABOIA_001` | Claraboia em arcos de policarbonato | claraboia | (0, 0, 0) | 0 | x0 -16; x1 7.6; z0 -12; z1 -9.6; yBase 4.4; yTopo 5.9; vaos 1.6 | policarbonato | parcial | foto01, foto04, foto07 |
-| `ILHA_001` | Ilha de abastecimento 1 (posições 1/2) | ilha | (-13, 0, 0) | 0 | w 5; h 0.2; d 1.25 | concreto_patio | parcial | foto02, foto05, foto06 |
-| `COLUNA_001` | Coluna da cobertura 1 (placas 1/2) | coluna | (-11.55, 0.2, 0) | 0 | w 0.5; h 5; d 0.5 | metal_branco | fiel | foto03, foto05, foto06 |
-| `BOMBA_001` | Bomba (dispenser) 1 — atende posições 1 e 2 | bomba | (-13.5, 0.2, 0) | 0 | w 1.3; h 2.35; d 0.62 | metal_branco | parcial | foto03, foto05, foto06 |
-| `PLACA_VP_001` | Placa suspensa Shell V-Power 1 | placa_vpower | (-12.7, 5.2, 0) | 0 | w 1.8; h 1.05; d 0.12 | acm_vermelho | fiel | foto02, foto03, foto05 |
-| `ACESS_ILHA_001` | Acessórios da ilha 1 (extintor, sinalização, BOX, mangueira, lixeira) | acessorios_ilha | (-13, 0.2, 0) | 0 | — | metal_branco | parcial | foto03, foto05, foto06 |
-| `ILHA_002` | Ilha de abastecimento 2 (posições 3/4) | ilha | (-5, 0, 0) | 0 | w 5; h 0.2; d 1.25 | concreto_patio | parcial | foto02, foto05, foto06 |
-| `COLUNA_002` | Coluna da cobertura 2 (placas 3/4) | coluna | (-3.55, 0.2, 0) | 0 | w 0.5; h 5; d 0.5 | metal_branco | fiel | foto03, foto05, foto06 |
-| `BOMBA_002` | Bomba (dispenser) 2 — atende posições 3 e 4 | bomba | (-5.5, 0.2, 0) | 0 | w 1.3; h 2.35; d 0.62 | metal_branco | parcial | foto03, foto05, foto06 |
-| `PLACA_VP_002` | Placa suspensa Shell V-Power 2 | placa_vpower | (-4.7, 5.2, 0) | 0 | w 1.8; h 1.05; d 0.12 | acm_vermelho | fiel | foto02, foto03, foto05 |
-| `ACESS_ILHA_002` | Acessórios da ilha 2 (extintor, sinalização, BOX, mangueira, lixeira) | acessorios_ilha | (-5, 0.2, 0) | 0 | — | metal_branco | parcial | foto03, foto05, foto06 |
-| `ILHA_003` | Ilha de abastecimento 3 (posições 5/6) | ilha | (3, 0, 0) | 0 | w 5; h 0.2; d 1.25 | concreto_patio | parcial | foto02, foto05, foto06 |
-| `COLUNA_003` | Coluna da cobertura 3 (placas 5/6) | coluna | (4.45, 0.2, 0) | 0 | w 0.5; h 5; d 0.5 | metal_branco | fiel | foto03, foto05, foto06 |
-| `BOMBA_003` | Bomba (dispenser) 3 — atende posições 5 e 6 | bomba | (2.5, 0.2, 0) | 0 | w 1.3; h 2.35; d 0.62 | metal_branco | parcial | foto03, foto05, foto06 |
-| `PLACA_VP_003` | Placa suspensa Shell V-Power 3 | placa_vpower | (3.3, 5.2, 0) | 0 | w 1.8; h 1.05; d 0.12 | acm_vermelho | fiel | foto02, foto03, foto05 |
-| `ACESS_ILHA_003` | Acessórios da ilha 3 (extintor, sinalização, BOX, mangueira, lixeira) | acessorios_ilha | (3, 0.2, 0) | 0 | — | metal_branco | parcial | foto03, foto05, foto06 |
-| `PLACA_PROD_001` | Placa de produtos (V-Power · Gasolina Comum · Evolux Diesel S-10) | placa_produtos | (-2.2, 0, 1) | -20 | w 0.85; h 1.55; d 0.05 | acm_amarelo | fiel | foto05 |
-| `TOTEM_001` | Totem Shell (esquina) | totem | (13.6, 0, 9.6) | -35 | w 1.9; h 7.2; d 0.6 | acm_branco | parcial | foto02, foto06, foto09 |
-| `PAINEL_PRECOS_001` | Painel de preços (Gasolina Comum, Aditivada, Diesel) | painel_precos | (11.6, 0, 8.4) | -35 | w 1.45; h 2.4; d 0.4 | acm_branco | fiel | foto06, foto09 |
-| `BASE_TOTEM_001` | Base zebrada (amarelo/preto) do totem | base_zebrada | (12.7, 0, 9) | -35 | w 5.2; h 0.45; d 1.3 | pintura_amarela | fiel | foto06, foto09 |
-| `PLACA_SAIDA_001` | Placa “Proibido estacionar — área saída de veículos” | placa_pedestal | (14.4, 0.45, 8.3) | -35 | w 0.55; h 0.8 |  | fiel | foto06, foto09 |
+| `ILHA_001` | Ilha de abastecimento 1 (posições 1/2) | ilha | (-13.3, 0, 1) | -90 | w 5; h 0.2; d 1.25 | concreto_patio | parcial | foto02, foto05, foto06, proprietário |
+| `COLUNA_001` | Coluna da cobertura 1 (placas 1/2) | coluna | (-13.3, 0.2, 2.45) | 0 | w 0.5; h 5; d 0.5 | metal_branco | fiel | foto05 |
+| `BOMBA_001` | Bomba (dispenser) 1 — atende posições 1 e 2 | bomba | (-13.3, 0.2, 0.5) | -90 | w 1.3; h 2.35; d 0.62 | metal_branco | parcial | foto02, foto03, foto05, foto06 |
+| `PLACA_VP_001` | Placa suspensa Shell V-Power 1 | placa_vpower | (-13.3, 5.2, 1.3) | -20 | w 1.8; h 1.05; d 0.12; variante vpower | acm_vermelho | fiel | foto02, foto03, foto05 |
+| `ACESS_ILHA_001` | Acessórios da ilha 1 (extintor, sinalização, BOX, mangueira, lixeira, calibrador, banco) | acessorios_ilha | (-13.3, 0.2, 1) | -90 | — | metal_branco | parcial | foto02, foto03, foto05, foto06 |
+| `ILHA_002` | Ilha de abastecimento 2 (posições 3/4) | ilha | (-5.8, 0, 1) | -90 | w 5; h 0.2; d 1.25 | concreto_patio | parcial | foto02, foto05, foto06, proprietário |
+| `COLUNA_002` | Coluna da cobertura 2 (placas 3/4) | coluna | (-5.8, 0.2, 2.45) | 0 | w 0.5; h 5; d 0.5 | metal_branco | fiel | foto05 |
+| `BOMBA_002` | Bomba (dispenser) 2 — atende posições 3 e 4 | bomba | (-5.8, 0.2, 0.5) | -90 | w 1.3; h 2.35; d 0.62 | metal_branco | parcial | foto02, foto03, foto05, foto06 |
+| `PLACA_VP_002` | Placa suspensa Shell V-Power 2 | placa_vpower | (-5.8, 5.2, 1.3) | -20 | w 1.8; h 1.05; d 0.12; variante vpower | acm_vermelho | fiel | foto02, foto03, foto05 |
+| `ACESS_ILHA_002` | Acessórios da ilha 2 (extintor, sinalização, BOX, mangueira, lixeira, calibrador, banco) | acessorios_ilha | (-5.8, 0.2, 1) | -90 | — | metal_branco | parcial | foto02, foto03, foto05, foto06 |
+| `ILHA_003` | Ilha de abastecimento 3 (posições 5/6) | ilha | (4, 0, 1) | -90 | w 5; h 0.2; d 1.25 | concreto_patio | parcial | foto02, foto05, foto06, proprietário |
+| `COLUNA_003` | Coluna da cobertura 3 (placas 5/6) | coluna | (4, 0.2, 2.45) | 0 | w 0.5; h 5; d 0.5 | metal_branco | fiel | foto05 |
+| `BOMBA_003` | Bomba (dispenser) 3 — atende posições 5 e 6 | bomba | (4, 0.2, 0.5) | -90 | w 1.3; h 2.35; d 0.62 | metal_branco | parcial | foto02, foto03, foto05, foto06 |
+| `PLACA_VP_003` | Placa suspensa Shell V-Power Diesel (azul) — ilha 5/6 | placa_vpower | (4, 5.2, 1.3) | -20 | w 1.8; h 1.05; d 0.12; variante diesel | acm_vermelho | parcial | rua01, rua02 |
+| `ACESS_ILHA_003` | Acessórios da ilha 3 (extintor, sinalização, BOX, mangueira, lixeira, calibrador, banco) | acessorios_ilha | (4, 0.2, 1) | -90 | — | metal_branco | parcial | foto02, foto03, foto05, foto06 |
+| `PLACA_PROD_001` | Placa de produtos (V-Power · Gasolina Comum · Evolux Diesel S-10) | placa_produtos | (-7.1, 0, 3.6) | -75 | w 0.85; h 1.55; d 0.05 | acm_amarelo | fiel | foto05 |
+| `TOTEM_001` | Totem Shell (lado oeste, junto à rua — posição marcada pelo proprietário) | totem | (-19.4, 0, 3.2) | 90 | w 1.9; h 7.2; d 0.6 | acm_branco | parcial | foto02, foto06, foto09 |
+| `PAINEL_PRECOS_001` | Painel de preços (Gasolina Comum, Aditivada, Diesel) | painel_precos | (-19.4, 0, 0.7) | 90 | w 1.45; h 2.4; d 0.4 | acm_branco | fiel | foto06, foto09 |
+| `BASE_TOTEM_001` | Base zebrada (amarelo/preto) do totem | base_zebrada | (-19.4, 0, 2.3) | 90 | w 5.2; h 0.45; d 1.3 | pintura_amarela | fiel | foto06, foto09 |
+| `PLACA_SAIDA_001` | Placa “Proibido estacionar — área saída de veículos” | placa_pedestal | (-19.4, 0.45, 4.5) | 90 | w 0.55; h 0.8 |  | fiel | foto06, foto09 |
 | `EXTINTOR_CARRETA_001` | Extintor sobre carreta | extintor_carreta | (7.3, 0, -3.6) | -90 | — | pintura_vermelha | fiel | foto07 |
 | `CONES_001` | Cones e corrente (frente da Troca de Óleo) | cones | (-0.6, 0, -9.4) | 0 | — | cone_laranja | fiel | foto07 |
-| `VEICULO_001` | Cupê GT vermelho — posição 1 | veiculo | (-13.2, 0, -2.6) | 0 | modelo gt; cor 13111322 | pintura_carro | criado |  |
-| `FRENTISTA_001` | Frentista da posição 1 | frentista | (-12.25, 0, -1.25) | 200 | variante 1 | tecido_preto | criado |  |
-| `VEICULO_002` | Superesportivo amarelo — posição 2 | veiculo | (-13.2, 0, 2.6) | 180 | modelo super; cor 15909376 | pintura_carro | criado |  |
-| `FRENTISTA_002` | Frentista da posição 2 | frentista | (-12.25, 0, 1.25) | -20 | variante 2 | tecido_preto | criado |  |
-| `VEICULO_003` | Superesportivo preto — posição 3 | veiculo | (-5.2, 0, -2.6) | 0 | modelo super; cor 855826 | pintura_carro | criado |  |
-| `FRENTISTA_003` | Frentista da posição 3 | frentista | (-4.25, 0, -1.25) | 200 | variante 3 | tecido_preto | criado |  |
-| `VEICULO_004` | Cupê GT branco pérola — posição 4 | veiculo | (-5.2, 0, 2.6) | 180 | modelo gt; cor 15264234 | pintura_carro | criado |  |
-| `FRENTISTA_004` | Frentista da posição 4 | frentista | (-4.25, 0, 1.25) | -20 | variante 4 | tecido_preto | criado |  |
-| `VEICULO_005` | Esportivo compacto azul — posição 5 | veiculo | (2.8, 0, -2.6) | 0 | modelo hot; cor 998026 | pintura_carro | criado |  |
-| `FRENTISTA_005` | Frentista da posição 5 | frentista | (3.75, 0, -1.25) | 200 | variante 5 | tecido_preto | criado |  |
-| `VEICULO_006` | Cupê GT verde britânico — posição 6 | veiculo | (2.8, 0, 2.6) | 180 | modelo gt; cor 2771507 | pintura_carro | criado |  |
-| `FRENTISTA_006` | Frentista da posição 6 | frentista | (3.75, 0, 1.25) | -20 | variante 6 | tecido_preto | criado |  |
+| `VEICULO_001` | Cupê GT vermelho — posição 1 | veiculo | (-10.7, 0, 0.8) | -90 | modelo gt; cor 13111322 | pintura_carro | criado |  |
+| `FRENTISTA_001` | Frentista da posição 1 | frentista | (-12.05, 0, 1.75) | 110 | variante 1 | tecido_preto | criado |  |
+| `VEICULO_002` | Superesportivo amarelo — posição 2 | veiculo | (-15.9, 0, 0.8) | 90 | modelo super; cor 15909376 | pintura_carro | criado |  |
+| `FRENTISTA_002` | Frentista da posição 2 | frentista | (-14.55, 0, 1.75) | -110 | variante 2 | tecido_preto | criado |  |
+| `VEICULO_003` | Superesportivo preto — posição 3 | veiculo | (-3.2, 0, 0.8) | -90 | modelo super; cor 855826 | pintura_carro | criado |  |
+| `FRENTISTA_003` | Frentista da posição 3 | frentista | (-4.55, 0, 1.75) | 110 | variante 3 | tecido_preto | criado |  |
+| `VEICULO_004` | Cupê GT branco pérola — posição 4 | veiculo | (-8.4, 0, 0.8) | 90 | modelo gt; cor 15264234 | pintura_carro | criado |  |
+| `FRENTISTA_004` | Frentista da posição 4 | frentista | (-7.05, 0, 1.75) | -110 | variante 4 | tecido_preto | criado |  |
+| `VEICULO_005` | Esportivo compacto azul — posição 5 | veiculo | (6.6, 0, 0.8) | -90 | modelo hot; cor 998026 | pintura_carro | criado |  |
+| `FRENTISTA_005` | Frentista da posição 5 | frentista | (5.25, 0, 1.75) | 110 | variante 5 | tecido_preto | criado |  |
+| `VEICULO_006` | Cupê GT verde britânico — posição 6 | veiculo | (1.4, 0, 0.8) | 90 | modelo gt; cor 2771507 | pintura_carro | criado |  |
+| `FRENTISTA_006` | Frentista da posição 6 | frentista | (2.75, 0, 1.75) | -110 | variante 6 | tecido_preto | criado |  |
 
 ### Externo
 

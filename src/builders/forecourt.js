@@ -9,6 +9,7 @@ import { pectenEmblem } from './emblem.js';
 import { dynamicTexture, signTexture, drawPecten, fitText, slatCeiling, withRepeat, SIGN_FONT, BOLD_FONT } from '../core/Textures.js';
 import * as G from './graphics.js';
 import { FUELS } from '../config/fuels.config.js';
+import { SITE } from '../config/station.config.js';
 
 // =============================================================== COBERTURA ==
 // Contorno em planta (x,z), sentido NO → NE → SE → SO. Fotos da rua (rua01–03):
@@ -19,7 +20,7 @@ export function canopyOutline(c, n = 40) {
   const rSE = c.raioSE || 0, rSO = c.raioSO || 0;
   const arc = (cx, cz, r, a0, a1, k) => { for (let i = 1; i < k; i++) { const a = a0 + (a1 - a0) * (i / k); pts.push([cx + Math.cos(a) * r, cz + Math.sin(a) * r]); } };
   pts.push([c.x0, c.z0], [c.x1, c.z0]);
-  pts.push([c.x1, c.z1 - rSE]);
+  if (rSE > 0) pts.push([c.x1, c.z1 - rSE]); // com rSE = 0 a quina SE é o 1º ponto da borda sul
   if (rSE > 0) arc(c.x1 - rSE, c.z1 - rSE, rSE, 0, Math.PI / 2, Math.max(6, Math.round(n / 2)));
   const xa = c.x1 - rSE, xb = c.x0 + rSO;
   for (let i = 0; i <= n; i++) {
@@ -27,7 +28,7 @@ export function canopyOutline(c, n = 40) {
     pts.push([xa + (xb - xa) * t, c.z1 + c.curvaSul * (1 - u * u) * (1 - u * u)]);
   }
   if (rSO > 0) arc(c.x0 + rSO, c.z1 - rSO, rSO, Math.PI / 2, Math.PI, Math.max(6, Math.round(n / 2)));
-  pts.push([c.x0, c.z1 - rSO]);
+  if (rSO > 0) pts.push([c.x0, c.z1 - rSO]);
   return pts;
 }
 export function insideOutline(pts, x, z) {
@@ -62,7 +63,7 @@ export function cobertura(d, ctx) {
   const frameM = new THREE.MeshStandardMaterial({ color: 0xbfc2c5, metalness: 0.4, roughness: 0.4 });
   const positions = [];
   for (let x = c.x0 + 2; x < c.x1 - 1; x += 3.2) for (let z = c.z0 + 1.6; z < c.z1 + 0.5; z += 3.1) {
-    if (Math.abs(z) < 0.9) continue; // sobre as ilhas
+    if (SITE.ilhas.pontos.some(([ix, iz]) => Math.abs(x - ix) < 0.9 && Math.abs(z - iz) < SITE.ilhas.comprimento / 2 + 0.3)) continue; // sobre as ilhas
     if (!insideOutline(pts, x - 0.6, z) || !insideOutline(pts, x + 0.6, z) || !insideOutline(pts, x, z + 0.6)) continue; // quinas curvas
     positions.push([x, z]);
   }
@@ -75,7 +76,7 @@ export function cobertura(d, ctx) {
   });
   g.add(fi, li);
   // grelhas de ventilação/câmeras (detalhes do forro)
-  for (const [x, z] of [[-9, -6], [1, -6], [-15, 6], [5, 6.5]]) g.add(box(0.9, 0.03, 0.3, 'metal_cinza', { x, y: c.alturaLivre - 0.015, z, shadow: false }));
+  for (const [x, z] of [[-9, -6], [1, -6], [-15, 6], [6.2, 6.5], [-9, 5.5], [-1, 5.5]]) g.add(box(0.9, 0.03, 0.3, 'metal_cinza', { x, y: c.alturaLivre - 0.015, z, shadow: false }));
   // Luzes de área (noite) sob a cobertura
   for (const x of [-13, -5, 3]) for (const z of [-3.5, 3.5]) {
     const rl = new THREE.RectAreaLight(0xfff4e6, 0, 6, 3);
@@ -145,20 +146,29 @@ export function testeira(d) {
   // face em acrílico branco translúcido (luminosa) + Pecten em RELEVO real
   const lbM = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.25, clearcoat: 0.5, emissive: 0xffffff, emissiveIntensity: 0.12 });
   lbM.userData.nightGlow = 0.9;
-  const lb = group('pecten_box');
-  // caixa em ACM com cantos levemente arredondados e moldura/rebaixo da face
-  lb.add(rbox(s, s, dep, 0.05, 'acm_branco', {}));
-  lb.add(rbox(s * 0.94, s * 0.94, 0.03, 0.02, 'metal_branco', { z: dep / 2 + 0.01 }));
-  const face = rbox(s * 0.88, s * 0.88, 0.02, 0.03, lbM, { z: dep / 2 + 0.025 });
-  lb.add(face);
-  const emb = pectenEmblem(s * 0.72);
-  emb.position.set(0, -s * 0.01, dep / 2 + 0.035);
-  lb.add(emb);
-  const [nx0, nz0] = [P[0][2], P[0][3]];
-  lb.position.set(P[0][0] + nx0 * (dep / 2 + 0.02), y0 + 0.04 * FH + s / 2, P[0][1] + nz0 * (dep / 2 + 0.02));
-  lb.rotation.y = Math.atan2(nx0, nz0);
-  lb.userData.nightMaterial = lbM;
-  g.add(lb);
+  const pectenBox = (k) => {
+    const lb = group('pecten_box');
+    // caixa em ACM com cantos levemente arredondados e moldura/rebaixo da face
+    lb.add(rbox(s, s, dep, 0.05, 'acm_branco', {}));
+    lb.add(rbox(s * 0.94, s * 0.94, 0.03, 0.02, 'metal_branco', { z: dep / 2 + 0.01 }));
+    lb.add(rbox(s * 0.88, s * 0.88, 0.02, 0.03, lbM, { z: dep / 2 + 0.025 }));
+    const emb = pectenEmblem(s * 0.72);
+    emb.position.set(0, -s * 0.01, dep / 2 + 0.035);
+    lb.add(emb);
+    const [nx0, nz0] = [P[k][2], P[k][3]];
+    lb.position.set(P[k][0] + nx0 * (dep / 2 + 0.02), y0 + 0.04 * FH + s / 2, P[k][1] + nz0 * (dep / 2 + 0.02));
+    lb.rotation.y = Math.atan2(nx0, nz0);
+    lb.userData.nightMaterial = lbM;
+    g.add(lb);
+  };
+  // 1º: quina NO (fotos rua01/rua03). 2º: na quina SO (curva), na diagonal da ilha
+  // 1/2 e à frente dela (descrição do proprietário: "siga a foto") — mesmo caixote.
+  pectenBox(0);
+  const rSO = c.raioSO || 0, k45 = Math.SQRT1_2;
+  const tx = c.x0 + rSO - rSO * k45, tz = c.z1 - rSO + rSO * k45;
+  let kSO = 0, best = Infinity;
+  raw.forEach(([x, z], i) => { const dd = Math.hypot(x - tx, z - tz); if (dd < best) { best = dd; kSO = i; } });
+  if (best < 1.0) pectenBox(kSO);
   g.userData.nightMaterials = [fasciaM, lbM];
   // friso LED inferior (só acende à noite)
   const ledM = emissiveFor('testeira_led', 0xffffff, 0.0);
@@ -515,7 +525,7 @@ function updateHose(pumpGroup, n) {
 export function placa_vpower(d) {
   const { w, h, d: dd } = d.dims;
   const g = group('placa_vpower');
-  const tex = G.vpowerTex();
+  const tex = d.dims.variante === 'diesel' ? G.vpowerDieselTex() : G.vpowerTex();
   const y = -0.25 - h / 2;
   g.add(box(w, h, dd, 'acm_branco', { y }));
   const fm = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.4, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.0 });
@@ -563,6 +573,15 @@ function safetyPanelTex() {
     c.fillStyle = '#b42a12'; c.font = `700 16px ${BOLD_FONT}`; c.fillText('Vai de Shell V-Power', 34, H - 77);
   });
 }
+function pareSeguroTex() {
+  return signTexture('pare_seguro', 256, 142, (c, w, h) => {
+    c.fillStyle = G.SHELL_YELLOW; c.fillRect(0, 0, w, h);
+    c.fillStyle = '#1b1b1b'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.font = `700 40px ${BOLD_FONT}`; c.fillText('Pare', w / 2, h * 0.33);
+    c.font = `700 40px ${BOLD_FONT}`; c.fillText('seguro', w / 2, h * 0.68);
+    c.strokeStyle = '#1b1b1b'; c.lineWidth = 4; c.strokeRect(6, 6, w - 12, h - 12);
+  });
+}
 function prohibitionTex(key, text) {
   return signTexture('proib_' + key, 128, 160, (c, W, H) => {
     c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); c.strokeStyle = '#111'; c.lineWidth = 3; c.strokeRect(2, 2, W - 4, H - 4);
@@ -607,20 +626,44 @@ export function acessorios_ilha(d, ctx) {
   rodo.add(cyl(0.012, 0.012, 1.5, 'metal_cinza', { y: 0.75, seg: 8 }));
   rodo.add(box(0.35, 0.06, 0.05, new THREE.MeshStandardMaterial({ color: 0xd8b21c }), { y: 0.03 }));
   rodo.position.set(colX + 0.35, -0.17, cw + 0.25); rodo.rotation.z = 0.18; g.add(rodo);
-  // totem de calibragem/informações (cinza grafite) na ponta oeste (foto 02)
+  // totem cinza-grafite "Pare seguro" na ponta norte da ilha (fotos 02/05): gabinete
+  // de chapa com cantos arredondados, topo chanfrado, adesivo amarelo no alto,
+  // porta frontal com fechadura e grelha de ventilação, sapata de fixação.
   const cal = group('calibrador');
-  cal.add(boxB(0.42, 1.45, 0.34, 'lixeira_cinza', {}));
-  cal.add(box(0.36, 0.5, 0.01, new THREE.MeshStandardMaterial({ map: safetyPanelTex(), roughness: 0.5 }), { y: 1.05, z: 0.176 }));
-  cal.add(boxB(0.46, 0.06, 0.38, 'metal_preto', { y: 1.45 }));
+  const grafite = new THREE.MeshStandardMaterial({ color: 0x3a3d40, metalness: 0.35, roughness: 0.5 });
+  cal.add(rbox(0.44, 1.38, 0.36, 0.025, grafite, { y: 0.71 }));
+  cal.add(rbox(0.48, 0.05, 0.4, 0.015, 'metal_preto', { y: 1.425 }));
+  cal.add(rbox(0.5, 0.04, 0.42, 0.01, 'metal_preto', { y: 0.02 }));
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(cyl(0.012, 0.012, 0.012, 'cromado', { x: -2.05 + sx * 0.2, y: 0.046, z: 0.15 + sz * 0.17, seg: 6 }));
+  // porta frontal (face voltada para a pista) + fechadura + grelha
+  for (const fz of [1, -1]) {
+    const zf = fz * 0.182, ry = fz > 0 ? 0 : Math.PI;
+    cal.add(box(0.38, 0.86, 0.006, grafite, { y: 0.6, z: zf }));
+    cal.add(cyl(0.012, 0.012, 0.012, 'cromado', { x: 0.15, y: 0.75, z: zf + fz * 0.006, seg: 10 }).rotateX(Math.PI / 2));
+    for (let k = 0; k < 6; k++) cal.add(box(0.26, 0.008, 0.004, 'metal_preto', { y: 0.22 + k * 0.025, z: zf + fz * 0.004 }));
+    cal.add(decal(0.36, 0.2, pareSeguroTex(), { y: 1.22, z: zf + fz * 0.005, ry }));
+    cal.add(decal(0.16, 0.16, prohibitionTex('celular', 'PROIBIDO USAR CELULAR'), { x: -0.08, y: 0.95, z: zf + fz * 0.005, ry }));
+    cal.add(decal(0.16, 0.16, prohibitionTex('motor', 'DESLIGUE O MOTOR'), { x: 0.1, y: 0.95, z: zf + fz * 0.005, ry }));
+  }
   cal.position.set(-2.05, 0, 0.15); g.add(cal);
-  ctx.collider(g, 0.42, 1.5, 0.34, -2.05, 0.75, 0.15);
-  // lixeira
+  ctx.collider(g, 0.44, 1.5, 0.36, -2.05, 0.75, 0.15);
+  // lixeira de polietileno com tampa basculante
   const bin = group('lixeira');
-  bin.add(cyl(0.17, 0.15, 0.62, 'lixeira_cinza', { y: 0.31 }));
-  bin.add(cyl(0.18, 0.18, 0.05, 'plastico_preto', { y: 0.64 }));
+  bin.add(lathe([[0, 0], [0.15, 0], [0.155, 0.02], [0.17, 0.6], [0.175, 0.62], [0, 0.62]], M('lixeira_cinza'), { seg: 24 }));
+  bin.add(cyl(0.185, 0.18, 0.06, 'plastico_preto', { y: 0.65 }));
+  bin.add(box(0.2, 0.012, 0.14, 'plastico_preto', { y: 0.685, z: 0.03 }));
   bin.position.set(-1.45, 0, -0.32); g.add(bin);
-  // banco/marco de concreto (foto 02: frentista sentado)
-  g.add(cyl(0.18, 0.2, 0.45, new THREE.MeshStandardMaterial({ color: 0xbdb8ad, roughness: 0.85 }), { x: -2.55, y: 0.05, z: -0.35 }));
+  // banquinho do frentista (foto 02): assento redondo estofado, 4 pés de tubo com aro
+  const st = group('banquinho');
+  st.add(cyl(0.17, 0.165, 0.05, new THREE.MeshStandardMaterial({ color: 0x1f2022, roughness: 0.55 }), { y: 0.47, seg: 24 }));
+  st.add(cyl(0.155, 0.155, 0.02, 'metal_preto', { y: 0.435, seg: 24 }));
+  for (let k = 0; k < 4; k++) {
+    const a = k * Math.PI / 2 + Math.PI / 4;
+    st.add(tube([[Math.cos(a) * 0.12, 0.43, Math.sin(a) * 0.12], [Math.cos(a) * 0.17, 0.0, Math.sin(a) * 0.17]], 0.011, 'cromado', { seg: 2, radial: 8 }));
+    st.add(cyl(0.016, 0.016, 0.015, 'plastico_preto', { x: Math.cos(a) * 0.17, y: 0.007, z: Math.sin(a) * 0.17, seg: 8 }));
+  }
+  const ringT = new THREE.Mesh(new THREE.TorusGeometry(0.152, 0.008, 6, 28), M('cromado')); ringT.rotation.x = Math.PI / 2; ringT.position.y = 0.17; st.add(ringT);
+  st.position.set(-2.5, -0.2, -0.45); g.add(st);
   // suporte de papel toalha/flanelas (poste fino)
   g.add(boxB(0.06, 1.65, 0.06, 'metal_cinza', { x: 0.75, z: 0.5 }));
   g.add(boxB(0.24, 0.5, 0.12, 'metal_branco', { x: 0.75, y: 1.05, z: 0.5 }));

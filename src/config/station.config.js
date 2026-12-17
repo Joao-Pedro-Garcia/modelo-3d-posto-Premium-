@@ -40,11 +40,18 @@ export const SITE = {
   // Ala B (fachada voltada para oeste): Escritório · Administração
   alaB: { x0: 8, x1: 15, z0: -18, z1: -3 },
   cobertura: { x0: -18, x1: 7.6, z0: -9.6, z1: 9.0, alturaLivre: 5.2, testeira: 1.1, curvaSul: 1.2, raioSO: 6.0, raioSE: 6.0 }, // raios estimados (foto rua02); SE sem foto
-  ilhas: { z: 0, centros: [-13, -5, 3], comprimento: 5.0, largura: 1.25, altura: 0.2 },
+  // Ilhas: posições marcadas pelo proprietário sobre a planta (bombas 1/2 e 3/4 nas duas
+  // marcações vermelhas, alinhadas com a 5/6 na faixa indicada; 1/2 do lado da loja, 5/6
+  // do lado do escritório), GIRADAS na vertical — eixo longo norte–sul, perpendicular à
+  // avenida da frente. Centro da ilha = bomba + 0,5 m (a bomba fica no ponto marcado). Em cada ilha, de norte para sul: calibrador cinza/banco/lixeira,
+  // bomba e coluna; bicos voltados para leste e oeste. Distâncias estimadas.
+  ilhas: { pontos: [[-13.3, 1.0], [-5.8, 1.0], [4.0, 1.0]], rot: -90, comprimento: 5.0, largura: 1.25, altura: 0.2 },
   // Limites do terreno e ruas (ruas = criação autorizada)
   lote: { x0: -18.5, x1: 17, z0: -18, z1: 11.5 },
   avenida: { calcada: [11.5, 14], pista1: [14, 21.5], canteiro: [21.5, 26], pista2: [26, 33.5], calcada2: [33.5, 36] },
-  ruaLeste: { calcada: [17, 19.5], pista: [19.5, 26.5], calcada2: [26.5, 29] },
+  // Rua leste (atrás da fileira de ilhas — fotos 02/05/06): pista, canteiro de grama com
+  // árvores, segunda pista; do outro lado, muro de gabião e casas baixas. Larguras estimadas.
+  ruaLeste: { calcada: [17, 19.5], pista: [19.5, 26.5], canteiro: [26.5, 30.5], pista2: [30.5, 37.5], calcada2: [37.5, 40] },
   // Rua oeste (fotos rua01–03): pista junto ao lote + canteiro de grama com terra vermelha
   // + segunda pista. Larguras estimadas (não medidas).
   ruaOeste: { calcada: [-18.5, -21], pista: [-21, -28], canteiro: [-28, -32], pista2: [-32, -39], calcada2: [-39, -41.5] },
@@ -68,6 +75,7 @@ add({ id: 'CALCADA_FACHADA_001', nome: 'Passeio elevado em frente à Ala A', tip
 add({ id: 'CANALETA_001', nome: 'Canaleta de drenagem com grelha', tipo: 'canaleta', ambiente: 'Pátio', pos: [9.2, 0, 3.5], dims: { w: 0.25, d: 15 }, material: 'metal_cinza', status: 'parcial', fonte: ['foto02', 'foto09'] });
 add({ id: 'CANALETA_002', nome: 'Canaleta de drenagem frontal', tipo: 'canaleta', ambiente: 'Pátio', pos: [-4, 0, -9.9], rot: [0, 90, 0], dims: { w: 0.25, d: 26 }, material: 'metal_cinza', status: 'estimado', fonte: ['foto07'] });
 add({ id: 'FOSSO_001', nome: 'Tampa metálica de caixa/fosso (frente da Troca de Óleo)', tipo: 'tampa_piso', ambiente: 'Pátio', pos: [3.6, 0, -8.6], dims: { w: 1.4, d: 3.2 }, material: 'metal_cinza', status: 'parcial', fonte: ['foto07'] });
+add({ id: 'TAMPAS_TANQUE_001', nome: 'Tampas das câmaras de descarga dos tanques (fileira junto ao totem)', tipo: 'tampas_tanque', ambiente: 'Pátio', pos: [-16.6, 0, 6.6], rot: [0, 90, 0], dims: { n: 4, passo: 1.25, r: 0.34 }, material: 'metal_preto', status: 'parcial', fonte: ['foto06', 'foto09'], obs: 'Quantidade e espaçamento lidos nas fotos (aprox.); diâmetro estimado.' });
 add({ id: 'RUAS_001', nome: 'Avenida, ruas laterais, calçadas e canteiro (fictício)', tipo: 'ruas', ambiente: 'Externo', pos: [0, 0, 0], dims: {}, material: 'asfalto', status: 'criado', fonte: [] });
 add({ id: 'ENTORNO_001', nome: 'Edificações e vegetação do entorno (complemento)', tipo: 'entorno', ambiente: 'Externo', pos: [0, 0, 0], dims: {}, material: 'pintura_branca', status: 'criado', fonte: ['foto02', 'foto05', 'foto06'], obs: 'Volumes genéricos inspirados no entorno visível; sem marcas de terceiros.' });
 
@@ -77,22 +85,26 @@ add({ id: 'TESTEIRA_001', nome: 'Testeira Shell (faixas branco/amarelo/vermelho/
 add({ id: 'CLARABOIA_001', nome: 'Claraboia em arcos de policarbonato', tipo: 'claraboia', ambiente: 'Pátio', pos: [0, 0, 0], dims: { x0: A.x0, x1: SITE.cobertura.x1, z0: A.zFachada, z1: SITE.cobertura.z0, yBase: SITE.alturaFachada, yTopo: 5.9, vaos: 1.6 }, material: 'policarbonato', status: 'parcial', fonte: ['foto01', 'foto04', 'foto07'] });
 
 // ===================================================== ILHAS / BOMBAS =======
-SITE.ilhas.centros.forEach((cx, i) => {
+// local da ilha → mundo: eixo longo local +x aponta para o sul (rot −90°)
+const IL = SITE.ilhas;
+export const ilhaPonto = (i, lx, lz) => [IL.pontos[i][0] - lz, IL.pontos[i][1] + lx];
+IL.pontos.forEach((_, i) => {
   const n = i + 1, id3 = String(n).padStart(3, '0');
-  const posNorte = i * 2 + 1, posSul = i * 2 + 2;
-  add({ id: `ILHA_${id3}`, nome: `Ilha de abastecimento ${n} (posições ${posNorte}/${posSul})`, tipo: 'ilha', ambiente: 'Pátio', pos: [cx, 0, SITE.ilhas.z], dims: { w: SITE.ilhas.comprimento, h: SITE.ilhas.altura, d: SITE.ilhas.largura }, material: 'concreto_patio', status: 'parcial', fonte: ['foto02', 'foto05', 'foto06'] });
-  add({ id: `COLUNA_${id3}`, nome: `Coluna da cobertura ${n} (placas ${posNorte}|${posSul})`, tipo: 'coluna', ambiente: 'Pátio', pos: [cx + 1.45, SITE.ilhas.altura, SITE.ilhas.z], dims: { w: 0.5, h: SITE.cobertura.alturaLivre - SITE.ilhas.altura, d: 0.5 }, material: 'metal_branco', numeros: [posNorte, posSul], status: 'fiel', relacao: `ILHA_${id3}`, fonte: ['foto03', 'foto05', 'foto06'] });
-  add({ id: `BOMBA_${id3}`, nome: `Bomba (dispenser) ${n} — atende posições ${posNorte} e ${posSul}`, tipo: 'bomba', ambiente: 'Pátio', pos: [cx - 0.5, SITE.ilhas.altura, SITE.ilhas.z], dims: { w: 1.3, h: 2.35, d: 0.62 }, material: 'metal_branco', posicoes: [posNorte, posSul], codigoBox: ['833 601', '833 603', '833 605'][i], topo: i === 0, status: 'parcial', relacao: `ILHA_${id3}`, fonte: ['foto03', 'foto05', 'foto06'], obs: 'Pórtico com colunas de chapa perfurada, travessa com saídas giratórias, cabeça eletrônica (display, teclado, leitor), gabinete hidráulico com portas; bicos detalhados; topper rosa V-Power na bomba 1 (foto 03). Medidas estimadas.' });
-  add({ id: `PLACA_VP_${id3}`, nome: `Placa suspensa Shell V-Power ${n}`, tipo: 'placa_vpower', ambiente: 'Pátio', pos: [cx + 0.3, SITE.cobertura.alturaLivre, SITE.ilhas.z], dims: { w: 1.8, h: 1.05, d: 0.12 }, material: 'acm_vermelho', status: 'fiel', fonte: ['foto02', 'foto03', 'foto05'] });
-  add({ id: `ACESS_ILHA_${id3}`, nome: `Acessórios da ilha ${n} (extintor, sinalização, BOX, mangueira, lixeira)`, tipo: 'acessorios_ilha', ambiente: 'Pátio', pos: [cx, SITE.ilhas.altura, SITE.ilhas.z], dims: {}, material: 'metal_branco', codigoBox: ['833 601', '833 603', '833 605'][i], status: 'parcial', relacao: `ILHA_${id3}`, fonte: ['foto03', 'foto05', 'foto06'] });
+  const posNorte = i * 2 + 1, posSul = i * 2 + 2;   // ímpar = lado leste, par = lado oeste
+  const at = (lx, y = 0) => { const [x, z] = ilhaPonto(i, lx, 0); return [x, y, z]; };
+  add({ id: `ILHA_${id3}`, nome: `Ilha de abastecimento ${n} (posições ${posNorte}/${posSul})`, tipo: 'ilha', ambiente: 'Pátio', pos: at(0), rot: [0, IL.rot, 0], dims: { w: IL.comprimento, h: IL.altura, d: IL.largura }, material: 'concreto_patio', status: 'parcial', fonte: ['foto02', 'foto05', 'foto06', 'proprietário'] });
+  add({ id: `COLUNA_${id3}`, nome: `Coluna da cobertura ${n} (placas ${posNorte}|${posSul})`, tipo: 'coluna', ambiente: 'Pátio', pos: at(1.45, IL.altura), dims: { w: 0.5, h: SITE.cobertura.alturaLivre - IL.altura, d: 0.5 }, material: 'metal_branco', numeros: [posNorte, posSul], status: 'fiel', relacao: `ILHA_${id3}`, fonte: ['foto05'] });
+  add({ id: `BOMBA_${id3}`, nome: `Bomba (dispenser) ${n} — atende posições ${posNorte} e ${posSul}`, tipo: 'bomba', ambiente: 'Pátio', pos: at(-0.5, IL.altura), rot: [0, IL.rot, 0], dims: { w: 1.3, h: 2.35, d: 0.62 }, material: 'metal_branco', posicoes: [posNorte, posSul], codigoBox: ['833 603', '833 601', '833 605'][i], topo: i === 1, status: 'parcial', relacao: `ILHA_${id3}`, fonte: ['foto02', 'foto03', 'foto05', 'foto06'], obs: 'Pórtico com colunas de chapa perfurada, travessa com saídas giratórias, cabeça eletrônica (display, teclado, leitor), gabinete hidráulico com portas; bicos detalhados; topper rosa V-Power na bomba da ilha 3/4 (foto 03, BOX 833 601 — único código legível; os outros dois são marcadores). Faces com bicos voltadas para leste e oeste. Medidas estimadas.' });
+  add({ id: `PLACA_VP_${id3}`, nome: n === 3 ? 'Placa suspensa Shell V-Power Diesel (azul) — ilha 5/6' : `Placa suspensa Shell V-Power ${n}`, tipo: 'placa_vpower', ambiente: 'Pátio', pos: at(0.3, SITE.cobertura.alturaLivre), rot: [0, -20, 0], dims: { w: 1.8, h: 1.05, d: 0.12, variante: n === 3 ? 'diesel' : 'vpower' }, material: 'acm_vermelho', status: n === 3 ? 'parcial' : 'fiel', fonte: n === 3 ? ['rua01', 'rua02'] : ['foto02', 'foto03', 'foto05'] });
+  add({ id: `ACESS_ILHA_${id3}`, nome: `Acessórios da ilha ${n} (extintor, sinalização, BOX, mangueira, lixeira, calibrador, banco)`, tipo: 'acessorios_ilha', ambiente: 'Pátio', pos: at(0, IL.altura), rot: [0, IL.rot, 0], dims: {}, material: 'metal_branco', codigoBox: ['833 603', '833 601', '833 605'][i], status: 'parcial', relacao: `ILHA_${id3}`, fonte: ['foto02', 'foto03', 'foto05', 'foto06'] });
 });
-add({ id: 'PLACA_PROD_001', nome: 'Placa de produtos (V-Power · Gasolina Comum · Evolux Diesel S-10)', tipo: 'placa_produtos', ambiente: 'Pátio', pos: [-2.2, 0, 1.0], rot: [0, -20, 0], dims: { w: 0.85, h: 1.55, d: 0.05 }, material: 'acm_amarelo', status: 'fiel', fonte: ['foto05'] });
+add({ id: 'PLACA_PROD_001', nome: 'Placa de produtos (V-Power · Gasolina Comum · Evolux Diesel S-10)', tipo: 'placa_produtos', ambiente: 'Pátio', pos: [-7.1, 0, 3.6], rot: [0, -75, 0], dims: { w: 0.85, h: 1.55, d: 0.05 }, material: 'acm_amarelo', status: 'fiel', fonte: ['foto05'] });
 
 // ============================================================ TOTEM ==========
-add({ id: 'TOTEM_001', nome: 'Totem Shell (esquina)', tipo: 'totem', ambiente: 'Pátio', pos: [13.6, 0, 9.6], rot: [0, -35, 0], dims: { w: 1.9, h: 7.2, d: 0.6 }, material: 'acm_branco', status: 'parcial', fonte: ['foto02', 'foto06', 'foto09'], obs: 'Topo com concha, painéis Diesel S-10 Aditivado / Gasolina Comum / Shell V-Power. Preços do totem não legíveis: valores configuráveis.' });
-add({ id: 'PAINEL_PRECOS_001', nome: 'Painel de preços (Gasolina Comum, Aditivada, Diesel)', tipo: 'painel_precos', ambiente: 'Pátio', pos: [11.6, 0, 8.4], rot: [0, -35, 0], dims: { w: 1.45, h: 2.4, d: 0.4 }, material: 'acm_branco', status: 'fiel', fonte: ['foto06', 'foto09'] });
-add({ id: 'BASE_TOTEM_001', nome: 'Base zebrada (amarelo/preto) do totem', tipo: 'base_zebrada', ambiente: 'Pátio', pos: [12.7, 0, 9.0], rot: [0, -35, 0], dims: { w: 5.2, h: 0.45, d: 1.3 }, material: 'pintura_amarela', status: 'fiel', fonte: ['foto06', 'foto09'] });
-add({ id: 'PLACA_SAIDA_001', nome: 'Placa “Proibido estacionar — área saída de veículos”', tipo: 'placa_pedestal', ambiente: 'Pátio', pos: [14.4, 0.45, 8.3], rot: [0, -35, 0], dims: { w: 0.55, h: 0.8 }, texto: 'saida', status: 'fiel', fonte: ['foto06', 'foto09'] });
+add({ id: 'TOTEM_001', nome: 'Totem Shell (lado oeste, junto à rua — posição marcada pelo proprietário)', tipo: 'totem', ambiente: 'Pátio', pos: [-19.4, 0, 3.2], rot: [0, 90, 0], dims: { w: 1.9, h: 7.2, d: 0.6 }, material: 'acm_branco', status: 'parcial', fonte: ['foto02', 'foto06', 'foto09'], obs: 'Topo com concha, painéis Diesel S-10 Aditivado / Gasolina Comum / Shell V-Power. Preços do totem não legíveis: valores configuráveis.' });
+add({ id: 'PAINEL_PRECOS_001', nome: 'Painel de preços (Gasolina Comum, Aditivada, Diesel)', tipo: 'painel_precos', ambiente: 'Pátio', pos: [-19.4, 0, 0.7], rot: [0, 90, 0], dims: { w: 1.45, h: 2.4, d: 0.4 }, material: 'acm_branco', status: 'fiel', fonte: ['foto06', 'foto09'] });
+add({ id: 'BASE_TOTEM_001', nome: 'Base zebrada (amarelo/preto) do totem', tipo: 'base_zebrada', ambiente: 'Pátio', pos: [-19.4, 0, 2.3], rot: [0, 90, 0], dims: { w: 5.2, h: 0.45, d: 1.3 }, material: 'pintura_amarela', status: 'fiel', fonte: ['foto06', 'foto09'] });
+add({ id: 'PLACA_SAIDA_001', nome: 'Placa “Proibido estacionar — área saída de veículos”', tipo: 'placa_pedestal', ambiente: 'Pátio', pos: [-19.4, 0.45, 4.5], rot: [0, 90, 0], dims: { w: 0.55, h: 0.8 }, texto: 'saida', status: 'fiel', fonte: ['foto06', 'foto09'] });
 
 // ============================================== EDIFICAÇÃO — ALA A ==========
 // Fachada da Ala A dividida em módulos: Loja | Sanitários | Troca de Óleo | Caixa
@@ -275,12 +287,12 @@ const carModels = [
   { modelo: 'hot', cor: 0x0f3a8a, nome: 'Esportivo compacto azul' },
   { modelo: 'gt', cor: 0x2a4a33, nome: 'Cupê GT verde britânico' },
 ];
-SITE.ilhas.centros.forEach((cx, i) => {
+SITE.ilhas.pontos.forEach((_, i) => {
   [-1, 1].forEach((lado, k) => {
     const posNum = i * 2 + 1 + k, id3 = String(posNum).padStart(3, '0');
     const m = carModels[posNum - 1];
-    add({ id: `VEICULO_${id3}`, nome: `${m.nome} — posição ${posNum}`, tipo: 'veiculo', ambiente: 'Pátio', pos: [cx - 0.2, 0, lado * 2.6], rot: [0, lado < 0 ? 0 : 180, 0], dims: { modelo: m.modelo, cor: m.cor }, material: 'pintura_carro', posicao: posNum, bomba: `BOMBA_${String(i + 1).padStart(3, '0')}`, status: 'criado' });
-    add({ id: `FRENTISTA_${id3}`, nome: `Frentista da posição ${posNum}`, tipo: 'frentista', ambiente: 'Pátio', pos: [cx + 0.75, 0, lado * 1.25], rot: [0, lado < 0 ? 200 : -20, 0], dims: { variante: posNum }, material: 'tecido_preto', posicao: posNum, status: 'criado' });
+    add({ id: `VEICULO_${id3}`, nome: `${m.nome} — posição ${posNum}`, tipo: 'veiculo', ambiente: 'Pátio', pos: (([x, z]) => [x, 0, z])(ilhaPonto(i, -0.2, lado * 2.6)), rot: [0, (lado < 0 ? 0 : 180) + IL.rot, 0], dims: { modelo: m.modelo, cor: m.cor }, material: 'pintura_carro', posicao: posNum, bomba: `BOMBA_${String(i + 1).padStart(3, '0')}`, status: 'criado' });
+    add({ id: `FRENTISTA_${id3}`, nome: `Frentista da posição ${posNum}`, tipo: 'frentista', ambiente: 'Pátio', pos: (([x, z]) => [x, 0, z])(ilhaPonto(i, 0.75, lado * 1.25)), rot: [0, (lado < 0 ? 200 : -20) + IL.rot, 0], dims: { variante: posNum }, material: 'tecido_preto', posicao: posNum, status: 'criado' });
   });
 });
 
@@ -299,5 +311,5 @@ export const AMBIENTES = [
   { nome: 'Escritório', pos: [8.6, 1.75, -10.9], olhar: [10.5, 1.5, -14.5] },
   { nome: 'Sala de apoio', pos: [12.3, 1.75, -10.4], olhar: [14.2, 1.4, -14.5] },
   { nome: 'Administração (Diretoria)', pos: [10.2, 1.75, -9.3], olhar: [12.5, 1.3, -7.0] },
-  { nome: 'Totem / esquina', pos: [10, 1.7, 14.5], olhar: [13.5, 3, 9] },
+  { nome: 'Totem', pos: [-12, 1.7, 6], olhar: [-19.4, 3, 2.5] },
 ];

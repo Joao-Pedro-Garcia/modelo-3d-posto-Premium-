@@ -71,14 +71,18 @@ export class Fueling {
     this.ui.fuelStatus(s);
     this.audio.beep(n.nozzle.getWorldPosition(new THREE.Vector3()));
     const nzWorld = n.nozzle.getWorldPosition(new THREE.Vector3());
-    const side = Math.sign(nzWorld.z - pump.group.position.z) || face.side;
-    const atPump = new THREE.Vector3(nzWorld.x, 0, pump.group.position.z + side * 0.98);
-    const toCar = car ? car.standPoint() : atPump.clone().add(new THREE.Vector3(0, 0, side * 1.2));
+    // lado da bomba no referencial DA BOMBA (as ilhas podem estar giradas)
+    const pq = pump.group.getWorldQuaternion(new THREE.Quaternion());
+    const ldir = (x, z) => new THREE.Vector3(x, 0, z).applyQuaternion(pq);
+    const nzLocal = pump.group.worldToLocal(nzWorld.clone());
+    const side = Math.sign(nzLocal.z) || face.side;
+    const atPump = pump.group.localToWorld(new THREE.Vector3(nzLocal.x, 0, side * 0.98)); atPump.y = 0;
+    const toCar = car ? car.standPoint() : atPump.clone().add(ldir(0, side * 1.2));
     toCar.y = 0;
     const faceYaw = (p) => Math.atan2(p.x, p.z);
     const goNozzle = (after) => {
       if (!att) { after(); return; }
-      att.walkTo([atPump], after, faceYaw(new THREE.Vector3(0, 0, -side)));
+      att.walkTo([atPump], after, faceYaw(ldir(0, -side)));
     };
     car?.openFlap(true);
     goNozzle(() => {
@@ -99,7 +103,7 @@ export class Fueling {
         this.audio.pumpStart(nzWorld);
         this.ui.fuelStatus(s);
       };
-      if (att) att.walkTo([atPump.clone().add(new THREE.Vector3(0, 0, side * 0.2)), toCar], proceed, car ? faceYaw(car.fuelPoint().sub(toCar)) : null);
+      if (att) att.walkTo([atPump.clone().add(ldir(0, side * 0.2)), toCar], proceed, car ? faceYaw(car.fuelPoint().sub(toCar)) : null);
       else proceed();
     });
   }
@@ -127,9 +131,11 @@ export class Fueling {
     };
     if (att) {
       att.hand.attach(n.nozzle); n.nozzle.position.set(0, -0.06, 0.03); n.nozzle.rotation.set(-0.4, 0, 0);
-      const nzHome = pump.group.localToWorld(n.home.pos.clone());
-      const side = Math.sign(nzHome.z - pump.group.position.z) || 1;
-      att.walkTo([new THREE.Vector3(nzHome.x, 0, pump.group.position.z + side * 0.98)], putBack, Math.atan2(0, -side));
+      const pq = pump.group.getWorldQuaternion(new THREE.Quaternion());
+      const side = Math.sign(n.home.pos.z) || 1;
+      const back = pump.group.localToWorld(new THREE.Vector3(n.home.pos.x, 0, side * 0.98)); back.y = 0;
+      const dir = new THREE.Vector3(0, 0, -side).applyQuaternion(pq);
+      att.walkTo([back], putBack, Math.atan2(dir.x, dir.z));
     } else putBack();
   }
 

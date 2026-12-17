@@ -12,20 +12,22 @@ Legenda: 🟢 **fiel** (reproduzido conforme a referência) · 🟡 **parcial** 
 
 Os valores estão no arquivo central e podem ser corrigidos no modo Inspeção sem afetar outros elementos.
 
-O checklist completo, elemento por elemento (160 IDs), é gerado dentro do aplicativo (botão **✅ Fidelidade**, exportável em CSV). Contagem atual: 70 fiéis · 43 parciais · 17 estimados · 30 criados.
+O checklist completo, elemento por elemento (162 IDs), é gerado dentro do aplicativo (botão **✅ Fidelidade**, exportável em CSV). Contagem atual: 69 fiéis · 46 parciais · 17 estimados · 30 criados.
 
 ## Pátio e cobertura
 | Item | Status | Referência / observação |
 |---|---|---|
-| Cobertura, forro branco de lâminas, borda sul convexa, quina SO arredondada | 🟡 | fotos 02, 05, 06, 09, rua02. Altura livre ≈5,2 m e raios das quinas (6 m) estimados; quina SE sem foto |
+| Cobertura, forro branco de lâminas, borda sul convexa, quinas SO/SE arredondadas | 🟡 | fotos 02, 05, 06, 09, rua02. Altura livre ≈5,2 m e raios das quinas (6 m) estimados; quina SE sem foto |
 | Claraboia em arcos entre a edificação e a cobertura | 🟢 | fotos 01, 04, 07 |
-| 3 ilhas em linha, colunas com números 1-2 / 3-4 / 5-6 | 🟢 | fotos 02, 03, 05 |
-| Bombas brancas com 4 bicos por face, displays e placa BOX roxa | 🟡 | fotos 03, 05, 06. Pórtico com colunas de chapa perfurada e placa 5 km/h, travessa com saídas giratórias das mangueiras, cabeça eletrônica (display com vidro, teclado em relevo, leitor de cartão, saída de cupom), gabinete com portas, fechaduras e venezianas. Bicos com punho colorido, alavanca, guarda-mão, bico com mola e giratório. Topper rosa V-Power só na bomba 1 (foto 03). Modelo genérico, não é cópia de fabricante; medidas estimadas |
-| Placas suspensas Shell V-Power | 🟢 | fotos 02, 03 |
-| Totem na esquina e painel de preços (6,39 · 6,79 · 6,78) | 🟢 | fotos 06, 09. O preço do V-Power não estava legível e é fictício |
+| 3 ilhas lado a lado em frente à edificação — 1/2 e 3/4 com as bombas exatamente nas marcações do proprietário sobre a planta, alinhadas com a 5/6 (do lado do escritório) — cada uma GIRADA na vertical (eixo longo norte–sul, perpendicular à avenida da frente); em cada ilha, de norte para sul: totem cinza "Pare seguro", banquinho, lixeira, bomba e coluna; bicos voltados para leste e oeste | 🟡 | planta marcada pelo proprietário + fotos 02/03/05. Coordenadas lidas da marcação (precisão ≈0,5 m) |
+| Bombas brancas com 4 bicos por face, displays e placa BOX roxa | 🟡 | fotos 03, 05, 06. Pórtico com colunas de chapa perfurada e placa 5 km/h, travessa com saídas giratórias das mangueiras, cabeça eletrônica (display com vidro, teclado em relevo, leitor de cartão, saída de cupom), gabinete com portas, fechaduras e venezianas. Bicos com punho colorido, alavanca, guarda-mão, bico com mola e giratório. Topper rosa V-Power só na bomba da ilha 3/4 (foto 03, BOX 833 601 — único código legível). Bicos voltados para leste e oeste; totem cinza "Pare seguro" com porta, fechadura, grelha e adesivos; banquinho de tubo cromado com assento estofado; lixeira com tampa basculante. Modelo genérico, não é cópia de fabricante; medidas estimadas |
+| Placas suspensas Shell V-Power (vermelhas nas ilhas 1/2 e 3/4; azul "V-Power Diesel" na ilha 5/6) | 🟡 | fotos 02, 03, 05, rua01, rua02. Atribuição da placa azul à 5/6 é inferência das fotos da rua; ângulo da placa (≈20° fora do eixo) ajustado para casar fotos 02 e 05 |
+| Totem e painel de preços (6,39 · 6,79 · 6,78) no lado oeste, junto à rua, na altura das ilhas | 🟡 | posição marcada pelo proprietário sobre a planta (círculo branco, aproximada); aspecto pelas fotos 06, 09. O preço do V-Power não estava legível e é fictício |
 | Base zebrada, placa "proibido estacionar" | 🟢 | fotos 06, 09 |
-| Cones, extintor sobre carreta, canaletas, tampa metálica | 🟢 | fotos 07, 09 |
-| Testeira: faixas branco 32 % / amarelo 47 % / vermelho 17 % / filete branco 4 %, caixote do Pecten sobre a faixa na quina NO | 🟡 | fotos rua01, rua02, rua03 (proporções medidas em pixels na rua02). Altura total e tamanho do caixote estimados pela proporção |
+| Cones, extintor sobre carreta, canaletas (grelha em módulos de 1 m, cantoneiras), tampa metálica | 🟢 | fotos 02, 07, 09 |
+| Juntas serradas das placas de concreto do pátio | 🟡 | fotos 05, 06, 09. Modulação ≈4,8 m estimada |
+| Tampas redondas das câmaras de descarga dos tanques (4, perto do totem) | 🟡 | fotos 06, 09. Quantidade aproximada; posição acompanha o totem; diâmetro estimado; marca colorida por produto é convenção |
+| Testeira: faixas branco 32 % / amarelo 47 % / vermelho 17 % / filete branco 4 %, caixote do Pecten sobre a faixa na quina NO e um segundo caixote igual na quina SO, no meio da curva (diagonal da ilha 1/2, à frente dela) | 🟡 | fotos rua01, rua02, rua03 (proporções medidas em pixels na rua02) + descrição do proprietário para o 2º caixote. Altura total e tamanho do caixote estimados pela proporção |
 | Lateral oeste da loja: letreiro "Posto Premium", faixa amarelo/vermelho, vitrine adesivada, pilar em pastilha | 🟡 | fotos rua01, rua03. Alturas estimadas; textos dos adesivos genéricos |
 | Rua oeste com canteiro central de grama e terra vermelha, postes de concreto com fiação, vizinho comercial ao norte | 🟡 | fotos rua01, rua03. Larguras estimadas; letreiros do vizinho genéricos (sem marcas reais) |
 
@@ -57,7 +59,7 @@ O checklist completo, elemento por elemento (160 IDs), é gerado dentro do aplic
 ## Criações autorizadas
 | Item | Observação |
 |---|---|
-| Avenida sul, rua leste, semáforos, edificações distantes e vegetação do entorno | genéricos, sem marcas. Árvores com tronco afunilado e galhos ramificados, copa de folhas recortadas (copa larga, como nas fotos 02/05/06 e rua01-03); palmeiras com estipe anelado e folhas pinadas; arbustos de folhas |
+| Avenida sul (do outro lado: academia térrea salmão e prédio cinza alto — fotos 02/06/09), rua leste com canteiro, muro de gabião e casas baixas do outro lado (foto 05), semáforos, edificações distantes e vegetação do entorno | genéricos, sem marcas. Árvores com tronco afunilado e galhos ramificados, copa de folhas recortadas (copa larga, como nas fotos 02/05/06 e rua01-03); palmeiras com estipe anelado e folhas pinadas; arbustos de folhas |
 | 6 carros esportivos (1 por posição) | procedurais, sem marca; não reproduzem modelos reais. Carroceria paramétrica com caixas de roda recortadas, faróis/DRL/lanternas que acompanham a lataria, colunas e teto, frisos de portas, saias, grade em colmeia, retrovisores, rodas com pneu de banda e flancos, aro com raios duplos, porcas, disco ventilado e pinça; interior com painel, volante e bancos com abas |
 | 6 frentistas com uniforme inspirado na identidade Shell | procedurais, pessoas genéricas. Corpo modelado por seções (tronco, membros afunilados), rosto com olhos, nariz, lábios e orelhas, mãos com dedos, calçados com sola; camisa polo vermelha (foto 03) com gola e punhos amarelos, faixa refletiva e símbolo; calça com faixas refletivas; boné com aba curva |
 
