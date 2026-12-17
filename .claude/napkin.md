@@ -29,6 +29,10 @@
    Do instead: usar `InstancedMesh.computeBoundingBox()` no registro de posições.
 4. **[2026-12-17] `rand(seed)` é global: chamadas extras mudam tudo que vem depois (árvores cresceram 1,2 m)**
    Do instead: preservar a sequência original e gerar extras depois, com `rand(seed + N)` próprio.
+5. **[2026-12-17] Peça nova colada no mesmo plano de outra (moldura × placa) causa z-fighting; peça no topo (antena) aumenta o volume**
+   Do instead: recuar 2–3 mm atrás da superfície visível e limitar alturas ao máximo original (`roofMax`); rodar `cmpsnap.py` com 3 mm.
+6. **[2026-12-17] Frentistas animam (respiração): caixa sobe/desce 5–8 mm entre capturas**
+   Do instead: tratar deslocamento igual em mín e máx como animação, não mudança de tamanho.
 
 ## Domain Behavior Guardrails
 1. **[2026-12-17] `box()` agora é chanfrada (6 mm, dentro da medida); paredes (`wallWithOpenings`) e peças > 6 m ou < 1 cm continuam caixas simples**
