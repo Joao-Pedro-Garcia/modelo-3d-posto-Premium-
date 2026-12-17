@@ -19,12 +19,71 @@ export function mat(m) { return typeof m === 'string' ? M(m) : m; }
 export function box(w, h, d, material, { x = 0, y = 0, z = 0, texSize = null, shadow = true, receive = true, name } = {}) {
   let m = mat(material);
   if (texSize && typeof material === 'string') m = boxMaterials(material, w, h, d, texSize);
-  const g = cached(`b${w.toFixed(4)}_${h.toFixed(4)}_${d.toFixed(4)}`, () => new THREE.BoxGeometry(w, h, d));
+  const g = cached(`b${w.toFixed(4)}_${h.toFixed(4)}_${d.toFixed(4)}`, () => chamferBoxGeometry(w, h, d));
   const mesh = new THREE.Mesh(g, m);
   mesh.position.set(x, y, z);
   mesh.castShadow = shadow; mesh.receiveShadow = receive;
   if (name) mesh.name = name;
   return mesh;
+}
+// Caixa com arestas chanfradas (acabamento: nenhuma aresta fabricada "de navalha").
+// O chanfro fica DENTRO das medidas — a caixa envolvente é idêntica à BoxGeometry —
+// e as faces, grupos de material (ordem +x −x +y −y +z −z) e UVs seguem a convenção
+// da BoxGeometry, para texturas e materiais por face continuarem iguais. Chanfro de
+// 6 mm (até 15 % da menor medida); peças finas (< 1 cm) e grandes superfícies de
+// piso/rua (> 6 m) continuam com caixa simples.
+export function chamferBoxGeometry(w, h, d) {
+  const mn = Math.min(w, h, d), mx = Math.max(w, h, d);
+  if (mn < 0.01 || mx > 6) return new THREE.BoxGeometry(w, h, d);
+  const r = Math.min(0.006, mn * 0.15);
+  const H = [w / 2, h / 2, d / 2], D = [w, h, d];
+  // convenção de UV da BoxGeometry por face: [eixo u, eixo v, udir, vdir]
+  const FACES = [[0, +1, 2, 1, -1, -1], [0, -1, 2, 1, 1, -1], [1, +1, 0, 2, 1, 1], [1, -1, 0, 2, 1, -1], [2, +1, 0, 1, 1, -1], [2, -1, 0, 1, -1, -1]];
+  const uvOf = (fi, p) => { const [, , u, v, ud, vd] = FACES[fi]; return [(p[u] * ud + D[u] / 2) / D[u], 1 - (p[v] * vd + D[v] / 2) / D[v]]; };
+  const faceIndex = (axis, sign) => axis * 2 + (sign > 0 ? 0 : 1);
+  const tris = [[], [], [], [], [], []];   // por grupo: [p0,p1,p2,n,fi]
+  const pushTri = (fi, a, b, c, n) => {
+    const ab = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], ac = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+    const cr = [ab[1] * ac[2] - ab[2] * ac[1], ab[2] * ac[0] - ab[0] * ac[2], ab[0] * ac[1] - ab[1] * ac[0]];
+    if (cr[0] * n[0] + cr[1] * n[1] + cr[2] * n[2] < 0) [b, c] = [c, b];
+    tris[fi].push([a, b, c, n, fi]);
+  };
+  const quad = (fi, a, b, c, e, n) => { pushTri(fi, a, b, c, n); pushTri(fi, a, c, e, n); };
+  const P = (ax, vals) => { const p = [0, 0, 0]; ax.forEach((a, i) => { p[a] = vals[i]; }); return p; };
+  // 6 faces principais (encolhidas pelo chanfro)
+  for (let ax = 0; ax < 3; ax++) for (const s of [1, -1]) {
+    const [a1, a2] = [0, 1, 2].filter((k) => k !== ax);
+    const e1 = H[a1] - r, e2 = H[a2] - r, n = [0, 0, 0]; n[ax] = s;
+    const c = (u1, u2) => P([ax, a1, a2], [s * H[ax], u1, u2]);
+    quad(faceIndex(ax, s), c(-e1, -e2), c(e1, -e2), c(e1, e2), c(-e1, e2), n);
+  }
+  // 12 tiras de chanfro nas arestas
+  for (let ax = 0; ax < 3; ax++) {
+    const [a1, a2] = [0, 1, 2].filter((k) => k !== ax);
+    for (const s1 of [1, -1]) for (const s2 of [1, -1]) {
+      const L = H[ax] - r, k = Math.SQRT1_2, n = [0, 0, 0]; n[a1] = s1 * k; n[a2] = s2 * k;
+      const pA = (t) => P([ax, a1, a2], [t, s1 * H[a1], s2 * (H[a2] - r)]);
+      const pB = (t) => P([ax, a1, a2], [t, s1 * (H[a1] - r), s2 * H[a2]]);
+      quad(faceIndex(a1, s1), pA(-L), pA(L), pB(L), pB(-L), n);
+    }
+  }
+  // 8 triângulos de canto
+  for (const sx of [1, -1]) for (const sy of [1, -1]) for (const sz of [1, -1]) {
+    const k = 1 / Math.sqrt(3), n = [sx * k, sy * k, sz * k];
+    pushTri(faceIndex(1, sy), [sx * (H[0] - r), sy * (H[1] - r), sz * H[2]], [sx * H[0], sy * (H[1] - r), sz * (H[2] - r)], [sx * (H[0] - r), sy * H[1], sz * (H[2] - r)], n);
+  }
+  const pos = [], nor = [], uv = [], geo = new THREE.BufferGeometry();
+  let start = 0;
+  tris.forEach((list, gi) => {
+    for (const [a, b, c, n, fi] of list) for (const p of [a, b, c]) { pos.push(...p); nor.push(...n); uv.push(...uvOf(fi, p)); }
+    if (list.length) geo.addGroup(start, list.length * 3, gi);
+    start += list.length * 3;
+  });
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.computeBoundingBox(); geo.computeBoundingSphere();
+  return geo;
 }
 // materiais por face com repetição correta de textura
 function boxMaterials(name, w, h, d, ts) {

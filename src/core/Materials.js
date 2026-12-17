@@ -60,18 +60,19 @@ export function initMaterials() {
 
   const brushed = T.brushedMetal();
   std('aluminio', { ...T.withRepeat(brushed, 1, 1), color: 0xd7d9dc, metalness: 1, roughness: 1 }, 'Alumínio escovado');
-  std('inox', { ...T.withRepeat(brushed, 1, 1), color: 0xeceef0, metalness: 1, roughness: 0.7 }, 'Aço inox');
-  std('cromado', { color: 0xffffff, metalness: 1, roughness: 0.08 }, 'Cromado');
+  std('inox', { ...T.withRepeat(brushed, 1, 1), color: 0xeceef0, metalness: 1, roughness: 0.55, envMapIntensity: 1.2 }, 'Aço inox escovado');
+  std('cromado', { color: 0xf4f5f6, metalness: 1, roughness: 0.1, envMapIntensity: 1.3 }, 'Cromado');
   std('metal_preto', { color: 0x202224, metalness: 0.6, roughness: 0.45 }, 'Metalon pintado preto');
-  std('metal_branco', { color: 0xf2f2ef, metalness: 0.2, roughness: 0.35 }, 'Chapa pintada branca (eletrostática)');
+  phys('metal_branco', { color: 0xf2f2ef, metalness: 0.15, roughness: 0.38, clearcoat: 0.45, clearcoatRoughness: 0.22 }, 'Chapa pintada branca (pintura eletrostática com verniz)');
+  std('latao', { color: 0xc9a453, metalness: 1, roughness: 0.32 }, 'Latão usinado (conectores)');
   std('metal_cinza', { color: 0x8c9096, metalness: 0.5, roughness: 0.5 }, 'Chapa galvanizada');
-  std('acm_branco', { color: 0xf6f6f3, metalness: 0.1, roughness: 0.3 }, 'ACM branco');
+  phys('acm_branco', { color: 0xf6f6f3, metalness: 0.08, roughness: 0.3, clearcoat: 0.55, clearcoatRoughness: 0.18 }, 'ACM branco (painel laqueado)');
   std('acm_amarelo', { color: 0xfbce07, metalness: 0.05, roughness: 0.38 }, 'ACM amarelo Shell (Pantone 116C)');
   std('acm_vermelho', { color: 0xdd1d21, metalness: 0.05, roughness: 0.38 }, 'ACM vermelho Shell (Pantone 485C)');
   std('pintura_amarela', { color: 0xf6c400, roughness: 0.6 }, 'Pintura amarela de demarcação');
   std('pintura_vermelha', { color: 0xc81a1e, roughness: 0.5 }, 'Pintura vermelha');
   std('borracha', { color: 0x151515, roughness: 0.9 }, 'Borracha');
-  std('plastico_preto', { color: 0x1a1a1a, roughness: 0.4 }, 'Plástico preto');
+  phys('plastico_preto', { color: 0x1a1a1a, roughness: 0.5, sheen: 0.25, sheenRoughness: 0.6, sheenColor: 0x404040 }, 'Plástico preto texturizado (acetinado)');
   std('plastico_branco', { color: 0xeeeeea, roughness: 0.35 }, 'Plástico branco');
   std('plastico_bege', { color: 0xe8dcc0, roughness: 0.4 }, 'Plástico bege (dispensers)');
   std('couro_preto', { color: 0x141416, roughness: 0.55, envMapIntensity: 0.6 }, 'Couro sintético preto');
@@ -85,7 +86,7 @@ export function initMaterials() {
   std('tronco', { color: 0x5a4636, roughness: 0.95 }, 'Tronco de árvore');
   std('cone_laranja', { color: 0xf05a1a, roughness: 0.5 }, 'Plástico laranja (cone)');
   std('mangueira_laranja', { color: 0xe8601c, roughness: 0.5 }, 'Mangueira de lavagem laranja');
-  std('mangueira_preta', { color: 0x0d0d0d, roughness: 0.45 }, 'Mangueira de combustível');
+  phys('mangueira_preta', { color: 0x111111, roughness: 0.62, sheen: 0.4, sheenRoughness: 0.5, sheenColor: 0x3a3a3a }, 'Mangueira de combustível (borracha com reforço têxtil)');
   std('emissivo_branco', { color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 1.6, roughness: 0.5 }, 'Luminária LED');
   std('tela_preta', { color: 0x050607, roughness: 0.1, metalness: 0.2 }, 'Tela desligada');
   std('lixeira_cinza', { color: 0x3a3d40, roughness: 0.5 }, 'Lixeira cinza grafite');
