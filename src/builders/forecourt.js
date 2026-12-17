@@ -143,7 +143,7 @@ export function testeira(d) {
     for (let i = 0; i < idx.length; i += 3) { const t = idx[i + 1]; idx[i + 1] = idx[i + 2]; idx[i + 2] = t; }
     geo.setIndex(idx); geo.computeVertexNormals();
   }
-  const tex = G.canopyFasciaTex(); tex.wrapS = THREE.RepeatWrapping; tex.repeat.x = 0.8; // placas de ACM de 1,25 m
+  const tex = G.canopyFasciaTex(); tex.wrapS = THREE.RepeatWrapping; // faixa contínua, como nas fotos da rua
   const fasciaM = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.38, metalness: 0.05, side: THREE.FrontSide, envMapIntensity: 0.8, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0 });
   fasciaM.userData.nightGlow = 0.35;
   fasciaM.name = 'acm_testeira';
@@ -732,7 +732,7 @@ function ledPriceTex(dt, value) {
   c.fillText(value.toFixed(2).replace('.', ','), W / 2, H / 2 + 4);
   c.shadowBlur = 0;
   // matriz de LEDs: grade escura fina sobre os dígitos (pixels do módulo)
-  c.fillStyle = 'rgba(0,0,0,0.22)';
+  c.fillStyle = 'rgba(0,0,0,0.1)';
   for (let x = 0; x < W; x += 4) c.fillRect(x, 0, 1, H);
   for (let y = 0; y < H; y += 4) c.fillRect(0, y, W, 1);
   dt.texture.needsUpdate = true;
@@ -744,13 +744,11 @@ function totemLabelTex(lines, color = G.SHELL_RED, bg = '#ffffff') {
     lines.forEach((t, i) => { c.font = `600 ${H * 0.3}px ${SIGN_FONT}`; fitText(c, t, 26, H * (lines.length === 1 ? 0.5 : 0.32 + i * 0.38), W - 40, H * 0.3, SIGN_FONT, '600'); });
   });
 }
-// moldura de módulo LED: aro preto boleado + vidro frontal com reflexo (fica rente à face)
-const _ledGlass = new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.035, roughness: 0.08, envMapIntensity: 0.4, depthWrite: false });
+// moldura de módulo LED: aro preto boleado rente à face (sem vidro: mantém a legibilidade)
 function ledFrame(g, x, y, z, s, w, h) {
   const t = 0.022;
   const fm = M('plastico_preto');
   for (const [fx, fy, fw, fh] of [[0, h / 2 + t / 2, w + 2 * t, t], [0, -h / 2 - t / 2, w + 2 * t, t], [-w / 2 - t / 2, 0, t, h], [w / 2 + t / 2, 0, t, h]]) g.add(rbox(fw, fh, 0.012, 0.003, fm, { x: x + fx, y: y + fy, z: z + s * 0.004, shadow: false }));
-  const gl = new THREE.Mesh(new THREE.PlaneGeometry(w, h), _ledGlass); gl.position.set(x, y, z + s * 0.006); gl.rotation.y = s > 0 ? 0 : Math.PI; gl.renderOrder = 2; g.add(gl);
 }
 export function totem(d, ctx) {
   const { w, h, d: dd } = d.dims;

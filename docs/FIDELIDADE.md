@@ -71,10 +71,9 @@ Etapa só de acabamento: nenhuma posição, rotação, escala, dimensão ou orga
 |---|---|---|
 | Arestas chanfradas (6 mm) em todas as peças feitas de caixas | 🟣 | Acabamento genérico de fabricação; o chanfro fica dentro da medida |
 | Materiais: chapa pintada com verniz, ACM laqueado, plástico acetinado, borracha, cromado/inox, latão | 🟣 | Aparência típica desses materiais, não medida nas fotos |
-| Testeira: juntas das placas de ACM a cada 1,25 m | 🟠 | Modulação típica do ACM; as juntas não são legíveis nas fotos |
 | Luminárias da cobertura com corpo, friso e difusor; grelhas com aletas | 🟠 | Mesma posição e projeção; construção interna estimada |
 | Bombas: breakaway, parafusos, chumbadores, viseira, grelha da cabeça | 🟠 | Detalhes técnicos genéricos de bombas; não verificados nas fotos |
-| Totem: moldura e matriz dos módulos LED, juntas entre painéis | 🟠 | Estimado |
+| Totem: moldura dos módulos LED, matriz de pontos sutil, juntas entre painéis | 🟠 | Estimado; sem vidro sobre os LEDs para não perder legibilidade |
 | Vitrine: guarnições de borracha nos vidros | 🟠 | Estimado (padrão de esquadria) |
 | Banheiros: tampa oval do vaso, dobradiças, indicador livre/ocupado, ralos com grelha | 🟠 | Estimado; as fotos 12–14 não mostram esses detalhes de perto |
 | Troca de Óleo: portas do roupeiro estampadas, tambores com bordas e bujões, galões com alça e rótulo genérico, carrinho de arame | 🟠 | Itens da foto 01 refinados; rótulos genéricos, sem marcas |
