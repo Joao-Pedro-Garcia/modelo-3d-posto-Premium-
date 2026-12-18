@@ -34,29 +34,56 @@ const MODELS = {
     cabin: [[0.06, 0.72, 1.0], [0.12, 0.76, 1.36], [0.5, 0.77, 1.42], [0.62, 0.75, 1.34], [0.78, 0.7, 0.92]],
   },
 };
+// Interpolação dos perfis: cúbica monótona (Fritsch–Carlson). A antiga suavização por
+// trecho zerava a inclinação em cada ponto de controle e imprimia "degraus" na lataria
+// sob luz rasante; esta é C1 e não ultrapassa os valores dos pontos (o envelope do
+// carro — largura e alturas máximas — continua o mesmo).
+const _tangents = new WeakMap();
+function monoTangents(prof) {
+  let T = _tangents.get(prof);
+  if (T) return T;
+  const n = prof.length, cols = prof[0].length - 1;
+  T = [];
+  for (let c = 1; c <= cols; c++) {
+    const d = [], m = new Array(n).fill(0);
+    for (let i = 0; i < n - 1; i++) d.push((prof[i + 1][c] - prof[i][c]) / (prof[i + 1][0] - prof[i][0]));
+    m[0] = d[0]; m[n - 1] = d[n - 2];
+    for (let i = 1; i < n - 1; i++) m[i] = d[i - 1] * d[i] <= 0 ? 0 : (d[i - 1] + d[i]) / 2;
+    for (let i = 0; i < n - 1; i++) {
+      if (d[i] === 0) { m[i] = 0; m[i + 1] = 0; continue; }
+      const a = m[i] / d[i], b = m[i + 1] / d[i], h = a * a + b * b;
+      if (h > 9) { const k = 3 / Math.sqrt(h); m[i] = k * a * d[i]; m[i + 1] = k * b * d[i]; }
+    }
+    T.push(m);
+  }
+  _tangents.set(prof, T);
+  return T;
+}
 function interp(prof, t) {
   if (t <= prof[0][0]) return prof[0].slice(1);
-  for (let i = 1; i < prof.length; i++) {
-    if (t <= prof[i][0]) {
-      const a = prof[i - 1], b = prof[i], k = (t - a[0]) / (b[0] - a[0]);
-      const s = k * k * (3 - 2 * k);
-      return a.slice(1).map((v, j) => v + (b[j + 1] - v) * s);
-    }
-  }
-  return prof[prof.length - 1].slice(1);
+  const n = prof.length;
+  if (t >= prof[n - 1][0]) return prof[n - 1].slice(1);
+  const T = monoTangents(prof);
+  let i = 1; while (t > prof[i][0]) i++;
+  const a = prof[i - 1], b = prof[i], h = b[0] - a[0], u = (t - a[0]) / h;
+  const h00 = 2 * u ** 3 - 3 * u ** 2 + 1, h10 = u ** 3 - 2 * u ** 2 + u, h01 = -2 * u ** 3 + 3 * u ** 2, h11 = u ** 3 - u ** 2;
+  return a.slice(1).map((v, j) => h00 * v + h10 * h * T[j][i - 1] + h01 * b[j + 1] + h11 * h * T[j][i]);
 }
 
 // ---------------------------------------------------- superfície paramétrica
 // section(t) → [hw, y0, y1]; ponto da seção no ângulo a (0 = lado +Z, π/2 = topo)
-function makeSurface(L, section, { exp = 3.6, bottomFlat = true, arches = null } = {}) {
+function makeSurface(L, section, { exp = 3.6, expTop = exp, expLow = exp, bottomFlat = true, arches = null } = {}) {
   const v = new THREE.Vector3();
   return (t, a, off = 0, out = v) => {
     const [hw, y0, y1] = section(t);
     const cy = (y0 + y1) / 2, ry = (y1 - y0) / 2;
     const c = Math.cos(a), s = Math.sin(a);
-    let yy = Math.sign(s) * Math.pow(Math.abs(s), 2 / exp) * ry + cy;
+    // quadrantes com expoentes próprios: topo com coroa suave (capô, tampa e ombro),
+    // metade de baixo com flanco quase vertical — o encontro dos dois é a linha de ombro
+    const e = s >= 0 ? expTop : expLow;
+    let yy = Math.sign(s) * Math.pow(Math.abs(s), 2 / e) * ry + cy;
     if (bottomFlat && s < 0) yy = cy - ry * Math.pow(Math.abs(s), 0.35);
-    let zz = Math.sign(c) * Math.pow(Math.abs(c), 2 / exp) * hw;
+    let zz = Math.sign(c) * Math.pow(Math.abs(c), 2 / e) * hw;
     if (off) { const nz = zz / Math.max(hw, 1e-3), ny = (yy - cy) / Math.max(ry, 1e-3), l = Math.hypot(nz, ny) || 1; zz += (nz / l) * off; yy += (ny / l) * off; }
     const x = -L / 2 + t * L;
     // caixas de roda: rebaixa os vértices laterais para dentro do arco
@@ -187,8 +214,8 @@ export function veiculo(d, ctx) {
   const arches = [];
   for (const x of wheelX) arches.push({ x, y: rWheel, R: rWheel + 0.06, zIn: track - 0.2 });
   const bodySec = (t) => { const [hw, y0, y1] = interp(spec.body, t); return [hw * hwMax, y0, y1]; };
-  const P = makeSurface(L, bodySec, { exp: 3.6, arches });
-  const Pn = makeSurface(L, bodySec, { exp: 3.6 }); // sem recorte (elementos altos)
+  const P = makeSurface(L, bodySec, { expTop: 3.1, expLow: 5.5, arches });
+  const Pn = makeSurface(L, bodySec, { expTop: 3.1, expLow: 5.5 }); // sem recorte (elementos altos)
   // ---------------- carroceria
   const bodyGeo = surfGeo(P, 0, 1, 0, Math.PI * 2, 110, 48);
   const body = new THREE.Mesh(bodyGeo, paint);
@@ -216,6 +243,10 @@ export function veiculo(d, ctx) {
     // colunas A (laterais do para-brisa) e C (laterais do vidro traseiro), pintadas
     g.add(new THREE.Mesh(surfGeo(C, tA0, tA1, L_ ? 0.22 : Math.PI - 0.62, L_ ? 0.62 : Math.PI - 0.22, 10, 4, 0.005), paint));
     g.add(new THREE.Mesh(surfGeo(C, tC0, tC1, L_ ? 0.18 : Math.PI - 0.62, L_ ? 0.62 : Math.PI - 0.18, 10, 4, 0.005), paint));
+    // linha de cintura mais alta (≈ 8 cm): a parte de baixo do vidro lateral vira
+    // lataria pintada, com friso preto na nova borda — janelas com ~1/3 da altura do carro
+    g.add(new THREE.Mesh(surfGeo(C, c0 + 0.004, c1 - 0.004, L_ ? -0.7 : Math.PI + 0.28, L_ ? -0.28 : Math.PI + 0.7, 40, 6, 0.0045), paint));
+    g.add(new THREE.Mesh(surfGeo(C, c0 + 0.006, c1 - 0.006, L_ ? -0.295 : Math.PI + 0.265, L_ ? -0.265 : Math.PI + 0.295, 40, 1, 0.0058), trimM));
     // friso preto brilhante contornando a janela lateral (borda do teto)
     g.add(new THREE.Mesh(surfGeo(C, tC1 - 0.01, tA0 + 0.01, L_ ? 0.385 : Math.PI - 0.415, L_ ? 0.415 : Math.PI - 0.385, 16, 1, 0.0065), trimM));
   }

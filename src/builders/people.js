@@ -234,8 +234,10 @@ function handParts(skin, s) {
   hand.add(loft([[0.01, 0.017, 0.024], [-0.02, 0.019, 0.036], [-0.06, 0.017, 0.041], [-0.085, 0.014, 0.039]], skin, { radial: 12, sub: 2 }));
   // dedos (indicador → mínimo) levemente flexionados em direção à palma
   const fingers = [[0.028, 0.08], [0.01, 0.088], [-0.009, 0.083], [-0.026, 0.068]];
-  fingers.forEach(([z, L]) => {
-    const f = group('dedo'); f.position.set(0, -0.083, z); f.rotation.z = -s * 0.28;
+  // cada dedo com abertura (leque) e curvatura próprias — separa a silhueta dos dedos
+  const splay = [0.07, 0.02, -0.03, -0.08], curl = [0.22, 0.3, 0.36, 0.42];
+  fingers.forEach(([z, L], fi) => {
+    const f = group('dedo'); f.position.set(0, -0.083, z * 1.06); f.rotation.set(splay[fi], 0, -s * curl[fi]);
     f.add(loft([[0, 0.0095, 0.0095], [-L * 0.45, 0.0088, 0.009], [-L * 0.8, 0.0078, 0.008], [-L, 0.004, 0.004]], skin, { radial: 8, sub: 2, shadow: false }));
     f.add(sphere(0.0062, nailM, { x: s * 0.0062, y: -L * 0.84, sx: 0.28, sy: 1.25, sz: 0.95, seg: 8, shadow: false })); // unha (dorso do dedo)
     hand.add(f);
@@ -295,7 +297,7 @@ export function frentista(d, ctx) {
   const legs = [];
   for (const s of [-1, 1]) {
     const hip = group('quadril'); hip.position.set(s * 0.088, -0.02, 0); pelvis.add(hip);
-    hip.add(loft([[0.05, 0.086, 0.094, s * 0.006], [-0.04, 0.088, 0.094], [-0.2, 0.078, 0.084], [-0.36, 0.064, 0.07, 0, 0.004], [-0.43, 0.06, 0.066, 0, 0.006]], pants, { radial: 16, sub: 3 }));
+    hip.add(loft([[0.05, 0.074, 0.088, s * 0.004], [-0.04, 0.088, 0.094], [-0.2, 0.078, 0.084], [-0.36, 0.064, 0.07, 0, 0.004], [-0.43, 0.06, 0.066, 0, 0.006]], pants, { radial: 16, sub: 3 }));
     const knee = group('joelho'); knee.position.y = -0.41; hip.add(knee);
     knee.add(loft([[0.03, 0.06, 0.066, 0, 0.006], [-0.06, 0.058, 0.063], [-0.2, 0.057, 0.061], [-0.36, 0.058, 0.062, 0, -0.004], [-0.43, 0.06, 0.064, 0, -0.004]], pants, { radial: 16, sub: 3 }));
     if (!civil) for (const y of [-0.24, -0.31]) knee.add(loft([[y + 0.012, 0.0595, 0.0635], [y - 0.012, 0.0595, 0.0635]], reflect, { radial: 16, sub: 1, cap: false, shadow: false }));
