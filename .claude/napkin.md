@@ -45,5 +45,7 @@
    Do instead: usar `applySkyOcclusion` (core/SkyOcclusion.js) para volumes cobertos; nunca "corrigir" com exposição/pós.
 3. **[2026-12-17] Luz de área (RectAreaLight) ilumina tudo no semiespaço à frente, sem sombra**
    Do instead: inclinar/posicionar para que letreiros e colunas próximos fiquem atrás do plano da luz; sombras só com SpotLight dedicado.
+5. **[2026-12-18] Carroceria: suavização por trecho (smoothstep) imprime degraus; camada interna (quadril) a menos de 1 cm da externa (camisa) vaza como mancha**
+   Do instead: perfis com cúbica monótona (`monoTangents`); manter ≥ 1 cm de folga entre camadas de roupa sobrepostas.
 4. **[2026-12-17] Materiais por nome em Materials.js afetam o projeto inteiro**
    Do instead: mudar acabamento por material (verniz, sheen, mapas) em vez de duplicar materiais por peça.
