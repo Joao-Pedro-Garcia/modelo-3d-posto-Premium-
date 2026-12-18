@@ -74,22 +74,43 @@ const ROOMS = [
   ['Administração (leste)', 'adm', 12.9, B.x1, -7.4, B.z1, 'gesso_forro', 1, 2, false],
   ['WC Diretoria', 'wc_dir', 12.9, B.x1, -9.8, -7.4, 'gesso_forro', 1, 1, false],
 ];
+let _officeCeil = null;
+function officeCeilM() {
+  if (!_officeCeil) { _officeCeil = M('gesso_forro').clone(); _officeCeil.emissiveIntensity = 0.04; _officeCeil.name = 'gesso_forro_escritorio'; }
+  return _officeCeil;
+}
 export function forros(d, ctx) {
   const g = group('forros');
   const panelGeo = new THREE.PlaneGeometry(0.6, 0.6);
   for (const [nome, grp, x0, x1, z0, z1, matName, nx, nz, rect] of ROOMS) {
     const w = x1 - x0, dd = z1 - z0, y = P + H;
-    const ceil = box(w, 0.04, dd, matName, { x: (x0 + x1) / 2, y: y + 0.02, z: (z0 + z1) / 2, shadow: true });
+    // Escritório, sala de apoio e administração: forro sem brilho próprio (o gesso
+    // geral tem um leve emissivo de preenchimento); a claridade do forro vem do
+    // rebote do piso (luz de área voltada para cima, abaixo).
+    const office = grp === 'escritorio' || grp === 'adm' || grp === 'apoio';
+    const ceilMat = office ? officeCeilM() : matName;
+    const ceil = box(w, 0.04, dd, ceilMat, { x: (x0 + x1) / 2, y: y + 0.02, z: (z0 + z1) / 2, shadow: true });
     g.add(ceil);
-    // sanca (rebaixo perimetral) no escritório/administração (vídeo 01)
+    // sanca (rebaixo perimetral) no escritório/administração (vídeo 01) com tabica:
+    // friso de sombra de 1,5 cm na aresta interna, onde o rebaixo encontra o forro
     if (grp === 'escritorio' || grp === 'adm') {
-      for (const [sx, sz, sw, sd] of [[(x0 + x1) / 2, z0 + 0.25, w, 0.5], [(x0 + x1) / 2, z1 - 0.25, w, 0.5], [x0 + 0.25, (z0 + z1) / 2, 0.5, dd], [x1 - 0.25, (z0 + z1) / 2, 0.5, dd]]) g.add(box(sw, 0.12, sd, 'gesso_forro', { x: sx, y: y - 0.06, z: sz, shadow: false }));
+      for (const [sx, sz, sw, sd] of [[(x0 + x1) / 2, z0 + 0.25, w, 0.5], [(x0 + x1) / 2, z1 - 0.25, w, 0.5], [x0 + 0.25, (z0 + z1) / 2, 0.5, dd], [x1 - 0.25, (z0 + z1) / 2, 0.5, dd]]) g.add(box(sw, 0.12, sd, ceilMat, { x: sx, y: y - 0.06, z: sz, shadow: false }));
+      const tabM = new THREE.MeshStandardMaterial({ color: 0x8c8a85, roughness: 0.9 });
+      const iw = w - 1.0, id = dd - 1.0;
+      for (const [tx, tz, tw, td] of [[(x0 + x1) / 2, z0 + 0.5 + 0.0075, iw, 0.015], [(x0 + x1) / 2, z1 - 0.5 - 0.0075, iw, 0.015], [x0 + 0.5 + 0.0075, (z0 + z1) / 2, 0.015, id], [x1 - 0.5 - 0.0075, (z0 + z1) / 2, 0.015, id]]) g.add(box(tw, 0.01, td, tabM, { x: tx, y: y - 0.005, z: tz, shadow: false }));
+    }
+    if (office && rect) {
+      const up = new THREE.RectAreaLight(0xfff6e8, 0.9, Math.min(w * 0.8, 4.5), Math.min(dd * 0.8, 4));
+      up.position.set((x0 + x1) / 2, P + 0.2, (z0 + z1) / 2); up.lookAt((x0 + x1) / 2, P + 5, (z0 + z1) / 2);
+      g.add(up); ctx.addRoomLight(grp, up);
     }
     const em = emissiveFor(grp, 0xfffaf0, 2.2);
     for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) {
       const px = x0 + (i + 0.5) * (w / nx), pz = z0 + (k + 0.5) * (dd / nz);
       const p = new THREE.Mesh(grp === 'loja' ? new THREE.CircleGeometry(0.11, 20) : panelGeo, em);
-      p.position.set(px, y - 0.002, pz); p.rotation.x = Math.PI / 2;
+      // difusor rente à face inferior da moldura (antes ficava 1 cm DENTRO dela e a
+      // luminária aparecia como um quadrado cinza apagado)
+      p.position.set(px, grp === 'loja' ? y - 0.002 : y - 0.0125, pz); p.rotation.x = Math.PI / 2;
       g.add(p);
       if (grp !== 'loja') g.add(box(0.64, 0.015, 0.64, 'metal_branco', { x: px, y: y - 0.004, z: pz, shadow: false }));
     }

@@ -80,12 +80,12 @@ export function mesa_l(d, ctx) {
   const { w, h, d: dd, retorno, retLado = 1, retFrente = false } = d.dims;
   const rs = retLado, rf = retFrente ? -1 : 1;
   const g = group('mesa_l');
-  const oak = (ww, hh) => Msized('madeira_carvalho', ww, hh, 1.2);
+  const oak = (ww, hh) => Msized('madeira_nogueira', ww, hh, 1.2);   // nogueira acinzentada (vídeo 03)
   g.add(boxB(w, 0.035, dd, 'mdf_preto', { y: h - 0.035 }));
   g.add(box(w, 0.006, dd, M('aluminio'), { y: h - 0.038, shadow: false }));
   g.add(boxB(0.035, h - 0.035, dd, 'mdf_preto', { x: -rs * (w / 2 - 0.018) }));
   g.add(boxB(w - 0.07, 0.42, 0.02, 'mdf_preto', { y: h - 0.47, z: -dd / 2 + 0.04 }));
-  // retorno em carvalho (tampo + painel até o piso)
+  // retorno em nogueira (tampo + painel até o piso)
   const rw = Math.min(0.7, dd);
   const rx = rs * (w / 2 - rw / 2), rz = rf * (dd / 2 + retorno / 2);
   g.add(boxB(rw, 0.035, retorno + 0.02, oak(rw, retorno), { x: rx, y: h - 0.035, z: rz - rf * 0.01 }));
