@@ -8,6 +8,7 @@ import { Engine } from './systems/Engine.js';
 import { BuildContext } from './core/Context.js';
 import { Registry } from './core/Registry.js';
 import { initMaterials, M } from './core/Materials.js';
+import { loadAssets } from './core/Assets.js';
 import { ELEMENTS, SITE } from './config/station.config.js';
 import { BUILDERS } from './builders/index.js';
 import { Input } from './systems/Input.js';
@@ -50,6 +51,8 @@ class App {
     initMaterials();
     // espelhos refletem um interior neutro, nunca o céu
     M('espelho').envMap = this.engine.roomEnv; M('espelho').envMapIntensity = 1.6;
+    this.ui.progress(0.04, 'Carregando modelos 3D…');
+    await loadAssets();
     this.registry.register(ELEMENTS);
     await this.registry.buildAll((f, id) => this.ui.progress(0.05 + f * 0.9, `Construindo ${id}…`));
     this.ui.progress(0.97, 'Iluminação e reflexos…');

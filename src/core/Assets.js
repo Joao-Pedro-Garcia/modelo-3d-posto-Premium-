@@ -1,0 +1,57 @@
+// Modelos GLB feitos no Blender (pasta blender/). Carregados uma vez antes da
+// construção da cena; os construtores pegam as peças pelo nome, de forma síncrona.
+// Se um arquivo não carregar, o construtor usa o modelo procedural antigo.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import bombaUrl from '../assets/modelos/bomba.glb?url';
+
+const FILES = { bomba: bombaUrl };
+const parts = new Map(); // 'arquivo/peça' → Object3D (geometria em float, transformações aplicadas)
+
+// Geometria quantizada (KHR_mesh_quantization) → float32, com a transformação do nó
+// aplicada. Assim a peça pode ser mesclada (mergeStatic) e transformada sem perdas.
+function bake(mesh, rootInv) {
+  const g = new THREE.BufferGeometry();
+  for (const [k, a] of Object.entries(mesh.geometry.attributes)) {
+    if (k !== 'position' && k !== 'normal') continue;
+    const arr = new Float32Array(a.count * a.itemSize);
+    for (let i = 0; i < a.count; i++) for (let c = 0; c < a.itemSize; c++) arr[i * a.itemSize + c] = a.getComponent(i, c);
+    g.setAttribute(k, new THREE.BufferAttribute(arr, a.itemSize));
+  }
+  if (mesh.geometry.index) g.setIndex(Array.from(mesh.geometry.index.array));
+  mesh.updateWorldMatrix(true, false);
+  g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(rootInv, mesh.matrixWorld));
+  g.computeBoundingBox(); g.computeBoundingSphere();
+  return new THREE.Mesh(g, mesh.material);
+}
+
+export async function loadAssets() {
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  await Promise.all(Object.entries(FILES).map(async ([file, url]) => {
+    try {
+      const gltf = await loader.loadAsync(url);
+      gltf.scene.updateMatrixWorld(true);
+      for (const node of gltf.scene.children) {
+        const root = new THREE.Group(); root.name = node.name;
+        const inv = new THREE.Matrix4(); // peças exportadas na origem do modelo
+        node.traverse((o) => { if (o.isMesh) root.add(bake(o, inv)); });
+        parts.set(`${file}/${node.name}`, root);
+      }
+    } catch (e) { console.warn('Modelo GLB não carregou:', file, e); }
+  }));
+}
+
+// Cópia da peça com os materiais trocados: mats(nome do material no Blender) → material Three.
+export function assetPart(file, name, mats) {
+  const src = parts.get(`${file}/${name}`);
+  if (!src) return null;
+  const g = new THREE.Group(); g.name = name;
+  for (const m of src.children) {
+    const mesh = new THREE.Mesh(m.geometry, mats(m.material.name) || m.material);
+    mesh.castShadow = true; mesh.receiveShadow = true;
+    g.add(mesh);
+  }
+  return g;
+}
+export const hasAsset = (file, name) => parts.has(`${file}/${name}`);

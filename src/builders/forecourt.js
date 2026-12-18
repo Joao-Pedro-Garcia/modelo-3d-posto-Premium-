@@ -10,6 +10,7 @@ import { pectenEmblem } from './emblem.js';
 import { dynamicTexture, signTexture, drawPecten, fitText, slatCeiling, withRepeat, SIGN_FONT, BOLD_FONT } from '../core/Textures.js';
 import * as G from './graphics.js';
 import { FUELS } from '../config/fuels.config.js';
+import { assetPart } from '../core/Assets.js';
 import { SITE } from '../config/station.config.js';
 
 // =============================================================== COBERTURA ==
@@ -367,11 +368,33 @@ export function drawPumpDisplay(c, w, h, { total = 0, litros = 0, preco = 0, com
   c.fillText(`POS. ${pos}  ${combustivel}`.slice(0, 34), 44, h - 26);
 }
 
+// Materiais das peças modeladas no Blender (blender/bomba.py): mesmos nomes de Materials.js,
+// mais alguns próprios da bomba. grip = cor da capa do punho (combustível).
+const pumpMatCache = new Map();
+function pumpMats(grip = 0x1a1a1a) {
+  const c = (k, f) => pumpMatCache.get(k) || pumpMatCache.set(k, f()).get(k);
+  return (n) => {
+    if (n === 'grip_fuel') return c('grip' + grip, () => new THREE.MeshStandardMaterial({ color: grip, roughness: 0.55 }));
+    if (n === 'interior_escuro') return c(n, () => new THREE.MeshStandardMaterial({ color: 0x141516, roughness: 0.8 }));
+    if (n === 'tecla') return c(n, () => new THREE.MeshStandardMaterial({ color: 0xc9cdd1, metalness: 0.7, roughness: 0.3 }));
+    if (n === 'alu_fundido') return c(n, () => new THREE.MeshStandardMaterial({ color: 0x8c9096, metalness: 0.85, roughness: 0.32 }));
+    if (n === 'junta') return c(n, () => new THREE.MeshStandardMaterial({ color: 0x9aa0a6, roughness: 0.6 }));
+    return M(n);
+  };
+}
+
 // Bico de abastecimento: corpo fundido (cabeça), punho com capa colorida
 // (cor do combustível), alavanca de acionamento, guarda-mão em arco, bico de
 // descarga afunilado com mola, giratório e ponteira da mangueira.
 // Referencial: punho no eixo Y, bico de descarga para +Z no topo, mangueira embaixo.
 function nozzleModel(color) {
+  const glb = assetPart('bomba', 'bico', pumpMats(new THREE.Color(color).getHex()));
+  if (glb) {
+    glb.traverse((o) => { if (o.isMesh) o.castShadow = false; });
+    glb.userData.hoseLocal = new THREE.Vector3(0, -0.115, -0.008);
+    glb.userData.tipLocal = new THREE.Vector3(0, 0.065, 0.23);
+    return glb;
+  }
   const g = group('bico');
   const alu = new THREE.MeshStandardMaterial({ color: 0x8c9096, metalness: 0.85, roughness: 0.32 });
   const grip = new THREE.MeshStandardMaterial({ color, roughness: 0.55 });
@@ -419,49 +442,67 @@ export function bomba(d, ctx) {
   const g = group('bomba');
   const white = M('metal_branco');
   const seamM = new THREE.MeshStandardMaterial({ color: 0x9aa0a6, roughness: 0.6 });
-  // rodapé inox e gabinete hidráulico (portas com frisos, fechaduras e venezianas)
-  g.add(rbox(w + 0.02, 0.08, dd + 0.02, 0.012, 'inox', { y: 0.04 }));
-  // chumbadores (porca sextavada + arruela) nos cantos do rodapé
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-    g.add(cyl(0.016, 0.016, 0.003, 'inox', { x: sx * (w / 2 - 0.04), y: 0.0815, z: sz * (dd / 2 - 0.04), seg: 14, shadow: false }));
-    g.add(cyl(0.011, 0.011, 0.012, 'metal_cinza', { x: sx * (w / 2 - 0.04), y: 0.088, z: sz * (dd / 2 - 0.04), seg: 6, shadow: false }));
-  }
-  const cab = rbox(w * 0.92, 0.86, dd * 0.86, 0.025, white, { y: 0.08 + 0.43 });
-  g.add(ctx.collide(cab));
+  // Corpo modelado no Blender (blender/bomba.py → assets/modelos/bomba.glb), nas mesmas
+  // medidas: rodapé, gabinete com portas e venezianas, colunas com rasgos, travessa,
+  // saídas das mangueiras, cabeça com moldura, teclado, leitor e coldres.
+  const mats = pumpMats();
+  const glbBody = assetPart('bomba', 'bomba_corpo', mats);
+  const glbCab = glbBody && assetPart('bomba', 'bomba_gabinete', mats);
+  const glbHead = glbCab && assetPart('bomba', 'bomba_cabeca', mats);
+  const glb = !!glbHead;
   const lowTex = pumpLowerTex();
-  for (const s of [-1, 1]) {
-    const zf = s * (dd * 0.43 + 0.002);
-    g.add(decal(w * 0.84, 0.5, lowTex, { y: 0.38, z: zf, ry: s > 0 ? 0 : Math.PI }));
-    // frisos das duas portas
-    for (const x of [-w * 0.43, 0, w * 0.43]) g.add(box(0.006, 0.78, 0.004, seamM, { x, y: 0.12, z: zf + s * 0.002, shadow: false }));
-    g.add(box(w * 0.86, 0.006, 0.004, seamM, { y: 0.9, z: zf + s * 0.002, shadow: false }));
-    for (const x of [-w * 0.05, w * 0.05]) { const lk = cyl(0.012, 0.012, 0.01, 'cromado', { x, y: 0.7, z: zf + s * 0.006, seg: 12, shadow: false }); lk.rotation.x = Math.PI / 2; g.add(lk); }
-    // parafusos Allen nos cantos das duas portas do gabinete
-    for (const x of [-w * 0.4, -w * 0.03, w * 0.03, w * 0.4]) for (const y of [0.16, 0.86]) {
-      const sc = cyl(0.007, 0.007, 0.004, 'inox', { x, y, z: zf + s * 0.004, seg: 10, shadow: false }); sc.rotation.x = Math.PI / 2; g.add(sc);
+  let head;
+  if (glb) {
+    g.add(glbBody, glbCab, glbHead);
+    head = glbHead;
+    ctx.collider(g, w * 0.92, 0.86, dd * 0.86, 0, 0.08 + 0.43, 0);
+    for (const s of [-1, 1]) g.add(decal(w * 0.84, 0.5, lowTex, { y: 0.38, z: s * (dd * 0.43 + 0.002), ry: s > 0 ? 0 : Math.PI }));
+    g.add(decal(0.11, 0.11, speedSignTex(), { x: w / 2 - 0.07, y: h - 0.95, z: dd / 2 + 0.004, transparent: true }));
+    g.add(decal(0.11, 0.11, speedSignTex(), { x: w / 2 - 0.07, y: h - 0.95, z: -dd / 2 - 0.004, ry: Math.PI, transparent: true }));
+  } else {
+    // rodapé inox e gabinete hidráulico (portas com frisos, fechaduras e venezianas)
+    g.add(rbox(w + 0.02, 0.08, dd + 0.02, 0.012, 'inox', { y: 0.04 }));
+    // chumbadores (porca sextavada + arruela) nos cantos do rodapé
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      g.add(cyl(0.016, 0.016, 0.003, 'inox', { x: sx * (w / 2 - 0.04), y: 0.0815, z: sz * (dd / 2 - 0.04), seg: 14, shadow: false }));
+      g.add(cyl(0.011, 0.011, 0.012, 'metal_cinza', { x: sx * (w / 2 - 0.04), y: 0.088, z: sz * (dd / 2 - 0.04), seg: 6, shadow: false }));
     }
-    // venezianas
-    for (let i = 0; i < 6; i++) g.add(box(w * 0.5, 0.012, 0.012, 'metal_cinza', { y: 0.74 + i * 0.024, z: zf + s * 0.004, shadow: false }));
-  }
-  // colunas laterais (pórtico) com chapa perfurada no topo e placa de 5 km/h
-  const perf = perforatedTex();
-  for (const sx of [-1, 1]) {
-    const cx = sx * (w / 2 - 0.07);
-    g.add(rbox(0.14, h - 0.08, dd, 0.02, white, { x: cx, y: 0.08 + (h - 0.08) / 2 }));
+    const cab = rbox(w * 0.92, 0.86, dd * 0.86, 0.025, white, { y: 0.08 + 0.43 });
+    g.add(ctx.collide(cab));
     for (const s of [-1, 1]) {
-      g.add(decal(0.11, 0.5, perf, { x: cx, y: h - 0.5, z: s * (dd / 2 + 0.002), ry: s > 0 ? 0 : Math.PI }));
-      g.add(box(0.12, 0.004, 0.004, seamM, { x: cx, y: h - 0.77, z: s * (dd / 2 + 0.003), shadow: false }));
+      const zf = s * (dd * 0.43 + 0.002);
+      g.add(decal(w * 0.84, 0.5, lowTex, { y: 0.38, z: zf, ry: s > 0 ? 0 : Math.PI }));
+      // frisos das duas portas
+      for (const x of [-w * 0.43, 0, w * 0.43]) g.add(box(0.006, 0.78, 0.004, seamM, { x, y: 0.12, z: zf + s * 0.002, shadow: false }));
+      g.add(box(w * 0.86, 0.006, 0.004, seamM, { y: 0.9, z: zf + s * 0.002, shadow: false }));
+      for (const x of [-w * 0.05, w * 0.05]) { const lk = cyl(0.012, 0.012, 0.01, 'cromado', { x, y: 0.7, z: zf + s * 0.006, seg: 12, shadow: false }); lk.rotation.x = Math.PI / 2; g.add(lk); }
+      // parafusos Allen nos cantos das duas portas do gabinete
+      for (const x of [-w * 0.4, -w * 0.03, w * 0.03, w * 0.4]) for (const y of [0.16, 0.86]) {
+        const sc = cyl(0.007, 0.007, 0.004, 'inox', { x, y, z: zf + s * 0.004, seg: 10, shadow: false }); sc.rotation.x = Math.PI / 2; g.add(sc);
+      }
+      // venezianas
+      for (let i = 0; i < 6; i++) g.add(box(w * 0.5, 0.012, 0.012, 'metal_cinza', { y: 0.74 + i * 0.024, z: zf + s * 0.004, shadow: false }));
     }
-    g.add(decal(0.4, 0.5, perf, { x: cx + sx * 0.071, y: h - 0.5, ry: sx * Math.PI / 2 }));
+    // colunas laterais (pórtico) com chapa perfurada no topo e placa de 5 km/h
+    const perf = perforatedTex();
+    for (const sx of [-1, 1]) {
+      const cx = sx * (w / 2 - 0.07);
+      g.add(rbox(0.14, h - 0.08, dd, 0.02, white, { x: cx, y: 0.08 + (h - 0.08) / 2 }));
+      for (const s of [-1, 1]) {
+        g.add(decal(0.11, 0.5, perf, { x: cx, y: h - 0.5, z: s * (dd / 2 + 0.002), ry: s > 0 ? 0 : Math.PI }));
+        g.add(box(0.12, 0.004, 0.004, seamM, { x: cx, y: h - 0.77, z: s * (dd / 2 + 0.003), shadow: false }));
+      }
+      g.add(decal(0.4, 0.5, perf, { x: cx + sx * 0.071, y: h - 0.5, ry: sx * Math.PI / 2 }));
+    }
+    g.add(decal(0.11, 0.11, speedSignTex(), { x: w / 2 - 0.07, y: h - 0.95, z: dd / 2 + 0.004, transparent: true }));
+    g.add(decal(0.11, 0.11, speedSignTex(), { x: w / 2 - 0.07, y: h - 0.95, z: -dd / 2 - 0.004, ry: Math.PI, transparent: true }));
+    // travessa superior arredondada + friso cinza
+    g.add(rbox(w, 0.16, dd, 0.03, white, { y: h - 0.08 }));
+    g.add(rbox(w * 0.97, 0.03, dd * 1.03, 0.01, 'metal_cinza', { y: h - 0.01 }));
+    // cabeça eletrônica (displays nas duas faces)
+    head = rbox(w * 0.74, 0.55, dd * 0.7, 0.03, white, { y: 1.15 + 0.275 });
+    g.add(head);
   }
-  g.add(decal(0.11, 0.11, speedSignTex(), { x: w / 2 - 0.07, y: h - 0.95, z: dd / 2 + 0.004, transparent: true }));
-  g.add(decal(0.11, 0.11, speedSignTex(), { x: w / 2 - 0.07, y: h - 0.95, z: -dd / 2 - 0.004, ry: Math.PI, transparent: true }));
-  // travessa superior arredondada + friso cinza
-  g.add(rbox(w, 0.16, dd, 0.03, white, { y: h - 0.08 }));
-  g.add(rbox(w * 0.97, 0.03, dd * 1.03, 0.01, 'metal_cinza', { y: h - 0.01 }));
-  // cabeça eletrônica (displays nas duas faces)
-  const head = rbox(w * 0.74, 0.55, dd * 0.7, 0.03, white, { y: 1.15 + 0.275 });
-  g.add(head);
   if (d.topo) {
     // topper promocional sobre a cabeça (foto 03): caixa rosa com V-Power
     const topTex = signTexture('topper_vpower', 256, 160, (c, W, H) => {
@@ -486,19 +527,21 @@ export function bomba(d, ctx) {
     const disp = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.29), new THREE.MeshStandardMaterial({ map: dt.texture, emissive: 0xffffff, emissiveMap: dt.texture, emissiveIntensity: 0.55, roughness: 0.25 }));
     disp.position.set(-0.1, 1.48, zf + s * 0.004); disp.rotation.y = ry;
     g.add(disp);
-    // moldura (bisel) e vidro do display
-    g.add(rbox(0.58, 0.36, 0.03, 0.012, 'plastico_preto', { x: -0.1, y: 1.48, z: zf - s * 0.008, shadow: false }));
+    // moldura (bisel) e vidro do display (no GLB: moldura, viseira, grelha, teclado, leitor, cupom)
+    if (!glb) g.add(rbox(0.58, 0.36, 0.03, 0.012, 'plastico_preto', { x: -0.1, y: 1.48, z: zf - s * 0.008, shadow: false }));
     const gl = new THREE.Mesh(new THREE.PlaneGeometry(0.52, 0.31), glassDisp); gl.position.set(-0.1, 1.48, zf + s * 0.008); gl.rotation.y = ry; gl.renderOrder = 2; g.add(gl);
-    // viseira anti-reflexo sobre o display
-    g.add(rbox(0.6, 0.012, 0.05, 0.004, white, { x: -0.1, y: 1.675, z: zf + s * 0.02, shadow: false }));
-    // grelha de ventilação lateral da cabeça (rasgos horizontais)
-    for (let k = 0; k < 5; k++) g.add(box(0.012, 0.006, dd * 0.4, new THREE.MeshStandardMaterial({ color: 0x1b1c1d }), { x: s * (w * 0.37 + 0.002), y: 1.5 + k * 0.022, shadow: false }));
-    // teclado (12 teclas em relevo), leitor de cartão com LED e saída de cupom
-    g.add(rbox(0.16, 0.22, 0.03, 0.01, 'plastico_preto', { x: 0.3, y: 1.46, z: zf + s * 0.008, shadow: false }));
-    for (let k = 0; k < 12; k++) g.add(rbox(0.03, 0.026, 0.012, 0.004, keyM, { x: 0.3 + ((k % 3) - 1) * 0.04, y: 1.52 - Math.floor(k / 3) * 0.036, z: zf + s * 0.027, shadow: false }));
-    g.add(box(0.11, 0.008, 0.012, new THREE.MeshStandardMaterial({ color: 0x050505 }), { x: 0.3, y: 1.6, z: zf + s * 0.026, shadow: false }));
+    if (!glb) {
+      // viseira anti-reflexo sobre o display
+      g.add(rbox(0.6, 0.012, 0.05, 0.004, white, { x: -0.1, y: 1.675, z: zf + s * 0.02, shadow: false }));
+      // grelha de ventilação lateral da cabeça (rasgos horizontais)
+      for (let k = 0; k < 5; k++) g.add(box(0.012, 0.006, dd * 0.4, new THREE.MeshStandardMaterial({ color: 0x1b1c1d }), { x: s * (w * 0.37 + 0.002), y: 1.5 + k * 0.022, shadow: false }));
+      // teclado (12 teclas em relevo), leitor de cartão com LED e saída de cupom
+      g.add(rbox(0.16, 0.22, 0.03, 0.01, 'plastico_preto', { x: 0.3, y: 1.46, z: zf + s * 0.008, shadow: false }));
+      for (let k = 0; k < 12; k++) g.add(rbox(0.03, 0.026, 0.012, 0.004, keyM, { x: 0.3 + ((k % 3) - 1) * 0.04, y: 1.52 - Math.floor(k / 3) * 0.036, z: zf + s * 0.027, shadow: false }));
+      g.add(box(0.11, 0.008, 0.012, new THREE.MeshStandardMaterial({ color: 0x050505 }), { x: 0.3, y: 1.6, z: zf + s * 0.026, shadow: false }));
+      g.add(box(0.1, 0.006, 0.01, new THREE.MeshStandardMaterial({ color: 0x050505 }), { x: 0.3, y: 1.34, z: zf + s * 0.022, shadow: false }));
+    }
     g.add(box(0.012, 0.006, 0.006, emissiveFor('led_bomba', 0x37ff6a, 2), { x: 0.37, y: 1.6, z: zf + s * 0.03, shadow: false }));
-    g.add(box(0.1, 0.006, 0.01, new THREE.MeshStandardMaterial({ color: 0x050505 }), { x: 0.3, y: 1.34, z: zf + s * 0.022, shadow: false }));
     // adesivos de produtos/preços
     g.add(decal(w * 0.7, 0.26, stTex, { y: 1.26, z: zf + s * 0.002, ry }));
     // coldres (receptáculos) e bicos (4 por face)
@@ -506,8 +549,10 @@ export function bomba(d, ctx) {
     FUELS.forEach((f, i) => {
       const x = -0.42 + i * 0.28;
       const hz = s * (dd * 0.44 + 0.045);
-      g.add(rbox(0.085, 0.1, 0.085, 0.015, 'plastico_preto', { x, y: 1.02, z: hz, shadow: false }));
-      g.add(box(0.05, 0.004, 0.05, new THREE.MeshStandardMaterial({ color: 0x020202 }), { x, y: 1.072, z: hz, shadow: false }));
+      if (!glb) {
+        g.add(rbox(0.085, 0.1, 0.085, 0.015, 'plastico_preto', { x, y: 1.02, z: hz, shadow: false }));
+        g.add(box(0.05, 0.004, 0.05, new THREE.MeshStandardMaterial({ color: 0x020202 }), { x, y: 1.072, z: hz, shadow: false }));
+      }
       g.add(box(0.07, 0.03, 0.01, new THREE.MeshStandardMaterial({ color: new THREE.Color(f.bico), roughness: 0.5 }), { x, y: 0.985, z: hz + s * 0.043, shadow: false }));
       const nz = nozzleModel(f.bico);
       nz.position.set(x, 1.1, s * (dd * 0.44 + 0.07));
@@ -515,11 +560,13 @@ export function bomba(d, ctx) {
       g.add(nz);
       // saída da mangueira sob a travessa: giratório com colar
       const outlet = new THREE.Vector3(x * 0.9, h - 0.2, s * 0.18);
-      g.add(cyl(0.022, 0.022, 0.05, 'metal_cinza', { x: outlet.x, y: outlet.y + 0.03, z: outlet.z, seg: 12, shadow: false }));
-      g.add(cyl(0.028, 0.028, 0.012, 'cromado', { x: outlet.x, y: outlet.y + 0.005, z: outlet.z, seg: 12, shadow: false }));
-      // conector de segurança (breakaway): corpo em latão com colares cromados sextavados
-      g.add(cyl(0.024, 0.024, 0.07, 'latao', { x: outlet.x, y: outlet.y - 0.04, z: outlet.z, seg: 16, shadow: false }));
-      for (const yy of [-0.004, -0.076]) g.add(cyl(0.029, 0.029, 0.014, 'cromado', { x: outlet.x, y: outlet.y + yy, z: outlet.z, seg: 6, shadow: false }));
+      if (!glb) {
+        g.add(cyl(0.022, 0.022, 0.05, 'metal_cinza', { x: outlet.x, y: outlet.y + 0.03, z: outlet.z, seg: 12, shadow: false }));
+        g.add(cyl(0.028, 0.028, 0.012, 'cromado', { x: outlet.x, y: outlet.y + 0.005, z: outlet.z, seg: 12, shadow: false }));
+        // conector de segurança (breakaway): corpo em latão com colares cromados sextavados
+        g.add(cyl(0.024, 0.024, 0.07, 'latao', { x: outlet.x, y: outlet.y - 0.04, z: outlet.z, seg: 16, shadow: false }));
+        for (const yy of [-0.004, -0.076]) g.add(cyl(0.029, 0.029, 0.014, 'cromado', { x: outlet.x, y: outlet.y + yy, z: outlet.z, seg: 6, shadow: false }));
+      }
       const hose = new THREE.Mesh(new THREE.BufferGeometry(), M('mangueira_preta')); hose.userData.noMerge = true;
       hose.castShadow = true;
       g.add(hose);
