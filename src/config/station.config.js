@@ -47,8 +47,8 @@ export const SITE = {
   // bomba e coluna; bicos voltados para leste e oeste. Distâncias estimadas.
   ilhas: { pontos: [[-13.3, 1.0], [-5.8, 1.0], [4.0, 1.0]], rot: -90, comprimento: 5.0, largura: 1.25, altura: 0.2 },
   // Limites do terreno e ruas (ruas = criação autorizada)
-  lote: { x0: -18.5, x1: 17, z0: -18, z1: 11.5 },
-  avenida: { calcada: [11.5, 14], pista1: [14, 21.5], canteiro: [21.5, 26], pista2: [26, 33.5], calcada2: [33.5, 36] },
+  lote: { x0: -18.5, x1: 17, z0: -18, z1: 4.5 },   // calçada da avenida ≈ 1 m após o fim das ilhas (proprietário)
+  avenida: { calcada: [4.5, 7], pista1: [7, 14.5], canteiro: [14.5, 19], pista2: [19, 26.5], calcada2: [26.5, 29] },
   // Rua leste (atrás da fileira de ilhas — fotos 02/05/06): pista, canteiro de grama com
   // árvores, segunda pista; do outro lado, muro de gabião e casas baixas. Larguras estimadas.
   ruaLeste: { calcada: [17, 19.5], pista: [19.5, 26.5], canteiro: [26.5, 30.5], pista2: [30.5, 37.5], calcada2: [37.5, 40] },
@@ -72,10 +72,10 @@ const A = SITE.alaA, B = SITE.alaB, P = SITE.pisoEdificio, H = SITE.peDireito;
 // =============================================================== TERRENO ====
 add({ id: 'TERRENO_001', nome: 'Piso do pátio (concreto)', tipo: 'piso_patio', ambiente: 'Pátio', pos: [0, 0, 0], dims: { x0: SITE.lote.x0, x1: SITE.lote.x1, z0: -10.6, z1: SITE.lote.z1 }, material: 'concreto_patio', status: 'parcial', fonte: ['foto02', 'foto06', 'foto09'] });
 add({ id: 'CALCADA_FACHADA_001', nome: 'Passeio elevado em frente à Ala A', tipo: 'passeio', ambiente: 'Pátio', pos: [0, 0, 0], dims: { x0: A.x0, x1: A.x1, z0: A.zFachada, z1: -10.6, h: P }, material: 'concreto_patio', status: 'parcial', fonte: ['foto04', 'foto07'] });
-add({ id: 'CANALETA_001', nome: 'Canaleta de drenagem com grelha', tipo: 'canaleta', ambiente: 'Pátio', pos: [9.2, 0, 3.5], dims: { w: 0.25, d: 15 }, material: 'metal_cinza', status: 'parcial', fonte: ['foto02', 'foto09'] });
+add({ id: 'CANALETA_001', nome: 'Canaleta de drenagem com grelha', tipo: 'canaleta', ambiente: 'Pátio', pos: [9.2, 0, 0.15], dims: { w: 0.25, d: 8.3 }, material: 'metal_cinza', status: 'parcial', fonte: ['foto02', 'foto09'] });
 add({ id: 'CANALETA_002', nome: 'Canaleta de drenagem frontal', tipo: 'canaleta', ambiente: 'Pátio', pos: [-4, 0, -9.9], rot: [0, 90, 0], dims: { w: 0.25, d: 26 }, material: 'metal_cinza', status: 'estimado', fonte: ['foto07'] });
 add({ id: 'FOSSO_001', nome: 'Tampa metálica de caixa/fosso (frente da Troca de Óleo)', tipo: 'tampa_piso', ambiente: 'Pátio', pos: [3.6, 0, -8.6], dims: { w: 1.4, d: 3.2 }, material: 'metal_cinza', status: 'parcial', fonte: ['foto07'] });
-add({ id: 'TAMPAS_TANQUE_001', nome: 'Tampas das câmaras de descarga dos tanques (fileira junto ao totem)', tipo: 'tampas_tanque', ambiente: 'Pátio', pos: [-16.6, 0, 6.6], rot: [0, 90, 0], dims: { n: 4, passo: 1.25, r: 0.34 }, material: 'metal_preto', status: 'parcial', fonte: ['foto06', 'foto09'], obs: 'Quantidade e espaçamento lidos nas fotos (aprox.); diâmetro estimado.' });
+add({ id: 'TAMPAS_TANQUE_001', nome: 'Tampas das câmaras de descarga dos tanques (fileira junto ao totem)', tipo: 'tampas_tanque', ambiente: 'Pátio', pos: [-17.6, 0, 1.9], rot: [0, 90, 0], dims: { n: 4, passo: 1.25, r: 0.34 }, material: 'metal_preto', status: 'parcial', fonte: ['foto06', 'foto09'], obs: 'Quantidade e espaçamento lidos nas fotos (aprox.); diâmetro estimado.' });
 add({ id: 'RUAS_001', nome: 'Avenida, ruas laterais, calçadas e canteiro (fictício)', tipo: 'ruas', ambiente: 'Externo', pos: [0, 0, 0], dims: {}, material: 'asfalto', status: 'criado', fonte: [] });
 add({ id: 'ENTORNO_001', nome: 'Edificações e vegetação do entorno (complemento)', tipo: 'entorno', ambiente: 'Externo', pos: [0, 0, 0], dims: {}, material: 'pintura_branca', status: 'criado', fonte: ['foto02', 'foto05', 'foto06'], obs: 'Volumes genéricos inspirados no entorno visível; sem marcas de terceiros.' });
 
@@ -303,7 +303,7 @@ export const ELEMENTS = E;
 
 // Ambientes (para navegação rápida / teletransporte)
 export const AMBIENTES = [
-  { nome: 'Pátio de abastecimento', pos: [-1, 1.7, 5.5], olhar: [-1, 1.6, 0] },
+  { nome: 'Pátio de abastecimento', pos: [-1, 1.7, 3.6], olhar: [-1, 1.6, -2] },
   { nome: 'Shell Select (loja)', pos: [-11.5, 1.85, -10.8], olhar: [-11.5, 1.7, -16] },
   { nome: 'Sanitários', pos: [-4.5, 1.85, -10.3], olhar: [-4.5, 1.6, -12] },
   { nome: 'Troca de Óleo', pos: [1.5, 1.85, -10.0], olhar: [1.5, 1.4, -16] },

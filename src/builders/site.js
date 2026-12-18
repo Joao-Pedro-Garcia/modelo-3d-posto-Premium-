@@ -437,7 +437,7 @@ export function entorno(d, ctx) {
   // fiação ao longo da rua oeste e da avenida (fotos rua01/rua03)
   g.add(powerLines([
     [[RO.calcada[0] - 0.5, -48], [RO.calcada[0] - 0.5, -32], [RO.calcada[0] - 0.5, -19.2], [RO.calcada[0] - 0.5, -4], [RO.calcada[0] - 0.5, AV.calcada[0] - 0.5]],
-    [[-6, AV.calcada[0] + 0.45], [10, AV.calcada[0] + 0.45], [26, AV.calcada[0] + 0.45]],
+    [[-18, AV.calcada[0] + 0.45], [16.5, AV.calcada[0] + 0.45], [32, AV.calcada[0] + 0.45]],   // postes nas esquinas do lote (avenida a 1 m das ilhas)
   ]));
   // poste de iluminação alto junto à quina NO do lote (foto rua01)
   g.add(streetLamp(RO.calcada[0] - 0.6, -21.5, 0));
@@ -449,7 +449,7 @@ export function entorno(d, ctx) {
   const tl2 = trafficLight(RL.calcada2[0] + 0.4, AV.calcada[0] + 0.6, 0);
   const tl3 = trafficLight(RO.calcada[0] - 0.5, AV.calcada[0] + 0.5, 0);
   g.add(tl1, tl2, tl3);
-  g.add(speedSign(-8, AV.calcada[0] + 0.4, Math.PI));
+  g.add(speedSign(15.5, AV.calcada[0] + 0.4, Math.PI));   // fora da frente das ilhas
   g.add(speedSign(26, AV.canteiro[0] + 0.6, Math.PI));
   // ciclo do semáforo
   let t = 0;
