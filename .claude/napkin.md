@@ -31,6 +31,8 @@
    Do instead: preservar a sequência original e gerar extras depois, com `rand(seed + N)` próprio.
 5. **[2026-12-17] Peça nova colada no mesmo plano de outra (moldura × placa) causa z-fighting; peça no topo (antena) aumenta o volume**
    Do instead: recuar 2–3 mm atrás da superfície visível e limitar alturas ao máximo original (`roofMax`); rodar `cmpsnap.py` com 3 mm.
+7. **[2026-12-18] Vistas do escritório: câmeras dos vídeos estão em retrato**
+   Do instead: renderizar presets video01–10 com `VW=825 VH=1100` e comparar em trio (vídeo | antes | depois) com `tripla.py`; medição por regiões só vale onde o enquadramento coincide.
 6. **[2026-12-17] Frentistas animam (respiração): caixa sobe/desce 5–8 mm entre capturas**
    Do instead: tratar deslocamento igual em mín e máx como animação, não mudança de tamanho.
 
