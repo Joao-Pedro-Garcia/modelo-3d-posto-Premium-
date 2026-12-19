@@ -15,6 +15,7 @@ import * as THREE from 'three';
 import { box, cyl, group, tube, rbox, plane, loft, extrude } from './helpers.js';
 import { M, carPaint, emissiveFor } from '../core/Materials.js';
 import { signTexture, BOLD_FONT } from '../core/Textures.js';
+import { sceneAsset } from '../core/Assets.js';
 
 // Perfis: [t, meia-largura (fração de W/2), y inferior, y superior (capô/tampa)]
 const MODELS = {
@@ -225,6 +226,8 @@ function wheel(r, width, rimColor = 0x2b2d30, caliperColor = 0xd61f1f) {
 
 export function veiculo(d, ctx) {
   const spec = MODELS[d.dims.modelo] || MODELS.gt;
+  const pronto = sceneAsset('carro_' + (d.posicao || 0));
+  if (pronto) return veiculoPronto(d, ctx, spec, pronto);
   const { L, W, wb, rWheel, track } = spec;
   const g = group('veiculo');
   const paint = carPaint(d.dims.cor ?? 0xc00000, { metallic: d.dims.cor !== 0xe8e9ea });
@@ -536,6 +539,46 @@ export function veiculo(d, ctx) {
 // Interior do farol (visto pela lente): refletor cromado em degradê, dois projetores
 // (lente escura com anel cromado) e filete de LED. u = comprimento, v = ao redor.
 let _hl, _tl;
+// Carro de modelo pronto (Sketchfab): já vem no comprimento exato do carro antigo (spec.L),
+// frente para +X, centrado e apoiado em y = 0. Rodas são nós roda_* (D/T = dianteira/traseira,
+// E/Di = esquerda/direita) e ganham um pivô no centro para girar e esterçar.
+function veiculoPronto(d, ctx, spec, model) {
+  const g = group('veiculo');
+  model.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  model.userData.noMerge = true;   // geometria quantizada: não entra na mescla estática
+  g.add(model); g.updateMatrixWorld(true);
+  const box3 = new THREE.Box3().setFromObject(model);
+  const L = box3.max.x - box3.min.x, W = box3.max.z - box3.min.z, H = box3.max.y;
+  const wheels = []; let wheelR = 0.33;
+  for (const n of [...model.children]) {
+    if (!n.name.startsWith('roda_')) continue;
+    const wb = new THREE.Box3().setFromObject(n), c = wb.getCenter(new THREE.Vector3());
+    wheelR = (wb.max.y - wb.min.y) / 2;
+    const piv = group(n.name); piv.position.copy(c); model.add(piv); piv.attach(n);
+    const side = c.z < 0 ? -1 : 1;
+    const steer = group('esterco'); steer.position.copy(piv.position); model.add(steer); steer.add(piv); piv.position.set(0, 0, 0);
+    steer.userData = { spin: piv, side: 1, front: n.name.startsWith('roda_D'), noMerge: true };
+    void side; wheels.push(steer);
+  }
+  // sombra de contato e colisão (mesmas medidas do carro antigo)
+  const ao = new THREE.Mesh(new THREE.PlaneGeometry(L * 1.08, W * 1.02), new THREE.MeshBasicMaterial({ map: aoTex(), transparent: true, depthWrite: false, opacity: 0.75 }));
+  ao.rotation.x = -Math.PI / 2; ao.position.y = 0.012; ao.renderOrder = 1; g.add(ao);
+  ctx.collider(g, spec.L * 0.95, 1.25, spec.W * 0.92, 0, 0.62, 0, { walk: false });
+  const flapLocal = new THREE.Vector3(-L * 0.3, Math.min(0.95, H * 0.56), W / 2 * 0.86);
+  const st = { lights: false, engine: false };
+  ctx.api[d.id] = {
+    group: g, wheels, wheelR,
+    fuelPoint: () => g.localToWorld(flapLocal.clone().add(new THREE.Vector3(0, 0, 0.05))),
+    fuelPointLocal: flapLocal.clone(),
+    standPoint: () => g.localToWorld(flapLocal.clone().add(new THREE.Vector3(0.15, -flapLocal.y, 0.55))),
+    openFlap: () => {}, setLights: (on) => { st.lights = on; }, setEngine: (on) => { st.engine = on; },
+    get lights() { return st.lights; },
+    driverEye: new THREE.Vector3(-L * 0.06, H * 0.74, -W * 0.2),
+  };
+  ctx.interact(model, { label: 'Dirigir este carro', icon: '🚗', action: () => ctx.services.driving?.enter(d.id) });
+  return g;
+}
+
 function headlightTex() {
   if (_hl) return _hl;
   _hl = signTexture('farol_interno', 256, 128, (c, w, h) => {

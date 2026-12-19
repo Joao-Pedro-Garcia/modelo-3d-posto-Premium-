@@ -75,6 +75,7 @@ class App {
     this.interaction.onSelect = (id) => this.inspector.select(id);
     this.player.onModeChange = () => this.ui.refreshHud();
     this.driving = new Driving(this.engine, this.ctx, this.player, this.input, this.ui, this.audio);
+    this.ctx.services.driving = this.driving;
     this.player.teleport([-1, 1.7, 7.5], [-4, 1.5, 0]);
     this.player.setMode('orbit');
     if (localStorage.getItem('posto3d.fps') !== '1') document.getElementById('fps').style.display = 'none';

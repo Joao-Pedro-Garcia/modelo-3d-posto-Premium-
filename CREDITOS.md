@@ -1,0 +1,10 @@
+# Créditos — modelos 3D de terceiros
+
+Modelos baixados do Sketchfab, usados sob licença Creative Commons Atribuição (CC BY 4.0,
+https://creativecommons.org/licenses/by/4.0/). Alterações feitas: escala para o comprimento
+do carro que cada um substitui, giro para a frente apontar para +X, centralização, redução de
+faces (máx. 150 mil), texturas reduzidas para 1024 px em WebP e compressão da malha.
+
+| Uso no posto | Modelo | Autor | Link | Licença |
+|---|---|---|---|---|
+| Carro da posição 1 | 2009 BMW X5 XDrive 4.8i | tonielpro520 | https://sketchfab.com/3d-models/08b867223842444baaf88bd442991c5f | CC BY 4.0 |

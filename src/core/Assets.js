@@ -18,6 +18,10 @@ import escFUrl from '../assets/modelos/escritorio_f.glb?url';
 import lojaBUrl from '../assets/modelos/loja_b.glb?url';
 
 const FILES = { bomba: bombaUrl, ilha: ilhaUrl, cobertura: coberturaUrl, letreiros: letreirosUrl, escA: escAUrl, escB: escBUrl, escC: escCUrl, escD: escDUrl, escE: escEUrl, lojaA: lojaAUrl, lojaB: lojaBUrl, escF: escFUrl };
+// Modelos prontos (Sketchfab, ver CREDITOS.md): cena inteira com materiais e texturas originais.
+// carro_N.glb substitui o carro da posição N; frentista.glb, os frentistas.
+const SCENE_FILES = import.meta.glob('../assets/sketchfab/*.glb', { query: '?url', import: 'default', eager: true });
+const scenes = new Map();
 const parts = new Map(); // 'arquivo/peça' → Object3D (geometria em float, transformações aplicadas)
 
 // Geometria quantizada (KHR_mesh_quantization) → float32, com a transformação do nó
@@ -39,6 +43,11 @@ function bake(mesh, rootInv) {
 
 export async function loadAssets() {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  const scenesP = Promise.all(Object.entries(SCENE_FILES).map(async ([path, url]) => {
+    const key = path.split('/').pop().replace('.glb', '');
+    try { const gltf = await loader.loadAsync(url); scenes.set(key, gltf.scene); }
+    catch (e) { console.warn('Modelo pronto não carregou:', key, e); }
+  }));
   await Promise.all(Object.entries(FILES).map(async ([file, url]) => {
     try {
       const gltf = await loader.loadAsync(url);
@@ -51,7 +60,10 @@ export async function loadAssets() {
       }
     } catch (e) { console.warn('Modelo GLB não carregou:', file, e); }
   }));
+  await scenesP;
 }
+// cópia de um modelo pronto (geometria e materiais compartilhados entre cópias)
+export const sceneAsset = (key) => (scenes.has(key) ? scenes.get(key).clone(true) : null);
 
 // Cópia da peça com os materiais trocados: mats(nome do material no Blender) → material Three.
 export function assetPart(file, name, mats) {
