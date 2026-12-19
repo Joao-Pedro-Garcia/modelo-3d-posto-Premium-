@@ -117,6 +117,9 @@ export class Audio {
   coffee(sec) { this.noiseBurst(1.8, { freq: 2600, q: 0.8, vol: 0.12 }); this.noiseBurst(Math.max(1, sec - 2), { freq: 5200, q: 0.5, vol: 0.06, at: 2 }); this.tone(120, sec, { type: 'sawtooth', vol: 0.02, at: 0.3 }); }
   flush() { this.noiseBurst(3, { freq: 600, q: 0.5, vol: 0.25, brown: true }); }
   printer() { for (let i = 0; i < 14; i++) this.tone(900 + (i % 2) * 300, 0.06, { type: 'square', vol: 0.025, at: i * 0.08 }); return true; }
+  horn(pos) { for (const [f, at] of [[420, 0], [520, 0], [420, 0.42], [520, 0.42]]) this.tone(f, 0.32, { type: 'sawtooth', vol: 0.05, pos, at }); }
+  gearShift() { this.noiseBurst(0.08, { freq: 1400, q: 3, vol: 0.12 }); this.tone(220, 0.05, { type: 'square', vol: 0.03, at: 0.05 }); }
+  handbrakeRatchet(up) { for (let i = 0; i < (up ? 6 : 2); i++) this.tone(2600, 0.025, { type: 'square', vol: 0.03, at: i * 0.07 }); this.noiseBurst(0.15, { freq: 900, q: 2, vol: 0.1, at: up ? 0.4 : 0 }); }
   cash() { this.tone(2400, 0.08, { type: 'square', vol: 0.05 }); this.tone(3200, 0.12, { type: 'square', vol: 0.05, at: 0.09 }); this.noiseBurst(0.3, { freq: 3000, vol: 0.08, at: 0.2 }); }
   pumpStart(pos) {
     if (!this.ensure()) return;

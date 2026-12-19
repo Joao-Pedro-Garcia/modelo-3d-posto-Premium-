@@ -139,13 +139,14 @@ export class Driving {
     const from = GEARS[this.gear], to = GEARS[n];
     this.shifting = true; this.gear = 1;   // passa pelo neutro
     this.audio?.click?.();
-    this.cockpit.shift(from, to, () => { this.gear = n; this.shifting = false; this.audio?.click?.(); });
+    this.cockpit.shift(from, to, () => { this.gear = n; this.shifting = false; this.audio?.gearShift?.(); });
   }
   toggleHandbrake() {
     if (this.shifting) return;
     const on = !this.handbrake;
     this.shifting = true;
-    this.cockpit.handbrake(on, () => { this.handbrake = on; this.shifting = false; this.audio?.click?.(); });
+    this.audio?.handbrakeRatchet?.(on);
+    this.cockpit.handbrake(on, () => { this.handbrake = on; this.shifting = false; });
   }
 
   // ------------------------------------------------------------------ física e colisão
@@ -228,7 +229,11 @@ export class Driving {
     } else {
       const eye = this.api.driverEye || new THREE.Vector3(-0.25, 1.1, -0.38);
       cam.position.copy(g.localToWorld(eye.clone()));
-      cam.lookAt(g.localToWorld(new THREE.Vector3(eye.x + 4, eye.y - 0.3, eye.z)));
+      const ahead = g.localToWorld(new THREE.Vector3(eye.x + 4, eye.y - 0.3, eye.z));
+      // olhada rápida para a mão na alavanca / freio de mão (como um motorista de verdade)
+      const gl = this.cockpit.glance();
+      if (gl) ahead.lerp(cam.position.clone().add(gl.p.sub(cam.position).normalize().multiplyScalar(4)), gl.w);
+      cam.lookAt(ahead);
     }
   }
 }

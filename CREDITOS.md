@@ -40,3 +40,13 @@ calça clara; emblemas e letreiros do uniforme original apagados), boné modelad
 preso ao osso da cabeça, malha reduzida de 89 mil para 30 mil faces, mantidas só as animações
 "parado", "andando" e "olhando em volta" (renomeadas), texturas em WebP 1024 px. Scripts em
 `blender/frentista*.py`.
+
+## Direção em 1ª pessoa
+
+| Uso no posto | Modelo | Autor | Link | Licença |
+|---|---|---|---|---|
+| Braços e mãos do motorista | FREE [FPS Arms] GameReady - RIGGED | bamenwo05 | https://sketchfab.com/3d-models/296d30fc705b4dff85c2c8a2d2724e7f | CC BY 4.0 |
+| Volante, coluna, câmbio manual e freio de mão | modelados neste projeto | — | `blender/cabine.py` | — |
+
+Alterações nos braços: texturas em WebP 1024 px e malha comprimida; no site, os ossos são
+posicionados por IK de dois ossos (mãos no volante, na manopla e no freio de mão).

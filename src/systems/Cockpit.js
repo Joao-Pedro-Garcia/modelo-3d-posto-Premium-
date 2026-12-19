@@ -13,7 +13,7 @@ import { assetPart, skinnedAsset } from '../core/Assets.js';
 // por modelo (dims.glb): coordenadas locais do carro (x frente, y cima, z direita; motorista em −z)
 const CAB = {
   default: { olho: [0.1, 1.2, -0.36], volante: [0.55, 0.9, -0.36], incl: 24, cambio: [0.42, 0.55, 0.0], freio: [0.12, 0.55, 0.0] },
-  6: { olho: [0.12, 1.36, -0.37], volante: [0.56, 1.03, -0.37], incl: 24, cambio: [0.45, 0.72, -0.02], freio: [0.12, 0.7, -0.02] },   // Toyota SW4
+  6: { olho: [0.12, 1.36, -0.37], volante: [0.56, 1.03, -0.37], incl: 24, cambio: [0.3, 0.72, 0.0], freio: [-0.04, 0.7, 0.0] },   // Toyota SW4
 };
 // desenho do H visto de cima: [lateral (+ = direita), frente (+ = para a frente)] em metros na manopla
 const H = { N: [0, 0], 1: [-0.055, 0.05], 2: [-0.055, -0.05], 3: [0, 0.05], 4: [0, -0.05], 5: [0.055, 0.05], R: [0.055, -0.05] };
@@ -62,8 +62,17 @@ export class Cockpit {
     this.vol.rotation.set(0, -Math.PI / 2, 0); this.vol.rotateX(-THREE.MathUtils.degToRad(c.incl));
     this.volBase = this.vol.quaternion.clone();
     this.col.position.copy(this.vol.position); this.col.quaternion.copy(this.vol.quaternion);
-    this.cambio.position.set(...c.cambio); this.cambioBase.position.set(...c.cambio);
-    this.freio.position.set(...c.freio); this.freioBase.position.set(...c.freio);
+    // câmbio e freio de mão assentados no console do próprio carro (raio de cima para baixo)
+    const assenta = (xyz) => {
+      const [x, y, z] = xyz, meshes = [];
+      api.group.traverse((o) => { if (o.isMesh && o.visible && !o.userData.noPick && !this.g?.getObjectById(o.id)) meshes.push(o); });
+      api.group.updateMatrixWorld(true);
+      const rc = new THREE.Raycaster(api.group.localToWorld(new THREE.Vector3(x, c.olho[1] - 0.15, z)), new THREE.Vector3(0, -1, 0).transformDirection(api.group.matrixWorld), 0, 1.2);
+      const h = rc.intersectObjects(meshes, false)[0];
+      return h ? [x, api.group.worldToLocal(h.point.clone()).y + 0.004, z] : xyz;
+    };
+    this.cambio.position.set(...assenta(c.cambio)); this.cambioBase.position.copy(this.cambio.position);
+    this.freio.position.set(...assenta(c.freio)); this.freioBase.position.copy(this.freio.position);
     api.driverEye = new THREE.Vector3(...c.olho);
     this.api = api;
     this.steerVis = 0; this.gearPos = new THREE.Vector2(); this.hand = null; this.handT = 0; this.freioAng = 0; this.armsPlaced = false;
@@ -88,10 +97,15 @@ export class Cockpit {
     if (arms) {
       this.arms = arms.scene; this.arms.rotation.y = -Math.PI / 2; g.add(this.arms);
       this.arms.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = false; } });
-      const B = (n) => { let r = null; this.arms.traverse((o) => { if (!r && o.isBone && o.name.replace(/_\d+$/, '') === n) r = o; }); return r; };
+      const norm = (t) => t.replace(/_\d+$/, '').replace(/[^A-Za-z0-9_]/g, '');   // o GLTFLoader tira os pontos dos nomes
+      const B = (n) => { let r = null; this.arms.traverse((o) => { if (!r && o.isBone && norm(o.name) === norm(n)) r = o; }); return r; };
       this.L = { up: B('Arm_1.L'), fo: B('Arm_2.L'), hand: B('Hand_1.L'), fingers: [] };
       this.R = { up: B('Arm_1.R'), fo: B('Arm_2.R'), hand: B('Hand_1.R'), fingers: [] };
-      this.arms.traverse((o) => { if (o.isBone && /^Finger_/.test(o.name)) (o.name.includes('.L') ? this.L : this.R).fingers.push({ b: o, q0: o.quaternion.clone() }); });
+      this.arms.traverse((o) => { if (o.isBone && /^Finger_/.test(o.name) && !/end/.test(o.name)) (/L_?\d*$/.test(o.name.replace(/_\d+$/, '')) ? this.L : this.R).fingers.push({ b: o, q0: o.quaternion.clone() }); });
+      // manga de camiseta (o modelo de braços termina aberto no ombro): tubo fechado no osso do braço
+      const manga = new THREE.MeshPhysicalMaterial({ color: 0x2b3e5c, roughness: 0.85, sheen: 0.4, sheenColor: 0x556677 });
+      const mg = new THREE.CylinderGeometry(0.068, 0.058, 0.24, 20, 1, false); mg.translate(0, 0.08, 0);
+      for (const s of [this.L, this.R]) { const m = new THREE.Mesh(mg, manga); m.frustumCulled = false; s.up.add(m); }
       for (const s of [this.L, this.R]) {
         s.la = s.fo.position.length(); s.lb = s.hand.position.length();
         s.q0 = { up: s.up.quaternion.clone(), fo: s.fo.quaternion.clone(), hand: s.hand.quaternion.clone() };
@@ -149,6 +163,13 @@ export class Cockpit {
     this.g.updateMatrixWorld(true);
     if (this.arms) this.solveArms(rTarget, rGrip);
   }
+  // para onde e quanto a câmera olha durante a troca de marcha / freio de mão
+  glance() {
+    const h = this.hand; if (!h) return null;
+    const w = Math.sin(Math.PI * THREE.MathUtils.clamp(h.t, 0, 1)) * 0.55;
+    const p = h.kind === 'cambio' ? this.knobWorld(new THREE.Vector3()) : this.freioLever.localToWorld(new THREE.Vector3(0.15, 0.03, 0));
+    return { p, w };
+  }
   knobWorld(out) { return this.lever.localToWorld(out.set(0, 0.2, 0)); }
   // pontos de pega no aro (9 h e 3 h, girando junto, mas limitados a ±110°)
   rimPoint(side, out) {
@@ -202,7 +223,7 @@ export class Cockpit {
       this.arms.updateMatrixWorld(true);
       const l2 = this.g.worldToLocal(this.L.up.getWorldPosition(new THREE.Vector3())), r2 = this.g.worldToLocal(this.R.up.getWorldPosition(new THREE.Vector3()));
       const mid2 = l2.add(r2).multiplyScalar(0.5);
-      this.arms.position.set(ox - 0.1 - mid2.x, oy - 0.24 - mid2.y, oz - mid2.z);
+      this.arms.position.set(ox - 0.14 - mid2.x, oy - 0.3 - mid2.y, oz - mid2.z);   // ombros abaixo e atrás do olho (o corte do braço fica fora da vista)
       this.armsPlaced = true; void mid;
     }
     this.solveArm(this.L, -1, this.rimPoint(-1, new THREE.Vector3()), 'volante');
