@@ -12,6 +12,7 @@ import { loadAssets } from './core/Assets.js';
 import { ELEMENTS, SITE } from './config/station.config.js';
 import { BUILDERS } from './builders/index.js';
 import { Input } from './systems/Input.js';
+import { Driving } from './systems/Driving.js';
 import { Player, CINEMATIC } from './systems/Player.js';
 import { Interaction } from './systems/Interaction.js';
 import { TimeOfDay } from './systems/TimeOfDay.js';
@@ -73,6 +74,7 @@ class App {
     this.checklist = new Checklist(this);
     this.interaction.onSelect = (id) => this.inspector.select(id);
     this.player.onModeChange = () => this.ui.refreshHud();
+    this.driving = new Driving(this.engine, this.ctx, this.player, this.input, this.ui, this.audio);
     this.player.teleport([-1, 1.7, 7.5], [-4, 1.5, 0]);
     this.player.setMode('orbit');
     if (localStorage.getItem('posto3d.fps') !== '1') document.getElementById('fps').style.display = 'none';
@@ -108,6 +110,7 @@ class App {
   }
   setMode(m) {
     this.ui.closeModal?.();
+    if (this.driving?.active) this.driving.exit();
     if (m === 'cine') this.player.startCinematic(CINEMATIC, () => { this.player.setMode('orbit'); this.ui.refreshHud(); });
     else {
       // ao entrar em 1ª/3ª pessoa a partir da vista aérea, desce no pátio
@@ -142,6 +145,7 @@ class App {
     this.ctx.update(dt, t);
     this.ctx.collision.refreshDynamic();
     this.player.update(dt);
+    this.driving.update(dt);
     this.interaction.update(dt);
     this.fueling.update(dt);
     this.time.update(dt);

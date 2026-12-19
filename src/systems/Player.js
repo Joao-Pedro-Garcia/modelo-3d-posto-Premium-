@@ -99,6 +99,7 @@ export class Player {
   }
 
   update(dt) {
+    if (this.driving) return; // Driving.js cuida da câmera
     const inp = this.input;
     if (this.mode === 'cine' && this.cine) return this.updateCine(dt);
     if (this.mode === 'orbit' || this.mode === 'inspect') {

@@ -20,9 +20,9 @@ Branch: `claude/detalhamento-total` · atualizado a cada commit.
 
 | # | Área | Situação |
 |---|------|----------|
-| 1 | Escritório — revisão objeto por objeto | em andamento |
-| 2 | Escritório — super detalhamento | pendente |
-| 3 | Carros detalhados e dirigíveis (teclado + toque, câmbio R/N/1–5, velocímetro, colisão) | pendente |
+| 1 | Escritório — revisão objeto por objeto | ✅ feito (ver ressalvas) |
+| 2 | Escritório — super detalhamento | ✅ em grande parte junto com a 1 (veios, chanfros, costuras, cabos) |
+| 3 | Carros detalhados e dirigíveis (teclado + toque, câmbio R/N/1–5, velocímetro, colisão) | em andamento |
 | 4 | Frentistas | pendente |
 | 5 | Testeira | pendente |
 | 6 | Loja | modelos prontos, revisão pendente |
@@ -42,27 +42,36 @@ Legenda: ✅ passou · 🔧 refazer · ⏳ a conferir
 | Papéis (todas as mesas) | ✅ | folhas com 0,4 mm, empilhadas a partir do tampo; fita da calculadora com espessura |
 | Copos (mesa em L, frigobar) | ✅ | copo descartável de parede fina com borda; caneca oca com alça na bancada |
 | Vasos (rosas, dourado, palmeira, plantinha do WC) | ✅ rosas | rosas em taça com 3 coroas de pétalas e sépalas; folhas recortadas com espessura |
-| Mouse | ⏳ | |
-| Teclado | ⏳ | |
-| Monitores | ⏳ | |
+| Mouse | ✅ | casca curva com botões, roda e cabo (Blender A); conferido em close-up |
+| Teclado | ✅ | teclas individuais em degrau, sem bisel (11,9k→leve); close-up ok |
+| Monitores | ✅ | corpo fino com moldura, pescoço e base; tela com conteúdo |
 | Telefone, calculadoras | ✅ | calculadora de mesa (era bloco) refeita: cunha, visor, célula solar, 20 teclas |
 | Porta-lápis / canetas | ✅ | porta-lápis oco com frisos; canetas com tampa, clipe e ponta, apoiadas no fundo |
-| Maquininha de cartão | ⏳ | |
-| Cadeiras (giratória, presidente, visitante) | ⏳ | |
-| Mesas (simples, em L, diretor ×2, arquivo, bancada) | ⏳ | |
-| Sofá | ⏳ | |
-| Armários (alto, aéreo, espelhado, aparadores, gaveteiro, estante) | ⏳ | |
-| Ar-condicionado (×3) | ⏳ | |
+| Maquininha de cartão | ✅ | modelada na loja A (tela, teclado, bobina) |
+| Cadeiras (giratória, presidente, visitante) | ✅ | estrela 5 pés com rodízios de eixo correto; visitante com trenó apoiado no piso |
+| Mesas (simples, em L, diretor ×2, arquivo, bancada) | ✅ | tampos chanfrados com veio, saias, pés e calhas; controle remoto da TV = ESTIMADO |
+| Sofá | ✅ | almofadas estofadas com costura e pés |
+| Armários (alto, aéreo, espelhado, aparadores, gaveteiro, estante) | ✅ | portas com puxador, frestas; livros com capa, miolo e lombada |
+| Ar-condicionado (×3) | ✅ | split com aletas, visor e defletor |
 | Quadros de alvarás, quadro elétrico, avisos | ✅ avisos | avisos e placa do extintor com espessura (antes eram só planos) |
-| TV do CFTV, DVR, rack | ⏳ | |
-| Prateleiras e pastas AZ | ⏳ | |
-| Portas (madeira, vidro fumê, vidro com grade) | ⏳ | |
-| Janela alta, persiana, vidro da Administração | ⏳ | |
-| Frigobar, impressora, multifuncional | ⏳ | |
-| Banheiros (simples e da Diretoria) | ⏳ | |
-| Piso e paredes | ⏳ | |
+| TV do CFTV, DVR, rack | ✅ | TV com moldura atrás da tela; rack com LEDs |
+| Prateleiras e pastas AZ | ✅ | pasta AZ com lombada, furo e etiqueta; cores por pasta corrigidas |
+| Portas (madeira, vidro fumê, vidro com grade) | ✅ | folhas e batentes em Blender; grade tijolinho real; letreiro visível |
+| Janela alta, persiana, vidro da Administração | ✅ | persiana com lâminas e bastão |
+| Frigobar, impressora, multifuncional | ✅ | |
+| Banheiros (simples e da Diretoria) | ✅ | vaso com caixa acoplada, bancada com cuba |
+| Piso e paredes | ✅ sem mudança | mantidos (texturas já aprovadas); capacho com textura repetida corrigida |
+
+### Ressalvas honestas do escritório
+- Conferido por 25 vistas de perto antes/depois (`entrega_esc`) e renders dos objetos pequenos.
+- O registro de posições depois dos últimos ajustes (rodízios, bastão da persiana, faixa do
+  capacete) NÃO foi refeito até o fim (processo interrompido). O anterior deu 0 mudanças de
+  posição; os ajustes seguintes não mexem em posição, só em geometria interna da peça.
+- Controle remoto da TV e livros da estante: detalhes ESTIMADOS (não aparecem nas fotos).
 
 ## Em andamento / próximo passo exato
 
-- Próximo: livros da estante (capa, miolo, lombada) e controle remoto da TV já modelados
-  (controle = detalhe ESTIMADO, não aparece nas fotos); conferir de perto os itens ⏳ restantes.
+- Área 3: `src/systems/Driving.js` criado (botão 🚗 Dirigir, teclado W/S/A/D, E/Q marchas,
+  C câmera, F sair; botões de toque; câmbio R·N·1–5; velocímetro; colisão por dois círculos
+  contra bombas, ilhas, colunas, paredes e outros carros). Próximo: testar, publicar, e então
+  detalhar interior dos carros.

@@ -100,7 +100,7 @@ function makeSurface(L, section, { exp = 3.6, expTop = exp, expLow = exp, bottom
   };
 }
 // malha (grade) da superfície em [t0,t1] × [a0,a1]
-function surfGeo(P, t0, t1, a0, a1, nt, na, off = 0, closeA = false) {
+function surfGeo(P, t0, t1, a0, a1, nt, na, off = 0, closeA = false, skip = null) {
   const pos = [], uv = [], idx = [];
   const p = new THREE.Vector3();
   for (let i = 0; i <= nt; i++) for (let j = 0; j <= na; j++) {
@@ -108,6 +108,7 @@ function surfGeo(P, t0, t1, a0, a1, nt, na, off = 0, closeA = false) {
     P(t, a, off, p); pos.push(p.x, p.y, p.z); uv.push(i / nt, j / na);
   }
   for (let i = 0; i < nt; i++) for (let j = 0; j < na; j++) {
+    if (skip && skip(t0 + (t1 - t0) * ((i + 0.5) / nt), a0 + (a1 - a0) * ((j + 0.5) / na))) continue;
     const a = i * (na + 1) + j, b = a + na + 1;
     idx.push(a, b, a + 1, b, b + 1, a + 1);
   }
@@ -217,7 +218,11 @@ export function veiculo(d, ctx) {
   const P = makeSurface(L, bodySec, { expTop: 3.1, expLow: 5.5, arches });
   const Pn = makeSurface(L, bodySec, { expTop: 3.1, expLow: 5.5 }); // sem recorte (elementos altos)
   // ---------------- carroceria
-  const bodyGeo = surfGeo(P, 0, 1, 0, Math.PI * 2, 110, 48);
+  // a tampa do casco sob a cabine é aberta (fica sob o vidro): de dentro do carro aparecem
+  // painel, volante e bancos em vez de um "piso" pintado na altura da cintura
+  const cab0 = spec.cabin[0][0], cab1 = spec.cabin[spec.cabin.length - 1][0];
+  const holeT0 = cab0 + 0.05, holeT1 = cab1 - 0.3 / L - 0.01;
+  const bodyGeo = surfGeo(P, 0, 1, 0, Math.PI * 2, 110, 48, 0, false, (t, a) => t > holeT0 && t < holeT1 && a > 1.0 && a < Math.PI - 1.0);
   const body = new THREE.Mesh(bodyGeo, paint);
   body.castShadow = true; body.receiveShadow = true;
   g.add(body);
@@ -259,6 +264,7 @@ export function veiculo(d, ctx) {
     const wh = wheel(rWheel, 0.25, d.dims.cor === 0x0d0f12 ? 0x9a9da1 : 0x2b2d30, d.dims.modelo === 'super' ? 0xf2c200 : 0xd61f1f);
     wh.position.set(x, rWheel, sz * track);
     if (sz < 0) wh.rotation.y = Math.PI;
+    wh.userData.noMerge = true; wh.userData.side = sz; wh.userData.front = x === Math.max(...wheelX);
     g.add(wh); wheels.push(wh);
   }
   // ---------------- faróis, DRL e lanternas (acompanham a lataria)
@@ -373,6 +379,12 @@ export function veiculo(d, ctx) {
     back.add(rbox(0.09, 0.16, 0.26, 0.04, seatM, { y: 0.68 }));                             // encosto de cabeça
     back.add(box(0.005, 0.5, 0.012, stitchM, { x: 0.052, y: 0.3, shadow: false }));
   }
+  // forro interno: painéis das portas e piso (vistos de dentro ao dirigir)
+  const linerM = new THREE.MeshStandardMaterial({ color: 0x1c1c1f, roughness: 0.8, side: THREE.DoubleSide });
+  for (const [a0, a1] of [[-1.45, 1.02], [Math.PI - 1.02, Math.PI + 1.45]]) g.add(new THREE.Mesh(surfGeo(P, holeT0 - 0.01, holeT1 + 0.01, a0, a1, 24, 10, -0.035), linerM));
+  g.add(rbox((holeT1 - holeT0) * L, 0.025, W * 0.78, 0.01, M('borracha'), { x: -L / 2 + (holeT0 + holeT1) / 2 * L, y: 0.27 }));
+  // parede corta-fogo sob o painel (fecha a vista das rodas dianteiras pelo vão dos pés)
+  g.add(rbox(0.03, 0.56, W * 0.8, 0.012, linerM, { x: -L / 2 + holeT1 * L + 0.06, y: 0.56 }));
   // painel com contorno curvo, console central e alavanca
   const dashX = -L / 2 + c1 * L - 0.3;
   g.add(loft([[-W * 0.42, 0.2, 0.08, 0, 0.8, 3], [-W * 0.3, 0.22, 0.1, 0, 0.82, 3], [0, 0.24, 0.11, -0.02, 0.83, 3], [W * 0.3, 0.22, 0.1, 0, 0.82, 3], [W * 0.42, 0.2, 0.08, 0, 0.8, 3]], intM, { axis: 'z', radial: 14, sub: 2, x: dashX }));
@@ -383,7 +395,47 @@ export function veiculo(d, ctx) {
   const rim = new THREE.Mesh(new THREE.TorusGeometry(0.175, 0.018, 8, 32), intM); rim.rotation.y = Math.PI / 2; sw.add(rim);
   for (const a of [0, Math.PI * 0.65, -Math.PI * 0.65]) { const sp = box(0.02, 0.16, 0.028, intM, { shadow: false }); const pv = group(); pv.rotation.x = a + Math.PI; sp.position.y = 0.08; pv.add(sp); sw.add(pv); }
   const hubSW = cyl(0.05, 0.05, 0.04, intM, { seg: 16, shadow: false }); hubSW.rotation.z = Math.PI / 2; sw.add(hubSW);
+  sw.userData.noMerge = true;
   g.add(sw);
+  // capelinha do quadro de instrumentos, quadro digital ao vivo (velocidade/marcha/giro),
+  // saídas de ar, tela central e pedais — para a vista de dentro ao dirigir
+  const hood = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.34, 20, 1, true, -Math.PI / 2, Math.PI), intM.clone());
+  hood.material.side = THREE.DoubleSide; hood.scale.set(0.55, 1, 0.42); hood.rotation.x = -Math.PI / 2; hood.position.set(dashX - 0.17, 0.93, -0.38); g.add(hood);
+  const clCan = document.createElement('canvas'); clCan.width = 512; clCan.height = 192;
+  const clTex = new THREE.CanvasTexture(clCan); clTex.colorSpace = THREE.SRGBColorSpace;
+  const clM = new THREE.MeshBasicMaterial({ map: clTex, toneMapped: false });
+  const cluster = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.1125), clM);
+  cluster.rotation.y = -Math.PI / 2; cluster.position.set(dashX - 0.185, 0.93, -0.38);
+  cluster.userData.noMerge = true; g.add(cluster);
+  const drawCluster = (kmh = 0, gear = 'N', rpm = 0.12) => {
+    const c = clCan.getContext('2d');
+    c.fillStyle = '#05070a'; c.fillRect(0, 0, 512, 192);
+    const dial = (cx, val, max, label, col) => {
+      c.lineWidth = 9; c.strokeStyle = '#1b2430'; c.beginPath(); c.arc(cx, 104, 72, Math.PI * 0.75, Math.PI * 2.25); c.stroke();
+      c.strokeStyle = col; c.beginPath(); c.arc(cx, 104, 72, Math.PI * 0.75, Math.PI * (0.75 + 1.5 * Math.min(1, val / max))); c.stroke();
+      c.fillStyle = '#9fb3c8'; c.font = '600 15px sans-serif'; c.textAlign = 'center'; c.fillText(label, cx, 178);
+    };
+    dial(96, kmh, 160, 'km/h', '#3fb6ff'); dial(416, rpm, 1, 'x1000 rpm', rpm > 0.85 ? '#ff4040' : '#ffb020');
+    c.fillStyle = '#fff'; c.font = '800 54px sans-serif'; c.textAlign = 'center'; c.fillText(String(Math.round(kmh)), 96, 120);
+    c.font = '800 34px sans-serif'; c.fillText(String(Math.round(rpm * 7)), 416, 118);
+    c.fillStyle = '#fbce07'; c.font = '800 76px sans-serif'; c.fillText(gear, 256, 118);
+    c.fillStyle = '#7d8a99'; c.font = '600 15px sans-serif'; c.fillText('MARCHA', 256, 150);
+    clTex.needsUpdate = true;
+  };
+  drawCluster();
+  // tela central (multimídia) e duas saídas de ar redondas
+  g.add(rbox(0.04, 0.13, 0.2, 0.012, 'metal_preto', { x: dashX - 0.04, y: 0.82, z: 0 }));
+  const scr = plane(0.18, 0.11, emissiveFor('tela_carro', 0x1d3f66, 0.6)); scr.rotation.y = -Math.PI / 2; scr.position.set(dashX - 0.062, 0.82, 0); g.add(scr);
+  for (const z of [-0.62, 0.62, -0.13, 0.13]) {
+    const v = cyl(0.035, 0.035, 0.03, 'metal_preto', { seg: 16, shadow: false }); v.rotation.z = Math.PI / 2; v.position.set(dashX - 0.07, 0.86, z); g.add(v);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.035, 0.005, 6, 20), M('cromado')); ring.rotation.y = Math.PI / 2; ring.position.set(dashX - 0.086, 0.86, z); g.add(ring);
+  }
+  // pedais (embreagem, freio, acelerador) e manopla do câmbio
+  for (const [z, w] of [[-0.5, 0.06], [-0.38, 0.07], [-0.27, 0.04]]) {
+    const ped = rbox(0.012, 0.08, w, 0.004, 'metal_preto', { x: dashX - 0.12, y: 0.3, z }); ped.rotation.z = -0.5; g.add(ped);
+    g.add(cyl(0.006, 0.006, 0.14, 'metal_preto', { x: dashX - 0.08, y: 0.38, z, seg: 6, shadow: false }));
+  }
+  const knob = new THREE.Mesh(new THREE.SphereGeometry(0.028, 14, 10), intM); knob.scale.y = 1.15; knob.position.set(sxp + 0.3, 0.72, 0); g.add(knob);
   // ---------------- portinhola de combustível (lado +Z, traseira)
   const tFlap = 0.2;
   const flapLocal = Pn(tFlap, 0.42, 0, new THREE.Vector3()).clone();
@@ -411,6 +463,8 @@ export function veiculo(d, ctx) {
     openFlap: (open) => { st.flapGoal = open ? 1 : 0; },
     setLights, setEngine: (on) => { st.engine = on; },
     get lights() { return st.lights; },
+    wheels, wheelR: rWheel, steeringWheel: sw, drawCluster,
+    driverEye: new THREE.Vector3(sxp + 0.02, 1.12, -0.38),
   };
   ctx.interact(body, { label: () => (st.lights ? 'Desligar faróis' : 'Ligar faróis'), icon: '🚗', action: () => { setLights(!st.lights); ctx.services.audio?.click(); } });
   ctx.interact(flap, { label: 'Portinhola de combustível', icon: '⛽', action: () => { st.flapGoal = st.flapGoal ? 0 : 1; } });
