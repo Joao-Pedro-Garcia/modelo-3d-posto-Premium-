@@ -150,18 +150,35 @@ function treadTex() {
 }
 function wheel(r, width, rimColor = 0x2b2d30, caliperColor = 0xd61f1f) {
   const g = group('roda');
+  const root = g;   // pinça fica fixa; o resto vai para o grupo que gira
+  const spin = group('roda_gira'); root.add(spin);
   const W = width, rr = r * 0.7;
   // pneu: perfil revolvido (eixo Z após rotação)
   const prof = [[rr, -W / 2 + 0.012], [rr + 0.012, -W / 2], [r - 0.035, -W / 2 - 0.006], [r - 0.01, -W / 2 + 0.02], [r, -W / 2 + 0.05], [r, W / 2 - 0.05], [r - 0.01, W / 2 - 0.02], [r - 0.035, W / 2 + 0.006], [rr + 0.012, W / 2], [rr, W / 2 - 0.012]];
   const tg = new THREE.LatheGeometry(prof.map(([x, y]) => new THREE.Vector2(x, y)), 40);
   tg.rotateX(Math.PI / 2);
   const tire = new THREE.Mesh(tg, new THREE.MeshStandardMaterial({ map: treadTex(), color: 0xffffff, roughness: 0.88, side: THREE.DoubleSide }));
-  tire.castShadow = true; g.add(tire);
+  tire.castShadow = true; spin.add(tire);
+  // gravação genérica no flanco externo (medida e inscrições técnicas, sem marca): texto em
+  // coordenadas polares num anel, levemente em relevo sobre a borracha
+  {
+    const ri = r - 0.066, ro = r - 0.034;
+    const tex = signTexture('flanco_pneu', 512, 512, (c, w) => {
+      c.clearRect(0, 0, w, w); c.fillStyle = '#ffffff'; c.font = '700 22px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      const R = (w / 2) * ((ri + ro) / 2) / ro, txt = '205/55 R17 91V   TUBELESS   RADIAL   M+S   ';
+      for (const off of [0, Math.PI]) {
+        let a = off;
+        for (const ch of txt) { c.save(); c.translate(w / 2 + Math.cos(a) * R, w / 2 - Math.sin(a) * R); c.rotate(-a + Math.PI / 2); c.fillText(ch, 0, 0); c.restore(); a -= 0.034; }
+      }
+    });
+    const ring = new THREE.Mesh(new THREE.RingGeometry(ri, ro, 48, 1), new THREE.MeshStandardMaterial({ color: 0x3c3c3e, alphaMap: tex, transparent: true, alphaTest: 0.4, roughness: 0.85 }));
+    ring.position.z = W / 2 + 0.0062; g.add(ring);
+  }
   const rimM = new THREE.MeshStandardMaterial({ color: rimColor, metalness: 0.9, roughness: 0.22, side: THREE.DoubleSide });
   // tambor e aba do aro
   const barrel = new THREE.Mesh(new THREE.CylinderGeometry(rr - 0.004, rr - 0.004, W * 0.92, 32, 1, true), rimM);
-  barrel.rotation.x = Math.PI / 2; g.add(barrel);
-  const lip = new THREE.Mesh(new THREE.TorusGeometry(rr, 0.008, 6, 40), rimM); lip.position.z = W * 0.44; g.add(lip);
+  barrel.rotation.x = Math.PI / 2; spin.add(barrel);
+  const lip = new THREE.Mesh(new THREE.TorusGeometry(rr, 0.008, 6, 40), rimM); lip.position.z = W * 0.44; spin.add(lip);
   // raios duplos (5×2), côncavos
   const spokeShape = [[0.0, -0.022], [rr - 0.09, -0.015], [rr - 0.05, -0.02], [rr - 0.05, 0.02], [rr - 0.09, 0.015], [0.0, 0.022]];
   for (let i = 0; i < 5; i++) for (const off of [-0.16, 0.16]) {
@@ -170,15 +187,15 @@ function wheel(r, width, rimColor = 0x2b2d30, caliperColor = 0xd61f1f) {
     for (let k = 0; k < p.count; k++) { const x = p.getX(k); p.setZ(k, p.getZ(k) + 0.03 * (1 - x / rr)); }
     sp.geometry.computeVertexNormals();
     const piv = group(); piv.rotation.z = (i / 5) * Math.PI * 2 + off; piv.position.z = W * 0.34;
-    sp.position.x = 0.035; piv.add(sp); g.add(piv);
+    sp.position.x = 0.035; piv.add(sp); spin.add(piv);
   }
   // cubo, porcas e calota
-  const hub = cyl(0.065, 0.075, 0.05, rimM, { z: W * 0.38, seg: 20 }); hub.rotation.x = Math.PI / 2; g.add(hub);
+  const hub = cyl(0.065, 0.075, 0.05, rimM, { z: W * 0.38, seg: 20 }); hub.rotation.x = Math.PI / 2; spin.add(hub);
   for (let i = 0; i < 5; i++) {
     const a = (i / 5) * Math.PI * 2 + 0.3;
-    const nut = cyl(0.009, 0.009, 0.02, 'cromado', { x: Math.cos(a) * 0.048, y: Math.sin(a) * 0.048, z: W * 0.41, seg: 6, shadow: false }); nut.rotation.x = Math.PI / 2; g.add(nut);
+    const nut = cyl(0.009, 0.009, 0.02, 'cromado', { x: Math.cos(a) * 0.048, y: Math.sin(a) * 0.048, z: W * 0.41, seg: 6, shadow: false }); nut.rotation.x = Math.PI / 2; spin.add(nut);
   }
-  const capC = cyl(0.028, 0.028, 0.012, new THREE.MeshStandardMaterial({ color: 0x111111, metalness: 0.5, roughness: 0.3 }), { z: W * 0.415, seg: 18, shadow: false }); capC.rotation.x = Math.PI / 2; g.add(capC);
+  const capC = cyl(0.028, 0.028, 0.012, new THREE.MeshStandardMaterial({ color: 0x111111, metalness: 0.5, roughness: 0.3 }), { z: W * 0.415, seg: 18, shadow: false }); capC.rotation.x = Math.PI / 2; spin.add(capC);
   // disco de freio ventilado (com furos) e pinça em arco
   const discTex = signTexture('disco_freio2', 256, 256, (c, w, h) => {
     const cx = w / 2, cy = h / 2;
@@ -196,12 +213,13 @@ function wheel(r, width, rimColor = 0x2b2d30, caliperColor = 0xd61f1f) {
     c.strokeStyle = '#5e6266'; c.lineWidth = 5; c.beginPath(); c.arc(cx, cy, 125, 0, 7); c.stroke();
   });
   const disc = new THREE.Mesh(new THREE.CircleGeometry(rr - 0.03, 32), new THREE.MeshStandardMaterial({ map: discTex, metalness: 0.8, roughness: 0.45, side: THREE.DoubleSide }));
-  disc.position.z = W * 0.08; g.add(disc);
+  disc.position.z = W * 0.08; spin.add(disc);
   const cs = new THREE.Shape();
   const r0 = rr - 0.085, r1 = rr - 0.025, a0 = 2.2, a1 = 2.95;
   cs.absarc(0, 0, r1, a0, a1, false); cs.absarc(0, 0, r0, a1, a0, true); cs.closePath();
   const cal = new THREE.Mesh(new THREE.ExtrudeGeometry(cs, { depth: 0.07, bevelEnabled: true, bevelSize: 0.008, bevelThickness: 0.008, bevelSegments: 2 }), new THREE.MeshStandardMaterial({ color: caliperColor, roughness: 0.35 }));
-  cal.position.z = W * 0.02; g.add(cal);
+  cal.position.z = W * 0.02; root.add(cal);
+  root.userData.spin = spin;
   return g;
 }
 
@@ -214,7 +232,15 @@ export function veiculo(d, ctx) {
   const wheelX = [wb / 2 + 0.02, -wb / 2 - 0.05];
   const arches = [];
   for (const x of wheelX) arches.push({ x, y: rWheel, R: rWheel + 0.06, zIn: track - 0.2 });
-  const bodySec = (t) => { const [hw, y0, y1] = interp(spec.body, t); return [hw * hwMax, y0, y1]; };
+  // pontas arredondadas: nos últimos 7,5 % do comprimento a seção estreita em quarto de elipse
+  // (para-choques com quina viva viravam uma "tampa" chapada). O comprimento não muda.
+  const ROUND = 0.075;
+  const endK = (t) => { const u = t < ROUND ? (ROUND - t) / ROUND : t > 1 - ROUND ? (t - 1 + ROUND) / ROUND : 0; return Math.sqrt(1 - u * u); };
+  const bodySec = (t) => {
+    const [hw, y0, y1] = interp(spec.body, t), k = endK(t);
+    const cy = (y0 + y1) / 2, ry = (y1 - y0) / 2, kh = 0.92 + 0.08 * k, kw = 0.56 + 0.44 * k;
+    return [hw * hwMax * kw, cy - ry * kh, cy + ry * kh];
+  };
   const P = makeSurface(L, bodySec, { expTop: 3.1, expLow: 5.5, arches });
   const Pn = makeSurface(L, bodySec, { expTop: 3.1, expLow: 5.5 }); // sem recorte (elementos altos)
   // ---------------- carroceria
@@ -286,23 +312,53 @@ export function veiculo(d, ctx) {
     for (const tD of [c0 + 0.03, c1 - 0.05]) g.add(new THREE.Mesh(surfGeo(P, tD - 0.0018, tD + 0.0018, a0 < 1 ? -0.5 : Math.PI - 1.15, a0 < 1 ? 1.15 : Math.PI + 0.5, 1, 14, 0.0025), blackM));
   }
   const [rhw, , rTop] = interp(spec.body, 0.02);
-  g.add(rbox(0.04, 0.045, rhw * hwMax * 1.2, 0.015, tailM, { x: rear + 0.02, y: rTop - 0.13 }));
+  const hwAt = (t) => bodySec(t)[0];   // meia-largura real (com as pontas arredondadas)
+  g.add(rbox(0.04, 0.045, hwAt(0.004) * 1.7, 0.015, tailM, { x: rear + 0.02, y: rTop - 0.13 }));
+  // lentes de projetor nos faróis (anel cromado + lente bombeada) e faróis de neblina no
+  // para-choque: cada peça orientada pela normal da lataria naquele ponto
+  {
+    const lensM = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.02, transmission: 0.6, thickness: 0.01, clearcoat: 1, emissive: 0xfff4dc, emissiveIntensity: 0 });
+    lensM.userData.nightGlow = 2.5;
+    const chromeM = M('cromado');
+    const place = (mesh, t, a, off) => {
+      const p0 = Pn(t, a, off, new THREE.Vector3()), p1 = Pn(t, a, off + 0.05, new THREE.Vector3());
+      mesh.position.copy(p0); mesh.lookAt(p0.clone().add(p1.sub(p0))); g.add(mesh);
+    };
+    for (const [a0, a1] of [[0.3, 0.78], [Math.PI - 0.78, Math.PI - 0.3]]) {
+      const am = (a0 + a1) / 2;
+      for (const [t, da] of [[0.947, 0.07], [0.962, -0.07]]) {
+        place(new THREE.Mesh(new THREE.TorusGeometry(0.019, 0.0035, 6, 20), chromeM), t, am + (a0 < 1 ? da : -da), 0.006);
+        const lens = new THREE.Mesh(new THREE.SphereGeometry(0.017, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), lensM);
+        lens.rotation.x = Math.PI / 2; lens.scale.set(1, 0.45, 1);
+        const holder = group(); holder.add(lens); place(holder, t, am + (a0 < 1 ? da : -da), 0.005);
+      }
+      // farol de neblina: aro preto + lente, na quina baixa do para-choque
+      const fa = a0 < 1 ? -0.42 : Math.PI + 0.42;
+      place(new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.007, 6, 22), blackM), 0.982, fa, 0.004);
+      const fl = new THREE.Mesh(new THREE.CircleGeometry(0.027, 20), lensM); place(fl, 0.982, fa, 0.005);
+    }
+  }
   // grade/entrada de ar dianteira (colmeia) e splitter
   const honey = signTexture('grade_colmeia', 128, 64, (c, w, h) => {
     c.fillStyle = '#050505'; c.fillRect(0, 0, w, h); c.strokeStyle = '#2a2a2a'; c.lineWidth = 1.5;
     for (let y = 0; y < h + 8; y += 8) for (let x = 0; x < w + 8; x += 10) { const ox = (y / 8) % 2 ? 5 : 0; c.beginPath(); for (let k = 0; k < 6; k++) { const an = k * Math.PI / 3; c.lineTo(x + ox + Math.cos(an) * 4, y + Math.sin(an) * 4); } c.closePath(); c.stroke(); }
   });
   const [fhw, fy0, fy1] = interp(spec.body, 1);
-  const grille = rbox(0.03, (fy1 - fy0) * 0.62, fhw * hwMax * 1.5, 0.02, new THREE.MeshStandardMaterial({ map: honey, roughness: 0.6 }), { x: front - 0.005, y: fy0 + (fy1 - fy0) * 0.38 });
+  const grille = rbox(0.03, (fy1 - fy0) * 0.62, hwAt(0.996) * 1.5, 0.02, new THREE.MeshStandardMaterial({ map: honey, roughness: 0.6 }), { x: front - 0.005, y: fy0 + (fy1 - fy0) * 0.38 });
   g.add(grille);
-  g.add(rbox(0.18, 0.025, fhw * hwMax * 1.85, 0.01, blackM, { x: front - 0.06, y: fy0 - 0.03 }));
+  g.add(rbox(0.18, 0.025, hwAt(0.985) * 1.9, 0.01, blackM, { x: front - 0.06, y: fy0 - 0.03 }));
   // difusor e escapamentos
-  g.add(rbox(0.22, 0.1, rhw * hwMax * 1.5, 0.02, blackM, { x: rear + 0.1, y: 0.3 }));
-  for (let k = 0; k < 4; k++) g.add(box(0.12, 0.08, 0.006, blackM, { x: rear + 0.1, y: 0.27, z: -0.45 + k * 0.3, shadow: false }));
+  const difW = hwAt(0.022) * 1.6;
+  g.add(rbox(0.22, 0.1, difW, 0.02, blackM, { x: rear + 0.1, y: 0.3 }));
+  for (let k = 0; k < 4; k++) {   // aletas com perfil em rampa (altas atrás, somem para a frente)
+    const fin = extrude([[-0.06, -0.04], [0.06, -0.04], [0.06, -0.025], [-0.05, 0.04], [-0.06, 0.04]], 0.006, blackM, { bevel: 0.0015, bevelSeg: 1, x: rear + 0.1, y: 0.27, z: (-0.45 + k * 0.3) * Math.min(1, difW / 1.2) });
+    fin.castShadow = false; g.add(fin);
+  }
   for (const s of [-1, 1]) for (const k of [0, 1]) {
     const ex = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.12, 18, 1, true), new THREE.MeshStandardMaterial({ color: 0xcfd2d6, metalness: 1, roughness: 0.15, side: THREE.DoubleSide }));
-    ex.rotation.z = Math.PI / 2; ex.position.set(rear + 0.03, 0.3, s * (0.35 + k * 0.11)); g.add(ex);
-    const inner = cyl(0.04, 0.04, 0.01, blackM, { x: rear + 0.06, y: 0.3, z: s * (0.35 + k * 0.11), seg: 14, shadow: false }); inner.rotation.z = Math.PI / 2; g.add(inner);
+    const exZ = s * (0.35 + k * 0.11) * Math.min(1, (difW / 2 - 0.06) / 0.57);
+    ex.rotation.z = Math.PI / 2; ex.position.set(rear + 0.03, 0.3, exZ); g.add(ex);
+    const inner = cyl(0.04, 0.04, 0.01, blackM, { x: rear + 0.06, y: 0.3, z: exZ, seg: 14, shadow: false }); inner.rotation.z = Math.PI / 2; g.add(inner);
   }
   // placa (Mercosul genérica)
   const plateTex = signTexture('placa_' + d.id, 256, 84, (c, Wd, Hh) => { c.fillStyle = '#fff'; c.fillRect(0, 0, Wd, Hh); c.fillStyle = '#1b3f9a'; c.fillRect(0, 0, Wd, 18); c.fillStyle = '#fff'; c.font = '700 12px sans-serif'; c.fillText('BRASIL', 100, 14); c.fillStyle = '#111'; c.font = `800 44px ${BOLD_FONT}`; c.textAlign = 'center'; c.fillText(`PST${d.posicao || 0}A${10 + (d.posicao || 0) * 7}`, Wd / 2, 70); });
@@ -323,6 +379,8 @@ export function veiculo(d, ctx) {
     // eixo x da seção: largura (rx) na direção Z, altura (rz) em Y
     shell.position.set(mx, mTop + 0.09, mz); g.add(shell);
     const glassMir = new THREE.Mesh(new THREE.CircleGeometry(0.048, 18), mirM); glassMir.scale.set(1, 0.8, 1); glassMir.position.set(mx - 0.077, mTop + 0.09, mz); glassMir.rotation.y = -Math.PI / 2; g.add(glassMir);
+    // pisca em LED na borda externa da carcaça (âmbar)
+    const led = rbox(0.07, 0.007, 0.008, 0.003, emissiveFor('pisca_espelho', 0xffa21a, 0.4), { x: mx + 0.005, y: mTop + 0.075, z: mz + s * 0.053, shadow: false }); g.add(led);
   }
   // vincos (frestas) do capô e da tampa traseira: transversais junto ao para-brisa/vidro
   // traseiro e longitudinais ao longo dos para-lamas — sobre a própria lataria
@@ -360,8 +418,10 @@ export function veiculo(d, ctx) {
     const wing = extrude([[-0.14, 0], [0.12, 0.015], [0.14, 0.03], [-0.1, 0.035], [-0.14, 0.02]], W * 0.88, wingM, { y: sTop + 0.17, x: sx, curveSeg: 2 });
     g.add(wing);
     for (const s of [-1, 1]) {
-      g.add(box(0.12, 0.18, 0.02, 'metal_preto', { x: sx, y: sTop + 0.09, z: s * 0.55 }));
-      g.add(box(0.3, 0.1, 0.012, wingM, { x: sx, y: sTop + 0.2, z: s * W * 0.44 }));
+      // suporte em pescoço de cisne (perfil afinado e boleado) e placa lateral recortada
+      const post = extrude([[-0.06, 0], [0.06, 0], [0.035, 0.09], [0.02, 0.18], [-0.02, 0.18], [-0.045, 0.09]], 0.02, 'metal_preto', { bevel: 0.004, bevelSeg: 2, curveSeg: 3, x: sx, y: sTop, z: s * 0.55 });
+      g.add(post);
+      g.add(extrude([[-0.15, -0.035], [0.13, -0.05], [0.16, 0.02], [0.1, 0.05], [-0.14, 0.045]], 0.008, wingM, { bevel: 0.002, bevelSeg: 1, curveSeg: 3, x: sx, y: sTop + 0.2, z: s * W * 0.44 }));
     }
   }
   // ---------------- interior (visível pelos vidros)
@@ -387,7 +447,9 @@ export function veiculo(d, ctx) {
   g.add(rbox(0.03, 0.56, W * 0.8, 0.012, linerM, { x: -L / 2 + holeT1 * L + 0.06, y: 0.56 }));
   // painel com contorno curvo, console central e alavanca
   const dashX = -L / 2 + c1 * L - 0.3;
-  g.add(loft([[-W * 0.42, 0.2, 0.08, 0, 0.8, 3], [-W * 0.3, 0.22, 0.1, 0, 0.82, 3], [0, 0.24, 0.11, -0.02, 0.83, 3], [W * 0.3, 0.22, 0.1, 0, 0.82, 3], [W * 0.42, 0.2, 0.08, 0, 0.8, 3]], intM, { axis: 'z', radial: 14, sub: 2, x: dashX }));
+  // largura do painel limitada à cabine (antes passava ~10 cm de cada lado e aparecia por fora)
+  const dw = Math.min(W * 0.42, interp(spec.cabin, (dashX + L / 2) / L)[0] * hwMax * 0.9);
+  g.add(loft([[-dw, 0.2, 0.08, 0, 0.8, 3], [-dw * 0.72, 0.22, 0.1, 0, 0.82, 3], [0, 0.24, 0.11, -0.02, 0.83, 3], [dw * 0.72, 0.22, 0.1, 0, 0.82, 3], [dw, 0.2, 0.08, 0, 0.8, 3]], intM, { axis: 'z', radial: 14, sub: 2, x: dashX }));
   g.add(rbox(0.6, 0.18, 0.2, 0.04, intM, { x: sxp + 0.15, y: 0.5 }));
   g.add(cyl(0.012, 0.012, 0.12, 'cromado', { x: sxp + 0.3, y: 0.64, seg: 8, shadow: false }));
   // volante (aro, 3 raios, cubo) do lado esquerdo (motorista: -Z)
@@ -424,7 +486,7 @@ export function veiculo(d, ctx) {
   // tela central (multimídia) e duas saídas de ar redondas
   g.add(rbox(0.04, 0.13, 0.2, 0.012, 'metal_preto', { x: dashX - 0.04, y: 0.82, z: 0 }));
   const scr = plane(0.18, 0.11, emissiveFor('tela_carro', 0x1d3f66, 0.6)); scr.rotation.y = -Math.PI / 2; scr.position.set(dashX - 0.062, 0.82, 0); g.add(scr);
-  for (const z of [-0.62, 0.62, -0.13, 0.13]) {
+  for (const z of [-dw * 0.86, dw * 0.86, -0.13, 0.13]) {
     const v = cyl(0.035, 0.035, 0.03, 'metal_preto', { seg: 16, shadow: false }); v.rotation.z = Math.PI / 2; v.position.set(dashX - 0.07, 0.86, z); g.add(v);
     const ring = new THREE.Mesh(new THREE.TorusGeometry(0.035, 0.005, 6, 20), M('cromado')); ring.rotation.y = Math.PI / 2; ring.position.set(dashX - 0.086, 0.86, z); g.add(ring);
   }

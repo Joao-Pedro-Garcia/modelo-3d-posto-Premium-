@@ -179,7 +179,7 @@ export class Driving {
     // rodas girando e dianteiras esterçando
     const w = this.api.wheels || [];
     for (const wh of w) {
-      wh.rotation.z -= (this.v * dt / (this.api.wheelR || 0.33)) * (wh.userData.side || 1);
+      (wh.userData.spin || wh).rotation.z -= (this.v * dt / (this.api.wheelR || 0.33)) * (wh.userData.side || 1);
       if (wh.userData.front) wh.rotation.y = (wh.userData.side < 0 ? Math.PI : 0) + this.steer;
     }
     if (this.api.steeringWheel) this.api.steeringWheel.rotation.x = this.swBase - this.steer * 4.5;
