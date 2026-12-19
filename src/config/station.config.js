@@ -294,7 +294,7 @@ SITE.ilhas.pontos.forEach((_, i) => {
     const posNum = i * 2 + 1 + k, id3 = String(posNum).padStart(3, '0');
     const m = carModels[posNum - 1];
     add({ id: `VEICULO_${id3}`, nome: `${m.nome} — posição ${posNum}`, tipo: 'veiculo', ambiente: 'Pátio', pos: (([x, z]) => [x, 0, z])(ilhaPonto(i, -0.2, lado * 2.6)), rot: [0, (lado < 0 ? 0 : 180) + IL.rot, 0], dims: { modelo: m.modelo, cor: m.cor }, material: 'pintura_carro', posicao: posNum, bomba: `BOMBA_${String(i + 1).padStart(3, '0')}`, status: 'criado' });
-    add({ id: `FRENTISTA_${id3}`, nome: `Frentista da posição ${posNum}`, tipo: 'frentista', ambiente: 'Pátio', pos: (([x, z]) => [x, 0, z])(ilhaPonto(i, 0.75, lado * 1.25)), rot: [0, (lado < 0 ? 200 : -20) + IL.rot, 0], dims: { variante: posNum }, material: 'tecido_preto', posicao: posNum, status: 'criado' });
+    add({ id: `FRENTISTA_${id3}`, nome: `Frentista da posição ${posNum}`, tipo: 'frentista', ambiente: 'Pátio', pos: (([x, z]) => [x, 0, z])(ilhaPonto(i, 0.75, lado * 1.25)), rot: [0, (lado < 0 ? 200 : -20) + IL.rot, 0], dims: { variante: posNum, ...(posNum === 1 ? { uniforme: 'branco' } : {}) }, material: 'tecido_preto', posicao: posNum, status: 'criado' });
   });
 });
 

@@ -1,6 +1,6 @@
 import os
-# Ordem: baixe o modelo (Sketchfab 42da3640654a42c78d0fbb4b265391c9, CC BY) em $FR_DIR/dl/;
-# blender -b -P frentista_rotulos.py; blender -b -P frentista_alturas.py; rasterize (ver frentista_pintura.py);
+# Ordem: modelo do Sketchfab (42da3640654a42c78d0fbb4b265391c9, CC BY) em $FR_DIR/dl/; pecten.png em $FR_DIR;
+# blender -b -P frentista_rotulos.py; blender -b -P frentista_alturas.py; blender -b -P frentista_posicoes.py;
 # python3 frentista_pintura.py; blender -b -P frentista.py -- saida.glb saida.blend; gltf-transform optimize (meshopt, webp 1024).
 # frentista: modelo "Mapontes v2" (Marcelo-Apontes, CC BY) com uniforme repintado,
 # boné vermelho modelado aqui, malha reduzida e só as animações usadas.
@@ -81,7 +81,7 @@ bmesh.ops.create_uvsphere(bm,u_segments=40,v_segments=20,radius=1)
 bmesh.ops.delete(bm,geom=[v for v in bm.verts if v.co.z< -1e-4],context='VERTS')
 for v in bm.verts:
     ang=math.atan2(v.co.y,v.co.x); seam=1-0.035*max(0,math.cos(6*ang))**40*(1-abs(v.co.z))
-    v.co.x*=rx*1.07*seam; v.co.y*=ry*1.03*seam; v.co.z*=(zt-zb)*1.0*(1-0.012*(1-max(0,math.cos(6*ang))**40))
+    v.co.x*=rx*1.07*seam; v.co.y*=ry*1.03*seam; v.co.z*=(zt-zb)*1.14*(1-0.012*(1-max(0,math.cos(6*ang))**40))
     v.co.x+=cx; v.co.y+=cy+0.004*0; v.co.z+=zb
 crown=bpy.data.meshes.new('bone_copa'); bm.to_mesh(crown); bm.free()
 oc=bpy.data.objects.new('bone_copa',crown); bpy.context.collection.objects.link(oc)
@@ -113,10 +113,49 @@ for o in (oc,ob,btn):
     bpy.context.view_layer.objects.active=o; o.select_set(True)
     for m in list(o.modifiers): bpy.ops.object.modifier_apply(modifier=m.name)
     bpy.ops.object.shade_smooth()
+# logotipo Shell na frente da copa: faixa que acompanha a curvatura, 0,8 mm acima do tecido
+logo_mat=bpy.data.materials.new('bone_logo'); logo_mat.use_nodes=True
+nt=logo_mat.node_tree; bsdf=nt.nodes['Principled BSDF']
+ti=nt.nodes.new('ShaderNodeTexImage'); ti.image=bpy.data.images.load(D+'pecten.png'); ti.image.pack()
+nt.links.new(ti.outputs['Color'],bsdf.inputs['Base Color']); nt.links.new(ti.outputs['Alpha'],bsdf.inputs['Alpha'])
+bsdf.inputs['Roughness'].default_value=0.6
+logo_mat.blend_method='BLEND' if hasattr(logo_mat,'blend_method') else None
+RX,RY,RZ=rx*1.07,ry*1.03,(zt-zb)*1.14
+LH=0.031; LW=LH*1.13            # ≈ 5,5 × 6,2 cm reais
+bm=bmesh.new(); uvl=bm.loops.layers.uv.new('UVMap')
+NU,NV=10,8; G=[]
+for j in range(NV+1):
+    zz=zb+0.012+LH*j/NV; el=math.asin(min(0.999,(zz-zb)/RZ))
+    row=[]
+    for i in range(NU+1):
+        a=(i/NU-0.5)*LW/(RX*math.cos(el))      # azimute a partir de −Y
+        k=1.0+(0.0045+0.0008)/min(RX,RY)   # casca do boné tem 4,5 mm para fora
+        row.append(bm.verts.new((cx+RX*math.cos(el)*math.sin(a)*k, cy-RY*math.cos(el)*math.cos(a)*k, zb+RZ*math.sin(el)*k)))
+    G.append(row)
+for j in range(NV):
+    for i in range(NU):
+        f=bm.faces.new((G[j][i],G[j][i+1],G[j+1][i+1],G[j+1][i]))
+        for l,(ii,jj) in zip(f.loops,((i,j),(i+1,j),(i+1,j+1),(i,j+1))): l[uvl].uv=(ii/NU, jj/NV)
+lm=bpy.data.meshes.new('bone_logo'); bm.to_mesh(lm); bm.free()
+lo=bpy.data.objects.new('bone_logo',lm); bpy.context.collection.objects.link(lo); lo.data.materials.append(logo_mat)
+lo.matrix_world=CAPM@lo.matrix_world
+bpy.context.view_layer.objects.active=lo; lo.select_set(True); bpy.ops.object.shade_smooth()
+# assenta o logotipo na casca do boné: raio de fora para dentro até a superfície, +1 mm
+from mathutils.bvhtree import BVHTree
+dg=bpy.context.evaluated_depsgraph_get()
+bvh=BVHTree.FromObject(oc, dg)   # copa já com espessura (coords do objeto = mundo, matriz aplicada abaixo)
+inv=oc.matrix_world.inverted(); ctr_l=sum((v.co for v in oc.data.vertices), mathutils.Vector())/len(oc.data.vertices)
+for v in lo.data.vertices:
+    pw=inv@(lo.matrix_world@v.co); d=(pw-ctr_l).normalized()
+    hit=bvh.ray_cast(pw+d*0.05, -d, 0.2)
+    if hit[0] is not None: v.co=lo.matrix_world.inverted()@(oc.matrix_world@(hit[0]+d*0.0012))
 # une as 3 peças e prende ao osso da cabeça
 bpy.ops.object.select_all(action='DESELECT')
-for o in (oc,ob,btn): o.select_set(True)
+for o in (oc,ob,btn,lo): o.select_set(True)
+for o in (oc,ob,btn):
+    if not o.data.uv_layers: o.data.uv_layers.new(name='UVMap')
 bpy.context.view_layer.objects.active=oc; bpy.ops.object.join(); oc.name='frentista_bone'
+uvl_=oc.data.uv_layers['UVMap']; uvl_.active=True; uvl_.active_render=True
 mwo=oc.matrix_world.copy()
 oc.parent=arm; oc.parent_type='BONE'; oc.parent_bone='mixamorig:Head_35'
 bpy.context.view_layer.update(); oc.matrix_world=mwo

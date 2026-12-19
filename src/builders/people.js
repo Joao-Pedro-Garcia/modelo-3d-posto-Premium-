@@ -14,6 +14,13 @@ import * as THREE from 'three';
 import { group, sphere, loft, loftGeo, tube, extrude, mergeChildren, rbox, box, decal } from './helpers.js';
 import { signTexture, BOLD_FONT, drawPecten, rand } from '../core/Textures.js';
 import { skinnedAsset } from '../core/Assets.js';
+import brancoUrl from '../assets/sketchfab/frentista_branco.webp?url';
+// uniforme branco (um frentista): mesma textura repintada com a camisa branca e o logotipo
+let _branco = null;
+function uniformeBranco() {
+  if (!_branco) { _branco = new THREE.TextureLoader().load(brancoUrl); _branco.flipY = false; _branco.colorSpace = THREE.SRGBColorSpace; }
+  return _branco;
+}
 
 const SKINS = [0xc58c64, 0x8d5a3b, 0xe0b18f, 0x6e4530, 0xd49a72, 0xa86c49];
 const HAIR = [0x1b1410, 0x2a1d15, 0x0d0d0d, 0x3b2a1c, 0x161616, 0x4a3524];
@@ -443,9 +450,19 @@ function frentistaPronto(d, ctx, { scene: model, clips }, v) {
   model.position.y -= bb.min.y * k;
   model.position.x -= ((bb.min.x + bb.max.x) / 2) * k; model.position.z -= ((bb.min.z + bb.max.z) / 2) * k;
   let body = null;
+  const branco = d.dims.uniforme === 'branco';
   model.traverse((o) => {
     if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; o.userData.noMerge = true; }
     if (o.isSkinnedMesh) body = o;
+    if (branco && o.isMesh) {
+      const ms = Array.isArray(o.material) ? o.material : [o.material];
+      const novo = ms.map((m) => {
+        if (m.name === 'frentista_pele_uniforme') { const c = m.clone(); c.map = uniformeBranco(); return c; }
+        if (m.name === 'bone_vermelho') { const c = m.clone(); c.color.set(0xeeeeea); return c; }
+        return m;
+      });
+      o.material = Array.isArray(o.material) ? novo : novo[0];
+    }
   });
   const bone = (n) => { let b = null; model.traverse((o) => { if (!b && o.isBone && o.name.replace(/[^A-Za-z]/g, '').endsWith(n)) b = o; }); return b; };
   const upArm = bone('mixamorigLeftArm'), foreArm = bone('mixamorigLeftForeArm'), handB = bone('mixamorigLeftHand'), headB = bone('mixamorigHead');

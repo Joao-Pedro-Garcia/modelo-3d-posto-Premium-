@@ -46,10 +46,29 @@ sh=np.ones(lab.shape,np.float32)
 for part in (shirt&orange, shirt&~orange):
     if part.sum()>100: sh[part]=np.clip(shade(part,14),0.86,1.12)[part]
 sh=np.where(shirt,ndimage.gaussian_filter(sh,2),sh); ph=shade(pants,6)*np.clip(fine(pants),0.94,1.06)
-out[shirt]=np.clip(red*(sh[shirt,None])+noise[shirt,None],0,1)
 out[pants]=np.clip(khaki*(ph[pants,None])+noise[pants,None],0,1)
-Image.fromarray((out*255).astype(np.uint8)).save(D+'tex0_uniforme.jpg',quality=92)
-Image.fromarray((out*255).astype(np.uint8)).resize((768,768)).save(D+'tex0_uniforme_p.png')
+# ---- logotipo Shell (pecten) projetado no peito esquerdo e nas costas, pelo mapa de posições
+PM=np.load(D+'posmap.npy'); NM=np.load(D+'nmap.npy'); MM=np.load(D+'pmask.npy')
+PECT=np.asarray(Image.open(D+'../pecten.png').convert('RGBA')).astype(np.float32)/255   # pecten.png: blender/pecten_png.py
+def stamp(img, cx, cz, h, front):
+    w=h*PECT.shape[1]/PECT.shape[0]
+    x,y,z=PM[...,0],PM[...,1],PM[...,2]
+    u=((x-cx) if front else (cx-x))/w+0.5; v=(cz-z)/h+0.5
+    sel=MM&shirt&(u>=0)&(u<1)&(v>=0)&(v<1)&((NM[...,1]<-0.35) if front else (NM[...,1]>0.35))
+    iu=np.clip((u[sel]*PECT.shape[1]).astype(int),0,PECT.shape[1]-1); iv=np.clip((v[sel]*PECT.shape[0]).astype(int),0,PECT.shape[0]-1)
+    c=PECT[iv,iu]; a=c[:,3:4]
+    tint=np.clip(sh[sel,None],0.9,1.08)        # mantém a sombra das dobras do tecido sobre o bordado
+    img[sel]=img[sel]*(1-a)+c[:,:3]*tint*a
+def variante(cor, nome):
+    img=out.copy()
+    img[shirt]=np.clip(cor*(sh[shirt,None])+noise[shirt,None],0,1)
+    stamp(img, 0.17, 2.04, 0.12, True)     # peito esquerdo (≈ 7,5 cm)
+    stamp(img, 0.0, 2.0, 0.28, False)      # costas (≈ 17 cm)
+    img=np.clip(img,0,1)                   # sem estouro (amarelo × sombra > 1 virava verde no uint8)
+    Image.fromarray((img*255).astype(np.uint8)).save(D+nome+'.jpg',quality=92)
+    Image.fromarray((img*255).astype(np.uint8)).resize((768,768)).save(D+nome+'_p.png')
+variante(red, 'tex0_uniforme')
+variante(np.array([0.93,0.93,0.91],np.float32), 'tex0_branco')   # uniforme branco (um frentista)
 print('camisa',shirt.mean(),'calca',pants.mean())
 
 # relevo (normal map): camisa e calça sem os emblemas/letras do uniforme original
