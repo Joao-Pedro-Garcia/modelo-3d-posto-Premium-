@@ -112,6 +112,19 @@ Legenda: ✅ passou · 🔧 refazer · ⏳ a conferir
   código sobre a animação (aproximado); um frentista fica a ≈30 cm da lateral do carro mais largo.
   Renders: `docs/entregas/frentista*.jpg`, `carros_*.jpg`.
 
+## 2b. Escritório — mais detalhes (19/12)
+
+- Comparado com os 10 quadros dos vídeos (`docs/entregas/escritorio_detalhes*.jpg`). Peças novas em
+  `blender/escritorio_g.py` → `escritorio_g.glb` (46 KB), colocadas pelo elemento `DETALHES_ESC_001`:
+  tomadas 4×2 com dois módulos de 3 pinos (furos de verdade) e interruptores de tecla nas paredes
+  (posição achada por raio até a parede), grampeador, régua de 30 cm com marcas, celular e folhas
+  soltas na mesa do diretor, duas caixas-arquivo de polionda e dois porta-retratos na estante.
+- Capacete sobre o armário refeito (era uma "cúpula"): casco integral com abertura dos olhos e do
+  pescoço, forro, queixeira com respiros, viseira fumê curva com pivôs, aerofólio, faixa branca e
+  saia preta. Registro: só a peça `armario_alto` mudou, caixa igual a 1 mm.
+- Estimado: posições exatas das tomadas (só algumas aparecem nos vídeos), cores das caixas e
+  a foto do porta-retrato (paisagem genérica). Caixas-arquivo com 28 cm de fundo (cabem no nicho).
+
 ## Em andamento / próximo passo exato
 
-- Escritório — detalhar ainda mais (pedido do proprietário em 19/12), depois Testeira (área 5).
+- Próximo: Testeira (área 5), depois Loja (revisão, área 6), Troca de óleo (7), Bombas (8), Pista (9), Forro (10).

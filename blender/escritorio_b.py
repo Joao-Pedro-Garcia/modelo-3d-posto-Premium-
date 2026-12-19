@@ -105,23 +105,74 @@ for (y0, y1) in ((0.04, 0.42), (0.46, 0.86), (0.9, h + 0.04)):
         C += puxador_barra(s * 0.03, (y0 + y1) / 2, z + 0.004, min(0.4, y1 - y0 - 0.1), False, 1)
         for yy in (y0 + 0.06, y1 - 0.06):   # dobradiças caneco (cabeças visíveis no canto)
             C.append(cyl(0.006, 0.003, s * (w / 2 - 0.03), yy, z + 0.0095, 'aluminio', axis='z', n=10, name='dobradica'))
-# capacete de moto (casco, queixeira, viseira fumê, faixa) — vídeo …1165 t=0
+# capacete de moto integral — vídeo …1165 t=0 (vermelho com faixa central branca e saia preta).
+# Casco com abertura dos olhos e do pescoço (cavidade escura com forro), queixeira com
+# entradas de ar, viseira fumê curva com pivôs laterais e aerofólio traseiro. Mesmo volume
+# do capacete anterior (≈ 0,27 × 0,25 × 0,29 m) e mesma posição/giro sobre o armário.
+HPROF = [(0, -0.12), (0.09, -0.123), (0.118, -0.105), (0.132, -0.07), (0.138, -0.02), (0.135, 0.03), (0.122, 0.075), (0.095, 0.105), (0.055, 0.12), (0, 0.124)]
+HZ = 1.08   # casco mais longo (frente-trás)
+def hR(y):
+    for (r0, y0), (r1, y1) in zip(HPROF, HPROF[1:]):
+        if y0 <= y <= y1:
+            return r0 + (r1 - r0) * (y - y0) / (y1 - y0)
+    return 0.0
 HC = []
-casco = lathe([(0, -0.124), (0.06, -0.122), (0.1, -0.11), (0.125, -0.08), (0.135, -0.02), (0.134, 0.04), (0.12, 0.088), (0.09, 0.112), (0.05, 0.121), (0, 0.123)], 'cap_vermelho', n=40, name='casco')
+casco = lathe(HPROF, 'cap_vermelho', n=48, name='casco')
 for v in casco.data.vertices:
-    v.co.x *= 1.0; v.co.y *= 1.08
+    v.co.y *= HZ          # Blender y = −z do Three: alonga frente-trás
+cut(casco, [cutter_box(0.17, 0.066, 0.12, 0, 0.028, 0.14),                       # abertura dos olhos (frente = +z)
+            cutter_cyl(0.078, 0.07, 0, -0.125, -0.012)], 'interior_escuro')       # entrada do pescoço
+cut(casco, [cutter_box(0.011, 0.028, 0.04, dx, -0.068, 0.142) for dx in (-0.022, 0.0, 0.022)], 'interior_escuro')   # respiros da queixeira
+# pintura: saia preta embaixo e faixa branca central do topo (por posição da face)
+mats_ = [m.name for m in casco.data.materials]
+for nm_ in ('cap_preto', 'cap_faixa'):
+    if nm_ not in mats_:
+        casco.data.materials.append(mat(nm_))
+idx = {m.name: i for i, m in enumerate(casco.data.materials)}
+for poly in casco.data.polygons:
+    if casco.data.materials[poly.material_index].name != 'cap_vermelho':
+        continue
+    c3 = poly.center   # Blender: x, y(= −z), z(= y)
+    zmin = min(casco.data.vertices[i].co.z for i in poly.vertices)
+    if c3.z < -0.085 or zmin < -0.092:
+        poly.material_index = idx['cap_preto']
+    elif abs(c3.x) < 0.02 and c3.z > -0.01:
+        poly.material_index = idx['cap_faixa']
 HC.append(casco)
-qx = lathe([(0, -0.126), (0.07, -0.124), (0.11, -0.11), (0.134, -0.085), (0.136, -0.05), (0, -0.05)], 'cap_preto', n=40, name='base')
-for v in qx.data.vertices:
-    v.co.y *= 1.08
-HC.append(qx)
-vis = box(0.2, 0.07, 0.02, 0, 0.0, 0.0, 'cap_viseira', 0.008, name='viseira')
-for v in vis.data.vertices:   # curva a viseira acompanhando o casco
-    xx = v.co.x
-    v.co.y -= (0.141 - math.sqrt(max(0.0, 0.141 ** 2 - xx ** 2))) - 0.141 + 0.004
+# forro interno (visível pela abertura dos olhos e do pescoço)
+forro = lathe([(r * 0.86, y * 0.9) for (r, y) in HPROF], 'cap_preto', n=32, name='forro')
+for v in forro.data.vertices:
+    v.co.y *= HZ
+HC.append(forro)
+# viseira: faixa curva da superfície do casco, 6 mm para fora, cobrindo a abertura
+bm = bmesh.new()
+NU, NV = 20, 6
+grid = []
+for j in range(NV + 1):
+    y = -0.006 + 0.072 * j / NV
+    row = []
+    for i in range(NU + 1):
+        ph = -1.05 + 2.1 * i / NU
+        r = hR(y) + 0.006
+        row.append(bm.verts.new(t2b(r * math.sin(ph), y, r * math.cos(ph) * HZ)))
+    grid.append(row)
+for j in range(NV):
+    for i in range(NU):
+        bm.faces.new((grid[j][i], grid[j][i + 1], grid[j + 1][i + 1], grid[j + 1][i]))
+vme = bpy.data.meshes.new('viseira'); bm.to_mesh(vme); bm.free()
+vis = bpy.data.objects.new('viseira', vme); bpy.context.scene.collection.objects.link(vis)
+sol = vis.modifiers.new('esp', 'SOLIDIFY'); sol.thickness = 0.003
+vis = finish(vis, 'cap_viseira', 0, smooth_angle=60)
+apply_all(vis)
 HC.append(vis)
-fx_ = tube([(0, 0.128 * 0.95 * math.sin(a), 0.128 * 1.1 * math.cos(a)) for a in [math.pi * (0.05 + 0.9 * i / 16) for i in range(17)]], 0.008, 'cap_faixa', name='faixa', sides=6)   # faixa por cima do casco, da frente para trás
-HC.append(fx_)
+for s_ in (-1, 1):   # pivôs da viseira
+    HC.append(cyl(0.016, 0.008, s_ * (hR(0.03) + 0.006), 0.03, 0.0, 'cap_preto', axis='x', n=20, bevel=0.002, name='pivo'))
+# aerofólio traseiro
+aero = box(0.09, 0.012, 0.05, 0, 0.0, 0.0, 'cap_preto', 0.004, name='aerofolio')
+rot_apply(aero, rx=0.5)
+for v in aero.data.vertices:
+    v.co += t2b(0, 0.085, -0.115 * HZ)
+HC.append(aero)
 hel = join(HC, 'capacete_tmp')
 rot_apply(hel, ry=0.6)
 rot_apply(hel, rx=-0.25)

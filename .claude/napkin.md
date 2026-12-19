@@ -50,6 +50,11 @@
 6. **[2026-12-17] Frentistas animam (respiração): caixa sobe/desce 5–8 mm entre capturas**
    Do instead: tratar deslocamento igual em mín e máx como animação, não mudança de tamanho.
 
+12. **[2026-12-19] Renders do site: servir uma CÓPIA do dist (`python3 -m http.server` em scratchpad/www); `vite build` troca os nomes com hash e quebra o render em andamento**
+   Do instead: copiar dist → www antes de cada lote; esconder `#menu`, `#hud`, `#loading`; Chromium com `--disable-dev-shm-usage` e `screenshot({timeout: 600000})` (SwiftShader leva 40–90 s por vista).
+13. **[2026-12-19] Modelos prontos do Sketchfab: a API e o download (S3) funcionam pelo proxy; miniaturas (media.sketchfab.com) são bloqueadas**
+   Do instead: baixar o GLB e olhar em Blender (Cycles CPU; EEVEE não abre sem EGL).
+
 ## Domain Behavior Guardrails
 1. **[2026-12-17] `box()` agora é chanfrada (6 mm, dentro da medida); paredes (`wallWithOpenings`) e peças > 6 m ou < 1 cm continuam caixas simples**
    Do instead: não trocar paredes por `box()` (segmentos encostados ganhariam sulcos).
@@ -65,5 +70,7 @@
    Do instead: copiar o gerador e a ordem das chamadas; conferir a caixa envolvente com o registro antes/depois.
 8. **[2026-12-19] Madeira/escovado em GLB precisa de UV: `export_uv()` gera UV em metros; no Three, `escMats()` usa Msized(nome,1,1,1,2 m) e "__v" = veio vertical**
    Do instead: nomear materiais com os nomes de Materials.js; locais do escritório com prefixo (of_, rk_, cap_…).
+9. **[2026-12-19] Frentista pronto (SkinnedMesh): clonar com SkeletonUtils (`skinnedAsset`), animar com AnimationMixer e ajustar osso DEPOIS de `mixer.update`; o bico vai num grupo "mao" com escala inversa à do osso**
+   Do instead: uniforme repintado por rótulo de osso + altura da face na UV (`blender/frentista_pintura.py`), nunca só por cor (camisa azul-marinho × jeans).
 4. **[2026-12-17] Materiais por nome em Materials.js afetam o projeto inteiro**
    Do instead: mudar acabamento por material (verniz, sheen, mapas) em vez de duplicar materiais por peça.
