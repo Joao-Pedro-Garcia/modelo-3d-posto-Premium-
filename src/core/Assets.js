@@ -5,8 +5,9 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import bombaUrl from '../assets/modelos/bomba.glb?url';
+import ilhaUrl from '../assets/modelos/ilha.glb?url';
 
-const FILES = { bomba: bombaUrl };
+const FILES = { bomba: bombaUrl, ilha: ilhaUrl };
 const parts = new Map(); // 'arquivo/peça' → Object3D (geometria em float, transformações aplicadas)
 
 // Geometria quantizada (KHR_mesh_quantization) → float32, com a transformação do nó

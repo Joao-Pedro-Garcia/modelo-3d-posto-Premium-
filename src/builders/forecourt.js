@@ -266,11 +266,16 @@ export function ilha(d, ctx) {
   const s = [];
   for (let i = 0; i <= 12; i++) { const a = -Math.PI / 2 + (i / 12) * Math.PI; s.push([w / 2 - r + Math.cos(a) * r, Math.sin(a) * r]); }
   for (let i = 0; i <= 12; i++) { const a = Math.PI / 2 + (i / 12) * Math.PI; s.push([-w / 2 + r + Math.cos(a) * r, Math.sin(a) * r]); }
-  const geo = new THREE.ExtrudeGeometry(new THREE.Shape(s.map(([a, b]) => new THREE.Vector2(a, b))), { depth: h, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.02, bevelSegments: 2 });
-  geo.rotateX(-Math.PI / 2);
-  const m = new THREE.Mesh(geo, [new THREE.MeshStandardMaterial({ color: 0xd8d6d0, roughness: 0.7 }), new THREE.MeshStandardMaterial({ color: 0xcac7bf, roughness: 0.8 })]);
-  m.castShadow = true; m.receiveShadow = true;
-  g.add(m);
+  // concreto modelado no Blender (blender/ilha.py), mesmo contorno e altura
+  const glb = assetPart('ilha', 'ilha', pumpMats());
+  if (glb) g.add(glb);
+  else {
+    const geo = new THREE.ExtrudeGeometry(new THREE.Shape(s.map(([a, b]) => new THREE.Vector2(a, b))), { depth: h, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.02, bevelSegments: 2 });
+    geo.rotateX(-Math.PI / 2);
+    const m = new THREE.Mesh(geo, [new THREE.MeshStandardMaterial({ color: 0xd8d6d0, roughness: 0.7 }), new THREE.MeshStandardMaterial({ color: 0xcac7bf, roughness: 0.8 })]);
+    m.castShadow = true; m.receiveShadow = true;
+    g.add(m);
+  }
   // faixa de proteção amarela/preta nas pontas
   const zeb = G.zebraTex();
   const zm = new THREE.MeshStandardMaterial({ map: zeb, roughness: 0.6 });
@@ -379,6 +384,10 @@ function pumpMats(grip = 0x1a1a1a) {
     if (n === 'tecla') return c(n, () => new THREE.MeshStandardMaterial({ color: 0xc9cdd1, metalness: 0.7, roughness: 0.3 }));
     if (n === 'alu_fundido') return c(n, () => new THREE.MeshStandardMaterial({ color: 0x8c9096, metalness: 0.85, roughness: 0.32 }));
     if (n === 'junta') return c(n, () => new THREE.MeshStandardMaterial({ color: 0x9aa0a6, roughness: 0.6 }));
+    if (n === 'ilha_topo') return c(n, () => new THREE.MeshStandardMaterial({ color: 0xd8d6d0, roughness: 0.7 }));
+    if (n === 'ilha_lado') return c(n, () => new THREE.MeshStandardMaterial({ color: 0xcac7bf, roughness: 0.8 }));
+    if (n === 'grafite') return c(n, () => new THREE.MeshStandardMaterial({ color: 0x3a3d40, metalness: 0.35, roughness: 0.5 }));
+    if (n === 'concreto_banco') return c(n, () => new THREE.MeshStandardMaterial({ color: 0x8a8c8b, roughness: 0.88 }));
     return M(n);
   };
 }
@@ -528,7 +537,8 @@ export function bomba(d, ctx) {
     disp.position.set(-0.1, 1.48, zf + s * 0.004); disp.rotation.y = ry;
     g.add(disp);
     // moldura (bisel) e vidro do display (no GLB: moldura, viseira, grelha, teclado, leitor, cupom)
-    if (!glb) g.add(rbox(0.58, 0.36, 0.03, 0.012, 'plastico_preto', { x: -0.1, y: 1.48, z: zf - s * 0.008, shadow: false }));
+    // (a frente da moldura fica 1 mm atrás do LCD — antes ela cobria o visor e ele aparecia preto)
+    if (!glb) g.add(rbox(0.58, 0.36, 0.03, 0.012, 'plastico_preto', { x: -0.1, y: 1.48, z: zf - s * 0.012, shadow: false }));
     const gl = new THREE.Mesh(new THREE.PlaneGeometry(0.52, 0.31), glassDisp); gl.position.set(-0.1, 1.48, zf + s * 0.008); gl.rotation.y = ry; gl.renderOrder = 2; g.add(gl);
     if (!glb) {
       // viseira anti-reflexo sobre o display
@@ -735,39 +745,61 @@ export function acessorios_ilha(d, ctx) {
   // de chapa com cantos arredondados, topo chanfrado, adesivo amarelo no alto,
   // porta frontal com fechadura e grelha de ventilação, sapata de fixação.
   const cal = group('calibrador');
-  const grafite = new THREE.MeshStandardMaterial({ color: 0x3a3d40, metalness: 0.35, roughness: 0.5 });
-  cal.add(rbox(0.44, 1.38, 0.36, 0.025, grafite, { y: 0.71 }));
-  cal.add(rbox(0.48, 0.05, 0.4, 0.015, 'metal_preto', { y: 1.425 }));
-  cal.add(rbox(0.5, 0.04, 0.42, 0.01, 'metal_preto', { y: 0.02 }));
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(cyl(0.012, 0.012, 0.012, 'cromado', { x: -2.05 + sx * 0.2, y: 0.046, z: 0.15 + sz * 0.17, seg: 6 }));
-  // porta frontal (face voltada para a pista) + fechadura + grelha
-  for (const fz of [1, -1]) {
-    const zf = fz * 0.182, ry = fz > 0 ? 0 : Math.PI;
-    cal.add(box(0.38, 0.86, 0.006, grafite, { y: 0.6, z: zf }));
-    cal.add(cyl(0.012, 0.012, 0.012, 'cromado', { x: 0.15, y: 0.75, z: zf + fz * 0.006, seg: 10 }).rotateX(Math.PI / 2));
-    for (let k = 0; k < 6; k++) cal.add(box(0.26, 0.008, 0.004, 'metal_preto', { y: 0.22 + k * 0.025, z: zf + fz * 0.004 }));
-    cal.add(decal(0.36, 0.2, pareSeguroTex(), { y: 1.22, z: zf + fz * 0.005, ry }));
-    cal.add(decal(0.16, 0.16, prohibitionTex('celular', 'PROIBIDO USAR CELULAR'), { x: -0.08, y: 0.95, z: zf + fz * 0.005, ry }));
-    cal.add(decal(0.16, 0.16, prohibitionTex('motor', 'DESLIGUE O MOTOR'), { x: 0.1, y: 0.95, z: zf + fz * 0.005, ry }));
+  const calGlb = assetPart('ilha', 'totem_pare', pumpMats());
+  if (calGlb) {
+    // Blender (blender/ilha.py): parte de cima vazada, travessa, porta com grelha e dobradiças.
+    // Adesivos na lateral estreita, como nas fotos 02/05/06.
+    cal.add(calGlb);
+    for (const sx of [1, -1]) {
+      const xf = sx * 0.225, ry = sx * Math.PI / 2;
+      cal.add(decal(0.3, 0.17, pareSeguroTex(), { x: xf, y: 1.3, ry }));
+      cal.add(decal(0.13, 0.13, prohibitionTex('celular', 'PROIBIDO USAR CELULAR'), { x: xf, y: 1.0, z: sx * 0.075, ry }));
+      cal.add(decal(0.13, 0.13, prohibitionTex('motor', 'DESLIGUE O MOTOR'), { x: xf, y: 1.0, z: -sx * 0.075, ry }));
+    }
+  } else {
+    const grafite = new THREE.MeshStandardMaterial({ color: 0x3a3d40, metalness: 0.35, roughness: 0.5 });
+    cal.add(rbox(0.44, 1.38, 0.36, 0.025, grafite, { y: 0.71 }));
+    cal.add(rbox(0.48, 0.05, 0.4, 0.015, 'metal_preto', { y: 1.425 }));
+    cal.add(rbox(0.5, 0.04, 0.42, 0.01, 'metal_preto', { y: 0.02 }));
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(cyl(0.012, 0.012, 0.012, 'cromado', { x: -2.05 + sx * 0.2, y: 0.046, z: 0.15 + sz * 0.17, seg: 6 }));
+    // porta frontal (face voltada para a pista) + fechadura + grelha
+    for (const fz of [1, -1]) {
+      const zf = fz * 0.182, ry = fz > 0 ? 0 : Math.PI;
+      cal.add(box(0.38, 0.86, 0.006, grafite, { y: 0.6, z: zf }));
+      cal.add(cyl(0.012, 0.012, 0.012, 'cromado', { x: 0.15, y: 0.75, z: zf + fz * 0.006, seg: 10 }).rotateX(Math.PI / 2));
+      for (let k = 0; k < 6; k++) cal.add(box(0.26, 0.008, 0.004, 'metal_preto', { y: 0.22 + k * 0.025, z: zf + fz * 0.004 }));
+      cal.add(decal(0.36, 0.2, pareSeguroTex(), { y: 1.22, z: zf + fz * 0.005, ry }));
+      cal.add(decal(0.16, 0.16, prohibitionTex('celular', 'PROIBIDO USAR CELULAR'), { x: -0.08, y: 0.95, z: zf + fz * 0.005, ry }));
+      cal.add(decal(0.16, 0.16, prohibitionTex('motor', 'DESLIGUE O MOTOR'), { x: 0.1, y: 0.95, z: zf + fz * 0.005, ry }));
+    }
   }
   cal.position.set(-2.05, 0, 0.15); g.add(cal);
   ctx.collider(g, 0.44, 1.5, 0.36, -2.05, 0.75, 0.15);
   // lixeira de polietileno com tampa basculante
   const bin = group('lixeira');
-  bin.add(lathe([[0, 0], [0.15, 0], [0.155, 0.02], [0.17, 0.6], [0.175, 0.62], [0, 0.62]], M('lixeira_cinza'), { seg: 24 }));
-  bin.add(cyl(0.185, 0.18, 0.06, 'plastico_preto', { y: 0.65 }));
-  bin.add(box(0.2, 0.012, 0.14, 'plastico_preto', { y: 0.685, z: 0.03 }));
-  bin.position.set(-1.45, 0, -0.32); g.add(bin);
-  // banquinho do frentista (foto 02): assento redondo estofado, 4 pés de tubo com aro
-  const st = group('banquinho');
-  st.add(cyl(0.17, 0.165, 0.05, new THREE.MeshStandardMaterial({ color: 0x1f2022, roughness: 0.55 }), { y: 0.47, seg: 24 }));
-  st.add(cyl(0.155, 0.155, 0.02, 'metal_preto', { y: 0.435, seg: 24 }));
-  for (let k = 0; k < 4; k++) {
-    const a = k * Math.PI / 2 + Math.PI / 4;
-    st.add(tube([[Math.cos(a) * 0.12, 0.43, Math.sin(a) * 0.12], [Math.cos(a) * 0.17, 0.0, Math.sin(a) * 0.17]], 0.011, 'cromado', { seg: 2, radial: 8 }));
-    st.add(cyl(0.016, 0.016, 0.015, 'plastico_preto', { x: Math.cos(a) * 0.17, y: 0.007, z: Math.sin(a) * 0.17, seg: 8 }));
+  const binGlb = assetPart('ilha', 'lixeira', (n) => (n === 'lixeira_cinza' ? M('lixeira_cinza') : pumpMats()(n)));
+  if (binGlb) bin.add(binGlb);
+  else bin.add(lathe([[0, 0], [0.15, 0], [0.155, 0.02], [0.17, 0.6], [0.175, 0.62], [0, 0.62]], M('lixeira_cinza'), { seg: 24 }));
+  if (!binGlb) {
+    bin.add(cyl(0.185, 0.18, 0.06, 'plastico_preto', { y: 0.65 }));
+    bin.add(box(0.2, 0.012, 0.14, 'plastico_preto', { y: 0.685, z: 0.03 }));
   }
-  const ringT = new THREE.Mesh(new THREE.TorusGeometry(0.152, 0.008, 6, 28), M('cromado')); ringT.rotation.x = Math.PI / 2; ringT.position.y = 0.17; st.add(ringT);
+  bin.position.set(-1.45, 0, -0.32); g.add(bin);
+  // banquinho do frentista
+  const st = group('banquinho');
+  // fotos 02/06: o frentista senta num cilindro cinza (Blender: blender/ilha.py)
+  const stGlb = assetPart('ilha', 'banquinho', pumpMats());
+  if (stGlb) st.add(stGlb);
+  else {
+    st.add(cyl(0.17, 0.165, 0.05, new THREE.MeshStandardMaterial({ color: 0x1f2022, roughness: 0.55 }), { y: 0.47, seg: 24 }));
+    st.add(cyl(0.155, 0.155, 0.02, 'metal_preto', { y: 0.435, seg: 24 }));
+    for (let k = 0; k < 4; k++) {
+      const a = k * Math.PI / 2 + Math.PI / 4;
+      st.add(tube([[Math.cos(a) * 0.12, 0.43, Math.sin(a) * 0.12], [Math.cos(a) * 0.17, 0.0, Math.sin(a) * 0.17]], 0.011, 'cromado', { seg: 2, radial: 8 }));
+      st.add(cyl(0.016, 0.016, 0.015, 'plastico_preto', { x: Math.cos(a) * 0.17, y: 0.007, z: Math.sin(a) * 0.17, seg: 8 }));
+    }
+    const ringT = new THREE.Mesh(new THREE.TorusGeometry(0.152, 0.008, 6, 28), M('cromado')); ringT.rotation.x = Math.PI / 2; ringT.position.y = 0.17; st.add(ringT);
+  }
   st.position.set(-2.5, -0.2, -0.45); g.add(st);
   // suporte de papel toalha/flanelas (poste fino)
   g.add(boxB(0.06, 1.65, 0.06, 'metal_cinza', { x: 0.75, z: 0.5 }));

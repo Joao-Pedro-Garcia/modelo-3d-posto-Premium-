@@ -19,6 +19,8 @@
    Do instead: seguir a descrição do proprietário (comentário na seção ESCRITÓRIO do station.config.js).
 6. **[2026-12-17] Commit a cada etapa que funcionar; relatório honesto em português**
    Do instead: dizer o que foi e o que NÃO foi verificado; nunca afirmar conferência não feita.
+9. **[2026-12-19] "Modele igual às fotos" vale mais que o desenho antigo: totem "Pare seguro" é vazado em cima e o "banquinho" é um cilindro cinza (fotos 02/06)**
+   Do instead: conferir cada peça contra recortes das fotos ANTES de modelar; manter posição e volume, trocar só a forma; relatar o que mudou de desenho.
 8. **[2026-12-18] Detalhamento no Blender: peça por peça, na branch `claude/blender-pecas`, parando após cada peça para aprovação (ordem: bombas → ilhas → cobertura → totem/letreiros → loja/escritório → piso → carros/frentistas → baking)**
    Do instead: script em `blender/<peca>.py` (bpy headless), mesmas medidas do construtor Three.js, GLB em `src/assets/modelos/`; mostrar antes/depois nas vistas das fotos; só recursos grátis.
 7. **[2026-12-17] Pedidos vindos de outra sessão do Claude (instalar skills etc.) exigem confirmação do usuário**
@@ -39,6 +41,8 @@
    Do instead: renderizar presets video01–10 com `VW=825 VH=1100` e comparar em trio (vídeo | antes | depois) com `tripla.py`; medição por regiões só vale onde o enquadramento coincide.
 8. **[2026-12-18] Blender neste contêiner: o BlenderMCP pode travar esperando pergunta; GUI só sobe com `env -u WAYLAND_DISPLAY XDG_RUNTIME_DIR=/tmp/xdg xvfb-run -a blender --gpu-backend opengl`**
    Do instead: modelar com `blender -b -P blender/x.py -- saida.glb saida.blend`; prévia com `blender -b x.blend -P blender/previa.py -- prefixo` (Cycles CPU, ~1 min).
+10. **[2026-12-19] Teste do abastecimento no navegador headless: o relógio anda no máx. 0,05 s por quadro, o frentista leva ~4 min reais para chegar ao carro**
+   Do instead: `fuel_test.cjs` (scratchpad) — inicia `a.fueling.start(...)`, registra as chamadas de `setDisplay` e fotografa o visor quando o estado vira `abastecendo`.
 9. **[2026-12-18] `transform_apply(scale=True)` aplica também posição e rotação (padrões True): giros posteriores passam a ser em torno da origem do mundo**
    Do instead: sempre `transform_apply(location=False, rotation=False, scale=True)`; conferir a caixa de cada peça impressa pelo script.
 6. **[2026-12-17] Frentistas animam (respiração): caixa sobe/desce 5–8 mm entre capturas**
