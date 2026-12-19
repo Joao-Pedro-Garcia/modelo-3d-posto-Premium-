@@ -630,6 +630,7 @@ function veiculoPronto(d, ctx, spec, model) {
     standPoint: () => g.localToWorld(flapLocal.clone().add(new THREE.Vector3(0.15, -flapLocal.y, 0.55))),
     openFlap: () => {}, setLights: (on) => { st.lights = on; luzes(on); }, setEngine: (on) => { st.engine = on; },
     get lights() { return st.lights; },
+    glb: d.dims.glb,
     driverEye: new THREE.Vector3(-L * 0.06, H * 0.74, -W * 0.2),
   };
   ctx.interact(model, {

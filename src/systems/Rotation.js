@@ -152,7 +152,10 @@ export class Rotation {
     const api = this.ctx.api[v.id];
     const resta = v.len - v.s;
     let alvo = Math.min(V_MAX, Math.sqrt(Math.max(0, 2 * ACEL * (v.entrando ? resta : 999))) + 0.15);
-    if (!this.livreFrente(v, false)) alvo = 0;
+    if (!this.livreFrente(v, false)) {
+      alvo = 0; v.bloq = (v.bloq || 0) + dt;
+      if (v.bloq > 5 && !v.buzinou) { v.buzinou = true; this.app.audio?.horn?.(); this.app.ui.toast('🚗 Bi-bi! Um cliente quer passar — saia da frente do carro.'); }
+    } else { v.bloq = 0; v.buzinou = false; }
     v.vel += Math.max(-ACEL * 2.5 * dt, Math.min(ACEL * dt, alvo - v.vel));
     const ds = Math.max(0, v.vel) * dt;
     const u0 = v.s / v.len;

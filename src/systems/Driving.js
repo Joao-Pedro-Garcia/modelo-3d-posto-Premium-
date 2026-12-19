@@ -7,6 +7,7 @@
 // do modelo não é gravada: ao recarregar a página ele volta ao lugar aprovado).
 // =============================================================================
 import * as THREE from 'three';
+import { Cockpit } from './Cockpit.js';
 
 const GEARS = ['R', 'N', '1', '2', '3', '4', '5'];
 const VMAX = { R: 15, N: 0, 1: 25, 2: 45, 3: 70, 4: 100, 5: 140 };      // km/h por marcha
@@ -19,11 +20,15 @@ export class Driving {
     this.active = null;
     this.v = 0; this.gear = 1; this.steer = 0; this.camMode = 0;
     this.touch = { gas: false, brake: false, left: false, right: false };
+    this.cockpit = new Cockpit();
+    this.handbrake = true; this.shifting = false;
     this.buildUi();
     input.on('key', (e) => {
       if (!this.active) return;
       if (e.code === 'KeyE' || e.code === 'PageUp') this.shift(1);
       else if (e.code === 'KeyQ' || e.code === 'PageDown') this.shift(-1);
+      else if (e.code === 'KeyR') this.shiftTo(0);
+      else if (e.code === 'Space' || e.code === 'KeyH') { e.preventDefault?.(); this.toggleHandbrake(); }
       else if (e.code === 'KeyC') this.camMode = (this.camMode + 1) % 2;
       else if (e.code === 'KeyF' || e.code === 'Escape') this.exit();
     });
@@ -39,6 +44,7 @@ export class Driving {
 #drivebox .dash{position:absolute;left:50%;bottom:74px;transform:translateX(-50%);background:#000a;border-radius:16px;padding:8px 18px;display:flex;gap:18px;align-items:center}
 #drivebox .spd{font:800 34px system-ui;min-width:96px;text-align:right}#drivebox .spd small{font:600 12px system-ui;opacity:.8}
 #drivebox .gear{font:800 30px system-ui;background:#fbce07;color:#111;border-radius:10px;padding:2px 14px}
+#drivebox .fm{font:800 22px system-ui;color:#ff3b30;border:3px solid #ff3b30;border-radius:50%;width:44px;height:44px;display:grid;place-items:center;opacity:.15}#drivebox .fm.on{opacity:1}
 #drivebox .pad{position:absolute;bottom:18px;display:flex;gap:10px;pointer-events:auto}
 #drivebox .pad button{width:68px;height:68px;border-radius:50%;border:0;background:#fff3;color:#fff;font:800 22px system-ui;backdrop-filter:blur(4px);touch-action:none}
 #drivebox .pad button.on{background:#fbce07aa}
@@ -53,16 +59,16 @@ export class Driving {
     (document.getElementById('hud') || document.body).appendChild(b); this.btn = b; b.classList.remove('hidden');
     const d = document.createElement('div'); d.id = 'drivebox'; d.className = 'hidden';
     d.innerHTML = `
-      <div class="dv-help"><b>W/↑</b> acelerar · <b>S/↓</b> frear · <b>A D</b> virar<br><b>E</b> marcha + · <b>Q</b> marcha − · <b>C</b> câmera · <b>F</b> sair</div>
-      <div class="top"><button data-a="exit">⏏ Sair do carro</button><button data-a="cam">🎥 Câmera</button><button data-a="up">Marcha ▲</button><button data-a="down">Marcha ▼</button></div>
-      <div class="dash"><div class="spd"><span>0</span><small> km/h</small></div><div class="gear">N</div></div>
+      <div class="dv-help"><b>W/↑</b> acelerar · <b>S/↓</b> frear · <b>A D</b> virar<br><b>E</b> marcha + · <b>Q</b> marcha − · <b>R</b> ré · <b>Espaço/H</b> freio de mão<br><b>C</b> câmera · <b>F</b> sair</div>
+      <div class="top"><button data-a="exit">⏏ Sair do carro</button><button data-a="cam">🎥 Câmera</button><button data-a="up">Marcha ▲</button><button data-a="down">Marcha ▼</button><button data-a="re">Ré (R)</button><button data-a="fm">🅿️ Freio de mão</button></div>
+      <div class="dash"><div class="spd"><span>0</span><small> km/h</small></div><div class="gear">N</div><div class="fm" title="Freio de mão">(P)</div></div>
       <div class="pad l"><button data-t="left">◀</button><button data-t="right">▶</button></div>
       <div class="pad r"><button data-t="brake">⏹</button><button data-t="gas">⏫</button></div>`;
     document.body.appendChild(d); this.box = d;
     this.spdEl = d.querySelector('.spd span'); this.gearEl = d.querySelector('.gear');
     d.querySelectorAll('[data-a]').forEach((el) => el.addEventListener('click', () => {
       const a = el.dataset.a;
-      if (a === 'exit') this.exit(); else if (a === 'cam') this.camMode = (this.camMode + 1) % 2; else this.shift(a === 'up' ? 1 : -1);
+      if (a === 'exit') this.exit(); else if (a === 'cam') this.camMode = (this.camMode + 1) % 2; else if (a === 're') this.shiftTo(0); else if (a === 'fm') this.toggleHandbrake(); else this.shift(a === 'up' ? 1 : -1);
     }));
     d.querySelectorAll('[data-t]').forEach((el) => {
       const k = el.dataset.t;
@@ -93,7 +99,9 @@ export class Driving {
     this.ui.closeModal?.();
     if (this.player.mode === 'cine') this.player.setMode('orbit');
     this.active = id; this.api = api; this.g = api.group;
-    this.v = 0; this.gear = 1; this.steer = 0; this.camMode = 0;
+    this.v = 0; this.gear = 1; this.steer = 0; this.camMode = 1; this.handbrake = true; this.shifting = false;
+    this.cockpit.attach(api, api.glb);
+    this.cockpit.setGearInstant('N'); this.cockpit.setBrakeInstant(true);
     this.prevMode = this.player.mode;
     this.player.driving = true; this.player.orbit.enabled = false;
     this.input.exitLock?.(); this.input.showTouch?.(false);
@@ -104,7 +112,7 @@ export class Driving {
     this.engine.camera.position.copy(this.g.localToWorld(new THREE.Vector3(-6.2, 2.4, 0)));
     api.setEngine?.(true); this.audio?.engine?.(id, true, this.g);
     this.box.classList.remove('hidden'); this.showButton(false);
-    this.ui.toast?.('Marcha em N: suba para 1ª (E ou "Marcha ▲") e acelere.');
+    this.ui.toast?.('Você está no banco do motorista. Freio de mão puxado: solte com Espaço (ou H). Engate a 1ª com E e acelere com W. Ré: R. Câmera de fora: C.', 7000);
   }
   exit() {
     if (!this.active) return;
@@ -117,12 +125,28 @@ export class Driving {
     this.player.driving = false;
     this.input.showTouch?.(true);
     this.active = null; this.api = null; this.g = null;
+    this.cockpit.detach();
     this.box.classList.add('hidden'); this.showButton(true);
     this.player.setMode(this.prevMode === 'tp' ? 'tp' : 'fp');
     this.player.teleport([out.x, 1.7, out.z], [look.x, look.y, look.z]);
     this.ui.refreshHud?.();
   }
-  shift(d) { this.gear = Math.max(0, Math.min(GEARS.length - 1, this.gear + d)); this.audio?.click?.(); }
+  shift(d) { this.shiftTo(Math.max(0, Math.min(GEARS.length - 1, this.gear + d))); }
+  // troca de marcha com a mão: o motor só volta a puxar quando a alavanca chega na posição
+  shiftTo(n) {
+    if (this.shifting || n === this.gear) return;
+    if ((n === 0 || this.gear === 0) && Math.abs(this.v) > 0.6) { this.ui.toast?.('Pare o carro antes de engatar ou tirar a ré.'); return; }
+    const from = GEARS[this.gear], to = GEARS[n];
+    this.shifting = true; this.gear = 1;   // passa pelo neutro
+    this.audio?.click?.();
+    this.cockpit.shift(from, to, () => { this.gear = n; this.shifting = false; this.audio?.click?.(); });
+  }
+  toggleHandbrake() {
+    if (this.shifting) return;
+    const on = !this.handbrake;
+    this.shifting = true;
+    this.cockpit.handbrake(on, () => { this.handbrake = on; this.shifting = false; this.audio?.click?.(); });
+  }
 
   // ------------------------------------------------------------------ física e colisão
   // quanto a carroceria (dois círculos ao longo do eixo) invade bombas, ilhas, colunas e paredes
@@ -152,11 +176,12 @@ export class Driving {
     const right = k.has('KeyD') || k.has('ArrowRight') || t.right;
     const gName = GEARS[this.gear], vmax = VMAX[gName] / 3.6, dir = gName === 'R' ? -1 : 1;
     // aceleração: só engatado; acima do limite da marcha, o motor segura (freio-motor)
-    if (gas && gName !== 'N') {
+    if (gas && gName !== 'N' && !this.handbrake && !this.shifting) {
       if (Math.sign(this.v) === -dir && Math.abs(this.v) > 0.3) this.v += dir * 6 * dt;   // engatou contra o movimento: freia
       else if (Math.abs(this.v) < vmax) this.v += dir * ACC[gName] * (1 - Math.abs(this.v) / (vmax * 1.05)) * dt * 1.6;
     }
     if (gName !== 'N' && Math.abs(this.v) > vmax + 0.2) this.v -= Math.sign(this.v) * 3 * dt;
+    if (this.handbrake) { const dv = 9 * dt; this.v = Math.abs(this.v) <= dv ? 0 : this.v - Math.sign(this.v) * dv; }
     if (brake) { const dv = 8 * dt; this.v = Math.abs(this.v) <= dv ? 0 : this.v - Math.sign(this.v) * dv; }
     const drag = 0.25 + 0.0016 * this.v * this.v;
     if (!gas || gName === 'N') { const dv = drag * dt; this.v = Math.abs(this.v) <= dv ? 0 : this.v - Math.sign(this.v) * dv; }
@@ -187,6 +212,8 @@ export class Driving {
     // painel
     this.spdEl.textContent = Math.round(Math.abs(this.v) * 3.6);
     this.gearEl.textContent = gName;
+    this.box.querySelector('.fm').classList.toggle('on', this.handbrake);
+    this.cockpit.update(dt, this.steer, this.camMode === 1);
     this.clAcc = (this.clAcc || 0) + dt;
     if (this.clAcc > 0.1 && this.api.drawCluster) {
       this.clAcc = 0;

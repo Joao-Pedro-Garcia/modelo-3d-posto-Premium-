@@ -1,0 +1,213 @@
+// =============================================================================
+// Cockpit.js — dirigir "de verdade" na vista de dentro: volante que gira com a
+// direção, mãos no volante (braços com esqueleto, IK de dois ossos), troca de
+// marcha com a mão direita indo até a manopla e levando a alavanca pelo desenho
+// do H (R · 1–5, passando pelo neutro), freio de mão puxado/abaixado com a mão.
+// Peças: blender/cabine.py (volante, coluna, câmbio, freio de mão) e braços do
+// Sketchfab (CC BY, ver CREDITOS.md). A posição de cada peça é calibrada por
+// carro (tabela CAB): olho do motorista, centro do volante e inclinação da coluna.
+// =============================================================================
+import * as THREE from 'three';
+import { assetPart, skinnedAsset } from '../core/Assets.js';
+
+// por modelo (dims.glb): coordenadas locais do carro (x frente, y cima, z direita; motorista em −z)
+const CAB = {
+  default: { olho: [0.1, 1.2, -0.36], volante: [0.55, 0.9, -0.36], incl: 24, cambio: [0.42, 0.55, 0.0], freio: [0.12, 0.55, 0.0] },
+  6: { olho: [0.12, 1.36, -0.37], volante: [0.56, 1.03, -0.37], incl: 24, cambio: [0.45, 0.72, -0.02], freio: [0.12, 0.7, -0.02] },   // Toyota SW4
+};
+// desenho do H visto de cima: [lateral (+ = direita), frente (+ = para a frente)] em metros na manopla
+const H = { N: [0, 0], 1: [-0.055, 0.05], 2: [-0.055, -0.05], 3: [0, 0.05], 4: [0, -0.05], 5: [0.055, 0.05], R: [0.055, -0.05] };
+const RATIO = 13;            // relação de direção (volante ÷ rodas)
+
+const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion();
+
+function knobTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const x = c.getContext('2d');
+  x.fillStyle = '#1d1e20'; x.fillRect(0, 0, 128, 128);
+  x.strokeStyle = '#e8e8e8'; x.lineWidth = 3; x.lineCap = 'round';
+  x.beginPath(); x.moveTo(34, 40); x.lineTo(34, 88); x.moveTo(64, 40); x.lineTo(64, 88); x.moveTo(94, 40); x.lineTo(94, 88); x.moveTo(34, 64); x.lineTo(94, 64); x.stroke();
+  x.fillStyle = '#e8e8e8'; x.font = '700 15px Arial'; x.textAlign = 'center';
+  [['1', 34, 34], ['2', 34, 104], ['3', 64, 34], ['4', 64, 104], ['5', 94, 34], ['R', 94, 104]].forEach(([t, a, b]) => x.fillText(t, a, b));
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const MATS = {
+  vol_couro: () => new THREE.MeshPhysicalMaterial({ color: 0x1b1c1e, roughness: 0.62, sheen: 0.3, sheenColor: 0x444444 }),
+  vol_costura: () => new THREE.MeshStandardMaterial({ color: 0x5a5c60, roughness: 0.7 }),
+  vol_plastico: () => new THREE.MeshStandardMaterial({ color: 0x141517, roughness: 0.45 }),
+  vol_cromo: () => new THREE.MeshStandardMaterial({ color: 0xd9dce0, metalness: 1, roughness: 0.18 }),
+  vol_botao: () => new THREE.MeshStandardMaterial({ color: 0x2a2c30, roughness: 0.4 }),
+  cambio_couro: () => new THREE.MeshPhysicalMaterial({ color: 0x161718, roughness: 0.7, sheen: 0.3, sheenColor: 0x333333 }),
+  cambio_manopla: () => new THREE.MeshPhysicalMaterial({ color: 0x1d1e20, roughness: 0.35, clearcoat: 0.5 }),
+  cambio_topo: () => new THREE.MeshStandardMaterial({ map: knobTexture(), roughness: 0.35 }),
+  console: () => new THREE.MeshStandardMaterial({ color: 0x1a1b1d, roughness: 0.55 }),
+  freio_couro: () => new THREE.MeshPhysicalMaterial({ color: 0x161718, roughness: 0.7, sheen: 0.3, sheenColor: 0x333333 }),
+  freio_metal: () => new THREE.MeshStandardMaterial({ color: 0xaab0b6, metalness: 0.9, roughness: 0.3 }),
+};
+const cache = new Map();
+const mat = (n) => (MATS[n] ? (cache.get(n) || cache.set(n, MATS[n]()).get(n)) : null);
+
+export class Cockpit {
+  constructor() { this.cab = null; this.t = 0; }
+
+  // monta (uma vez por carro) e devolve o grupo preso ao carro
+  attach(api, glb) {
+    const c = { ...CAB.default, ...(CAB[glb] || {}) };
+    this.c = c;
+    if (!this.g) this.build();
+    api.group.add(this.g);
+    const [vx, vy, vz] = c.volante;
+    this.vol.position.set(vx, vy, vz);
+    // coluna inclinada: eixo do volante (z local da peça) aponta para o motorista e para cima
+    this.vol.rotation.set(0, -Math.PI / 2, 0); this.vol.rotateX(-THREE.MathUtils.degToRad(c.incl));
+    this.volBase = this.vol.quaternion.clone();
+    this.col.position.copy(this.vol.position); this.col.quaternion.copy(this.vol.quaternion);
+    this.cambio.position.set(...c.cambio); this.cambioBase.position.set(...c.cambio);
+    this.freio.position.set(...c.freio); this.freioBase.position.set(...c.freio);
+    api.driverEye = new THREE.Vector3(...c.olho);
+    this.api = api;
+    this.steerVis = 0; this.gearPos = new THREE.Vector2(); this.hand = null; this.handT = 0; this.freioAng = 0; this.armsPlaced = false;
+    this.freioBase.rotation.set(0, Math.PI, 0);
+    this.g.visible = true;
+    return this.g;
+  }
+  detach() { if (this.g) { this.g.removeFromParent(); this.g.visible = false; } }
+
+  build() {
+    const g = new THREE.Group(); g.name = 'cabine';
+    const part = (n) => assetPart('cabine', n, mat) || new THREE.Group();
+    this.vol = new THREE.Group(); this.vol.add(part('volante')); g.add(this.vol);
+    this.col = part('coluna_fixo'); g.add(this.col);
+    this.cambioBase = part('cambio_fixo'); g.add(this.cambioBase);
+    this.cambio = new THREE.Group(); this.lever = part('alavanca'); this.cambio.add(this.lever); g.add(this.cambio);
+    this.freioBase = part('freio_fixo'); g.add(this.freioBase);
+    this.freio = new THREE.Group(); this.freioLever = part('freio_alavanca'); this.freio.add(this.freioLever); g.add(this.freio);
+    g.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = true; o.userData.noMerge = true; } });
+    // braços (esqueleto): raiz girada para os braços apontarem para a frente do carro (+x)
+    const arms = skinnedAsset('bracos');
+    if (arms) {
+      this.arms = arms.scene; this.arms.rotation.y = -Math.PI / 2; g.add(this.arms);
+      this.arms.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = false; } });
+      const B = (n) => { let r = null; this.arms.traverse((o) => { if (!r && o.isBone && o.name.replace(/_\d+$/, '') === n) r = o; }); return r; };
+      this.L = { up: B('Arm_1.L'), fo: B('Arm_2.L'), hand: B('Hand_1.L'), fingers: [] };
+      this.R = { up: B('Arm_1.R'), fo: B('Arm_2.R'), hand: B('Hand_1.R'), fingers: [] };
+      this.arms.traverse((o) => { if (o.isBone && /^Finger_/.test(o.name)) (o.name.includes('.L') ? this.L : this.R).fingers.push({ b: o, q0: o.quaternion.clone() }); });
+      for (const s of [this.L, this.R]) {
+        s.la = s.fo.position.length(); s.lb = s.hand.position.length();
+        s.q0 = { up: s.up.quaternion.clone(), fo: s.fo.quaternion.clone(), hand: s.hand.quaternion.clone() };
+      }
+    }
+    this.g = g;
+  }
+
+  // ---------------------------------------------------------------- ações (chamadas pelo Driving)
+  setGearInstant(g) { const p = H[g] || H.N; this.gearPos.set(p[0], p[1]); }
+  setBrakeInstant(on) { this.freioAng = on ? 0.42 : 0; }
+  shift(from, to, done) {      // leva a mão até a manopla e faz o caminho do H
+    if (this.hand) { done?.(); return; }
+    const a = H[from] || H.N, b = H[to] || H.N;
+    const path = [[a[0], a[1]], [a[0], 0], [b[0], 0], [b[0], b[1]]];
+    this.hand = { kind: 'cambio', t: 0, path, done, dur: 0.75 };
+  }
+  handbrake(on, done) {
+    if (this.hand) { done?.(); return; }
+    this.hand = { kind: 'freio', t: 0, on, done, dur: 0.7, a0: this.freioAng };
+  }
+
+  // ---------------------------------------------------------------- quadro a quadro
+  update(dt, steer, visivel) {
+    if (!this.g) return;
+    this.g.visible = visivel;
+    if (!visivel) return;
+    // volante: segue a direção com um pouco de atraso (inércia das mãos)
+    this.steerVis += (steer - this.steerVis) * Math.min(1, dt * 10);
+    const ang = this.steerVis * RATIO;
+    this.vol.quaternion.copy(this.volBase).multiply(_q.setFromAxisAngle(_v.set(0, 0, 1), ang));
+    // animação da mão direita (câmbio / freio de mão)
+    let rTarget = null, rGrip = 'volante';
+    if (this.hand) {
+      const h = this.hand; h.t += dt / h.dur;
+      // 0–0,25: mão vai do volante até a peça; 0,25–0,8: movimento; 0,8–1: volta ao volante
+      const ida = THREE.MathUtils.smoothstep(h.t, 0, 0.25), volta = THREE.MathUtils.smoothstep(h.t, 0.8, 1);
+      const m = THREE.MathUtils.clamp((h.t - 0.25) / 0.55, 0, 1);
+      if (h.kind === 'cambio') {
+        const seg = m * (h.path.length - 1), i = Math.min(h.path.length - 2, Math.floor(seg)), f = seg - i;
+        const p = h.path[i], q = h.path[i + 1];
+        this.gearPos.set(p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f);
+        rTarget = this.knobWorld(_w); rGrip = 'manopla';
+      } else {
+        const alvo = h.on ? 0.42 : 0;
+        this.freioAng = h.a0 + (alvo - h.a0) * m;
+        rTarget = this.freioLever.localToWorld(_w.set(0.22, 0.05, 0)); rGrip = 'freio';
+      }
+      this.rBlend = h.t < 0.5 ? ida : 1 - volta;
+      if (h.t >= 1) { const d = h.done; this.hand = null; this.rBlend = 0; d?.(); }
+    }
+    // alavanca: inclina conforme a posição no H (articulação na base da coifa)
+    this.cambio.rotation.set(this.gearPos.x * 5, 0, -this.gearPos.y * 5);
+    this.freio.rotation.set(0, Math.PI, this.freioAng);   // alavanca para trás (punho perto do motorista)
+    this.g.updateMatrixWorld(true);
+    if (this.arms) this.solveArms(rTarget, rGrip);
+  }
+  knobWorld(out) { return this.lever.localToWorld(out.set(0, 0.2, 0)); }
+  // pontos de pega no aro (9 h e 3 h, girando junto, mas limitados a ±110°)
+  rimPoint(side, out) {
+    const lim = THREE.MathUtils.degToRad(110), ang = THREE.MathUtils.clamp(this.steerVis * RATIO, -lim, lim);
+    const a = (side < 0 ? Math.PI : 0) + ang + (side < 0 ? -0.35 : 0.35);   // 10 h e 2 h
+    return this.vol.localToWorld(out.set(Math.cos(a) * 0.185, Math.sin(a) * 0.185, 0.02));
+  }
+
+  // ---------------------------------------------------------------- IK de dois ossos + pegada
+  aim(bone, childPos, target) {
+    bone.updateWorldMatrix(true, false);
+    const p = bone.getWorldPosition(new THREE.Vector3());
+    const cur = childPos.clone().applyMatrix4(bone.matrixWorld).sub(p).normalize();
+    const want = target.clone().sub(p).normalize();
+    const delta = _q.setFromUnitVectors(cur, want);
+    const wq = bone.getWorldQuaternion(new THREE.Quaternion());
+    const nq = delta.multiply(wq);
+    const pq = bone.parent.getWorldQuaternion(_q2).invert();
+    bone.quaternion.copy(pq.multiply(nq));
+    bone.updateWorldMatrix(false, true);
+  }
+  solveArm(s, side, target, grip) {
+    s.up.quaternion.copy(s.q0.up); s.fo.quaternion.copy(s.q0.fo); s.hand.quaternion.copy(s.q0.hand);
+    this.arms.updateMatrixWorld(true);
+    const S = s.up.getWorldPosition(new THREE.Vector3());
+    const T = target.clone();
+    const a = s.la * this.armScale, b = s.lb * this.armScale;
+    let d = S.distanceTo(T); const n = T.clone().sub(S).normalize();
+    if (d > a + b - 1e-3) { T.copy(S).addScaledVector(n, a + b - 1e-3); d = a + b - 1e-3; }
+    const cosA = THREE.MathUtils.clamp((a * a + d * d - b * b) / (2 * a * d), -1, 1), sinA = Math.sqrt(1 - cosA * cosA);
+    // cotovelo para baixo e para fora
+    const out = new THREE.Vector3(0, 0, side).applyQuaternion(this.g.getWorldQuaternion(_q2));
+    const pole = new THREE.Vector3(0, -1, 0).addScaledVector(out, 0.7);
+    pole.addScaledVector(n, -pole.dot(n)).normalize();
+    const E = S.clone().addScaledVector(n, cosA * a).addScaledVector(pole, sinA * a);
+    this.aim(s.up, s.fo.position, E);
+    this.aim(s.fo, s.hand.position, T);
+    // dedos fechados na pegada
+    const curl = grip === 'volante' ? 0.95 : grip === 'manopla' ? 1.05 : 0.9;
+    for (const f of s.fingers) { f.b.quaternion.copy(f.q0).multiply(_q.setFromAxisAngle(_v.set(1, 0, 0), curl * (f.b.name.includes('_1_') ? 0.5 : 1))); }
+  }
+  solveArms(rTarget, rGrip) {
+    // ombros do motorista: 0,22 m abaixo e 0,08 m atrás do olho, 0,19 m para cada lado
+    const [ox, oy, oz] = this.c.olho;
+    if (!this.armsPlaced) {
+      this.arms.position.set(0, 0, 0); this.arms.updateMatrixWorld(true);
+      const l = this.L.up.getWorldPosition(new THREE.Vector3()), r = this.R.up.getWorldPosition(new THREE.Vector3());
+      this.g.worldToLocal(l); this.g.worldToLocal(r);
+      const mid = l.clone().add(r).multiplyScalar(0.5), span = l.distanceTo(r);
+      this.armScale = 0.38 / span; this.arms.scale.setScalar(this.armScale);
+      this.arms.updateMatrixWorld(true);
+      const l2 = this.g.worldToLocal(this.L.up.getWorldPosition(new THREE.Vector3())), r2 = this.g.worldToLocal(this.R.up.getWorldPosition(new THREE.Vector3()));
+      const mid2 = l2.add(r2).multiplyScalar(0.5);
+      this.arms.position.set(ox - 0.1 - mid2.x, oy - 0.24 - mid2.y, oz - mid2.z);
+      this.armsPlaced = true; void mid;
+    }
+    this.solveArm(this.L, -1, this.rimPoint(-1, new THREE.Vector3()), 'volante');
+    const wheelR = this.rimPoint(1, new THREE.Vector3());
+    const tR = rTarget ? wheelR.clone().lerp(rTarget, this.rBlend ?? 1) : wheelR;
+    this.solveArm(this.R, 1, tR, rTarget ? rGrip : 'volante');
+  }
+}
