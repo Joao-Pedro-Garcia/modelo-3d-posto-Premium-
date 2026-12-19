@@ -10,3 +10,4 @@ faces (máx. 150 mil), texturas reduzidas para 1024 px em WebP e compressão da 
 | Carro da posição 1 | 2009 BMW X5 XDrive 4.8i | tonielpro520 | https://sketchfab.com/3d-models/08b867223842444baaf88bd442991c5f | CC BY 4.0 |
 | Carro da posição 2 | Audi R8 V10 Plus (Project Cars 3) | VuckyZ123 | https://sketchfab.com/3d-models/498c1b7f5e5a4a178fbc4eb69d699e63 | CC BY 4.0 |
 | Carro da posição 3 | 2010 Mercedes SLS AMG | Tyler_Dave | https://sketchfab.com/3d-models/fa3fd5eeea674f37bb03283f2c53d563 | CC BY 4.0 |
+| Carro da posição 4 | Range Rover | tosbin | https://sketchfab.com/3d-models/a85ccd028acb406793603ae8b2a5e696 | CC BY 4.0 |
