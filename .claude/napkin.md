@@ -55,6 +55,11 @@
 13. **[2026-12-19] Modelos prontos do Sketchfab: a API e o download (S3) funcionam pelo proxy; miniaturas (media.sketchfab.com) são bloqueadas**
    Do instead: baixar o GLB e olhar em Blender (Cycles CPU; EEVEE não abre sem EGL).
 
+14. **[2026-12-19] Carros do Sketchfab: `blender/carro_pronto.py entrada saida <frente> <comprimento>` separa as rodas pelos pneus (ilhas redondas) e limpa fundo/peças soltas**
+   Do instead: conferir sempre com render colorindo rodas (car_check); descartar modelos com peças "explodidas" (Hilux BHP3D, Uno bruno_sales) em vez de insistir.
+15. **[2026-12-19] Testes de sistemas no navegador sem esperar o relógio: parar o loop (`setAnimationLoop(null)`) e chamar ctx.update/fueling/rotation/driving com dt fixo dentro de um `evaluate`**
+   Do instead: tirar o jogador do caminho (ele bloqueia carros da rotatividade); renderizar só nos quadros fotografados.
+
 ## Domain Behavior Guardrails
 1. **[2026-12-17] `box()` agora é chanfrada (6 mm, dentro da medida); paredes (`wallWithOpenings`) e peças > 6 m ou < 1 cm continuam caixas simples**
    Do instead: não trocar paredes por `box()` (segmentos encostados ganhariam sulcos).

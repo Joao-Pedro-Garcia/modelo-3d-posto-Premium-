@@ -125,6 +125,27 @@ Legenda: ✅ passou · 🔧 refazer · ⏳ a conferir
 - Estimado: posições exatas das tomadas (só algumas aparecem nos vídeos), cores das caixas e
   a foto do porta-retrato (paisagem genérica). Caixas-arquivo com 28 cm de fundo (cabem no nicho).
 
+## Pedido de 19/12 (2º) — feito
+
+| Item | Situação | Onde |
+|---|---|---|
+| Logotipo Shell no peito, nas costas e no boné | ✅ | projetado na textura pelo mapa de posições (`blender/frentista_pintura.py`, `frentista_posicoes.py`); boné com logotipo assentado na casca (`blender/frentista.py`) |
+| Um frentista de branco com logotipo | ✅ | posição 1 (bomba 1), camisa e boné brancos — `frentista_branco.webp` |
+| SW4 dirigível na bomba 1, sem frentista: o jogador abastece | ✅ | `src/systems/SelfService.js`: paga → pega o bico → encaixa → gatilho → trava automática → devolve → cupom |
+| Visor da bomba sincronizado com frentistas e jogador | ✅ | mesmo `setDisplay` para todos; novo estado “LIBERADA” (azul) |
+| Cartão na carteira e maquininha usável | ✅ | `Wallet.js` (crédito/débito, senha 1234, extrato, pré-autorização) e `CardTerminal.js` (crédito/débito, valor, chip ou aproximação, senha, aprovada/negada, comprovante); 3D em `blender/autoatendimento.py`; também no caixa da loja |
+| Rotatividade com populares (picapes e outros), começando pelos de luxo | ✅ | `Rotation.js`; HB20, Onix, Renegade, Toro, S10 (`blender/carro_pronto.py`) |
+| Direção realista: volante, mãos, câmbio com ré, freio de mão | ✅ | `Cockpit.js` + `Driving.js`; `blender/cabine.py`; braços do Sketchfab com IK |
+
+Ressalvas honestas:
+- Calibração da cabine só feita para a SW4; nos outros carros a cabine usa valores médios e o volante
+  próprio do modelo pode aparecer junto com o volante da cabine.
+- Nas olhadas para o freio de mão aparece a manga da camiseta bem perto da câmera.
+- Os braços são de outro modelo (luvas sem dedos), não do avatar.
+- O Hilux e o Uno baixados não serviram (peças fora do lugar no arquivo) e ficaram de fora.
+- Só um carro da rotatividade anda por vez; se o jogador ficar na frente, ele espera e buzina.
+- A tampa de combustível da SW4 fica do lado da bomba (no carro real pode ser do outro lado).
+
 ## Em andamento / próximo passo exato
 
-- Próximo: Testeira (área 5), depois Loja (revisão, área 6), Troca de óleo (7), Bombas (8), Pista (9), Forro (10).
+- Ordem pedida em 19/12: conveniência (loja) → pista → testeira → troca de óleo → caixa. Em andamento: conveniência.
