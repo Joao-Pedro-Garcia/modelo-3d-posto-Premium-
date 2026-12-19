@@ -8,6 +8,8 @@ import * as THREE from 'three';
 import { box, rbox, cyl, plane, decal, group, tube, sphere, lathe, mergeChildren } from './helpers.js';
 import { M, emissiveFor } from '../core/Materials.js';
 import { signTexture } from '../core/Textures.js';
+import { assetPart } from '../core/Assets.js';
+import { escMats } from './office.js';
 
 const mats = new Map();
 const std = (key, o) => mats.get(key) || mats.set(key, new THREE.MeshStandardMaterial(o)).get(key);
@@ -28,6 +30,22 @@ const MAT = {
   tecla: () => std('tq', { color: 0x2a2c30, roughness: 0.55 }),
   tela: () => std('te', { color: 0x07090c, roughness: 0.1, emissive: 0x1d3a5c, emissiveIntensity: 0.55 }),
 };
+
+// Peças do Blender (blender/loja_a.py): lj_* = materiais acima; "*_cor" recebe a cor de cada uso
+const LJ = { lj_inox: 'inoxEscovado', lj_cromo: 'cromo', lj_preto: 'preto', lj_preto_brilho: 'pretoBrilho', lj_vermelho: 'vermelho', lj_baquelite: 'baquelite',
+  lj_acrilico: 'acrilico', lj_grao: 'grao', lj_papel: 'papel', lj_kraft: 'kraft', lj_grade: 'grade', lj_borracha: 'borracha', lj_tecla: 'tecla' };
+export function ljMats(extra = {}) {
+  return (n) => {
+    if (extra[n]) return extra[n];
+    if (LJ[n]) return MAT[LJ[n]]();
+    if (n === 'lj_etiqueta') return std('etq_ap', { color: 0xf2f2f2, roughness: 0.6 });
+    if (n === 'lj_amarelo') return std('gatilho', { color: 0xf6c400, roughness: 0.4 });
+    if (n.startsWith('fk_')) return std('fk' + n, { color: { fk_vermelho: 0xc8102e, fk_amarelo: 0xf6c400, fk_verde: 0x22a24a }[n], roughness: 0.4 });
+    if (n.startsWith('sache_')) return std(n, { color: n === 'sache_branco' ? 0xf2f2f2 : 0xd8a35c });
+    return escMats(n);
+  };
+}
+export const ljPart = (name, extra) => assetPart('lojaA', name, ljMats(extra));
 
 // ------------------------------------------------------ manômetro (textura) --
 const gaugeTex = (label) => signTexture('manometro_' + label, 128, 128, (c, W) => {
@@ -54,6 +72,15 @@ export const ESPRESSO = { headZ: 0.28, headY: 0.27, trayY: 0.12, heads: [-0.2, 0
 export function espressoMachine() {
   const g = group('espresso');
   const ix = MAT.inoxEscovado(), cr = MAT.cromo();
+  const eg = ljPart('espresso'), eb = ljPart('espresso_corpo');
+  if (eg && eb) {
+    // Blender: pés, base, bandeja com cuba e grelha, corpo, laterais vermelhas, manômetros, grupos com
+    // portafiltros, teclados, vaporizadores com luva, água quente, aquecedor com gradil e xícaras
+    g.add(eg); eb.userData.noMerge = true; g.add(eb);
+    ['BAR', 'CALD'].forEach((lb, i) => { const x = i ? 0.11 : -0.11; g.add(decal(0.058, 0.058, gaugeTex(lb), { x, y: 0.5, z: 0.1885, rough: 0.15 })); g.add(cyl(0.031, 0.031, 0.003, MAT.acrilico(), { x, y: 0.5, z: 0.19, seg: 24 }).rotateX(Math.PI / 2)); });
+    for (const hx of ESPRESSO.heads) g.add(sphere(0.004, emissiveFor('led_cafe', 0x7dffa0, 2.4), { x: hx, y: 0.443, z: 0.178, seg: 8, shadow: false }));
+    return { g, body: eb };
+  }
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(lathe([[0, 0], [0.024, 0], [0.024, 0.012], [0.016, 0.02], [0.016, 0.06], [0, 0.06]], cr, { seg: 16, x: sx * 0.33, z: sz * 0.21 }));
   g.add(rbox(0.78, 0.05, 0.54, 0.012, MAT.preto(), { y: 0.085 }));
   // bandeja de escoamento com grelha
@@ -130,6 +157,7 @@ export function espressoMachine() {
 // ============================================================== MOEDOR ====
 export function grinderDetail() {
   const g = group('moedor');
+  const gl = ljPart('moedor'); if (gl) { g.add(gl); return g; }
   g.add(rbox(0.2, 0.05, 0.27, 0.014, MAT.preto(), { y: 0.025 }));
   g.add(rbox(0.12, 0.01, 0.1, 0.004, MAT.grade(), { y: 0.055, z: 0.06 }));
   g.add(rbox(0.17, 0.3, 0.2, 0.03, MAT.pretoBrilho(), { y: 0.2, z: -0.03 }));
@@ -151,6 +179,7 @@ export function grinderDetail() {
 export function airpot(color = 0x1a1a1a) {
   const g = group('garrafa_termica');
   const body = std('ap' + color, { color, roughness: 0.28, metalness: color === 0xb0b4b8 ? 0.85 : 0.35 });
+  const gl = ljPart('garrafa_termica', { ap_cor: body }); if (gl) { g.add(gl); return g; }
   g.add(lathe([[0, 0], [0.066, 0], [0.072, 0.012], [0.074, 0.03], [0.074, 0.25], [0.07, 0.275], [0, 0.275]], body, { seg: 28 }));
   g.add(lathe([[0, 0.27], [0.068, 0.27], [0.07, 0.29], [0.06, 0.32], [0.035, 0.34], [0, 0.345]], MAT.preto(), { seg: 24 }));
   g.add(rbox(0.06, 0.02, 0.08, 0.008, MAT.preto(), { y: 0.35, z: -0.01 }));
@@ -166,6 +195,7 @@ export function airpot(color = 0x1a1a1a) {
 export function takeawayCup(color = 0xffffff, lidColor = 0x3a2416) {
   const g = group('copo');
   const cm = std('cup' + color, { color, roughness: 0.6 });
+  const gl = ljPart('copo_cafe', { copo_cor: cm, tampa_cor: std('lid' + lidColor, { color: lidColor, roughness: 0.45 }) }); if (gl) { g.add(gl); return g; }
   g.add(lathe([[0, 0], [0.029, 0], [0.03, 0.004], [0.042, 0.108], [0.0445, 0.11], [0.044, 0.113], [0.041, 0.111], [0, 0.11]], cm, { seg: 24 }));
   g.add(lathe([[0.0355, 0.03], [0.0395, 0.03], [0.0415, 0.085], [0.0375, 0.085]], MAT.kraft(), { seg: 24 }));
   const lm = std('lid' + lidColor, { color: lidColor, roughness: 0.45 });
@@ -178,6 +208,7 @@ export function takeawayCup(color = 0xffffff, lidColor = 0x3a2416) {
 // ===================================================== PORTA-GUARDANAPO ====
 export function napkinDispenser() {
   const g = group('porta_guardanapo');
+  const gl = ljPart('porta_guardanapo'); if (gl) { g.add(gl); return g; }
   const sh = new THREE.Shape();
   sh.moveTo(-0.04, 0); sh.lineTo(0.04, 0); sh.lineTo(0.04, 0.085); sh.quadraticCurveTo(0, 0.12, -0.04, 0.085); sh.closePath();
   const sideGeo = new THREE.ExtrudeGeometry(sh, { depth: 0.003, bevelEnabled: false });
@@ -193,6 +224,14 @@ export function napkinDispenser() {
 // ================================================== IMPRESSORA DE CUPOM ====
 export function receiptPrinter() {
   const g = group('impressora_cupom');
+  const gl = ljPart('impressora_cupom');
+  if (gl) {
+    g.add(gl);
+    const tx = signTexture('cupom', 64, 128, (c, W, H) => { c.fillStyle = '#fafaf6'; c.fillRect(0, 0, W, H); c.fillStyle = '#555'; for (let i = 0; i < 12; i++) c.fillRect(6, 10 + i * 9, 20 + ((i * 13) % 30), 3); });
+    g.add(plane(0.08, 0.08, new THREE.MeshStandardMaterial({ map: tx, roughness: 0.9, side: THREE.DoubleSide }), { y: 0.135, z: 0.055, rx: -0.6 }));
+    g.add(sphere(0.003, emissiveFor('led_imp', 0x6dff9a, 2.4), { x: 0.025, y: 0.1, z: 0.085, seg: 6, shadow: false }));
+    return g;
+  }
   g.add(rbox(0.145, 0.1, 0.2, 0.018, MAT.preto(), { y: 0.05 }));
   const lid = rbox(0.14, 0.025, 0.13, 0.014, MAT.pretoBrilho(), { y: 0.105, z: -0.03 });
   lid.rotation.x = -0.06; g.add(lid);
@@ -209,6 +248,13 @@ export function receiptPrinter() {
 // ===================================================== LEITOR DE CÓDIGO ====
 export function barcodeScanner() {
   const g = group('leitor_codigo');
+  const gl = ljPart('leitor');
+  if (gl) {
+    g.add(gl);
+    const sc = group('janela'); sc.add(plane(0.05, 0.03, std('janela_leitor', { color: 0x220000, emissive: 0xff2020, emissiveIntensity: 0.6, roughness: 0.1 }), { z: 0.0505 }));
+    sc.rotation.x = -0.5; sc.position.set(0, 0.16, 0.01); g.add(sc);
+    return g;
+  }
   g.add(lathe([[0, 0], [0.05, 0], [0.052, 0.008], [0.03, 0.016], [0.012, 0.02], [0, 0.02]], MAT.preto(), { seg: 24 }));
   g.add(cyl(0.008, 0.01, 0.11, MAT.preto(), { y: 0.07, seg: 12 }));
   const sc = group('pistola');
@@ -227,6 +273,7 @@ export function barcodeScanner() {
 // ================================================== GAVETA DE DINHEIRO ====
 export function cashDrawer() {
   const g = group('gaveta_dinheiro');
+  const gl = ljPart('gaveta'); if (gl) { g.add(gl); return g; }
   g.add(rbox(0.41, 0.1, 0.42, 0.006, MAT.preto(), { y: 0.05 }));
   g.add(box(0.4, 0.085, 0.012, MAT.pretoBrilho(), { y: 0.05, z: 0.214 }));
   g.add(box(0.12, 0.012, 0.016, MAT.grade(), { y: 0.03, z: 0.222 }));
@@ -240,6 +287,8 @@ export function cashDrawer() {
 export function cardTerminal(color = 0x1f2a36) {
   const g = group('maquininha');
   const bm = std('pos' + color, { color, roughness: 0.42 });
+  const gl = ljPart('maquininha', { pos_cor: bm });
+  if (gl) { g.add(gl); g.add(plane(0.058, 0.048, MAT.tela(), { y: 0.0275, z: -0.012, rx: -Math.PI / 2 })); return g; }
   g.add(rbox(0.078, 0.026, 0.17, 0.012, bm, { y: 0.013 }));
   g.add(cyl(0.03, 0.03, 0.078, bm, { y: 0.026, z: -0.06, seg: 20 }).rotateZ(Math.PI / 2));
   g.add(box(0.05, 0.002, 0.004, MAT.borracha(), { y: 0.055, z: -0.075, shadow: false }));
@@ -265,9 +314,13 @@ export function sweetsDisplay(kind = 0) {
   const g = group('display_balas');
   const card = std('card' + kind, { color: new THREE.Color(c1), roughness: 0.8 });
   const W = 0.115, D = 0.1, H = 0.06;
-  g.add(box(W, 0.004, D, card, { y: 0.002 }));
-  for (const s of [-1, 1]) g.add(box(0.003, H, D, card, { x: s * (W / 2 - 0.0015), y: H / 2 }));
-  g.add(box(W, H, 0.003, card, { y: H / 2, z: -D / 2 + 0.0015 }));
+  const gl = ljPart('display_balas', { card_cor: card });   // Blender: caixa com abas e orelhas de dobra
+  if (gl) g.add(gl);
+  else {
+    g.add(box(W, 0.004, D, card, { y: 0.002 }));
+    for (const s of [-1, 1]) g.add(box(0.003, H, D, card, { x: s * (W / 2 - 0.0015), y: H / 2 }));
+    g.add(box(W, H, 0.003, card, { y: H / 2, z: -D / 2 + 0.0015 }));
+  }
   // aba traseira alta com arte
   const tex = signTexture('balas_' + kind, 128, 96, (c, Wd, Hh) => {
     c.fillStyle = c1; c.fillRect(0, 0, Wd, Hh);
@@ -275,10 +328,10 @@ export function sweetsDisplay(kind = 0) {
     c.fillStyle = c1; c.font = '900 19px sans-serif'; c.textAlign = 'center'; c.fillText(name, Wd / 2, Hh * 0.52);
     c.fillStyle = '#fff'; c.font = '700 11px sans-serif'; c.fillText('sem açúcar', Wd / 2, Hh - 10);
   });
-  g.add(box(W, 0.085, 0.003, card, { y: H + 0.04, z: -D / 2 + 0.0015 }));
+  if (!gl) g.add(box(W, 0.085, 0.003, card, { y: H + 0.04, z: -D / 2 + 0.0015 }));
   g.add(decal(W - 0.006, 0.08, tex, { y: H + 0.04, z: -D / 2 + 0.0035 }));
   // aba frontal baixa com arte
-  g.add(box(W, 0.03, 0.003, card, { y: 0.015, z: D / 2 - 0.0015 }));
+  if (!gl) g.add(box(W, 0.03, 0.003, card, { y: 0.015, z: D / 2 - 0.0015 }));
   g.add(decal(W - 0.006, 0.026, tex, { y: 0.016, z: D / 2 + 0.0002 }));
   // pacotinhos
   const wm = std('wrap' + kind, { color: new THREE.Color(c2).lerp(new THREE.Color(c1), 0.35), roughness: 0.3, metalness: 0.25 });

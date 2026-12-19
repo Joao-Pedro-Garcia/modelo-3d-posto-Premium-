@@ -17,6 +17,15 @@ import { monitor } from './furniture.js';
 import { keyboardDetail } from './office.js';
 import { espressoMachine, ESPRESSO, grinderDetail, airpot, takeawayCup, napkinDispenser, receiptPrinter, barcodeScanner, cashDrawer, cardTerminal, sweetsDisplay } from './loja_equip.js';
 import { vaso_planta } from './building.js';
+import { assetPart } from '../core/Assets.js';
+import { escMats } from './office.js';
+import { ljPart } from './loja_equip.js';
+// Móveis modelados no Blender (blender/loja_b.py); "gel_fundo" = fundo iluminado do refrigerador
+const lbMats = (extra = {}) => (n) => extra[n] || (n.startsWith('lx_') ? new THREE.MeshStandardMaterial({ color: { lx_azul: 0x1e6ad8, lx_vermelho: 0xc8102e, lx_verde: 0x22a24a, lx_amarelo: 0xf6c400 }[n], roughness: 0.45 })
+  : n.startsWith('copo_') ? new THREE.MeshStandardMaterial({ color: { copo_branco: 0xffffff, copo_vermelho: 0xc8102e, copo_amarelo: 0xf6c400 }[n], roughness: 0.6 })
+  : n === 'pendente_interno' ? new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: 0.6 }) : n === 'gel_arame' ? new THREE.MeshStandardMaterial({ color: 0xdadde0, metalness: 0.8, roughness: 0.35 })
+  : n === 'gel_etiqueta' ? new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 }) : escMats(n));
+const lbPart = (name, extra) => assetPart('lojaB', name, lbMats(extra));
 const cardMachine = cardTerminal;
 
 const brl = (v) => 'R$ ' + v.toFixed(2).replace('.', ',');
@@ -52,6 +61,13 @@ function chairGeometries() {
 }
 function cafeChair(ctx) {
   const g = group('cadeira_loja');
+  const cf = ljPart('cadeira_cafe'), cs = ljPart('cadeira_cafe_assento');   // Blender: tubo dobrado, quadro, réguas curvas, sapatas
+  if (cf && cs) {
+    g.add(cf, cs);
+    ctx.collider(g, 0.45, 0.9, 0.47, 0, 0.45, -0.01);
+    ctx.interact(cs, { label: 'Sentar à mesa', icon: '🪑', action: () => ctx.services.player?.sit(cs, 0.5, 0) });
+    return g;
+  }
   const { frameGeo, backGeo } = chairGeometries();
   const steel = M('metal_preto');
   const fr = new THREE.Mesh(frameGeo, steel); fr.castShadow = true; fr.receiveShadow = true; g.add(fr);
@@ -67,6 +83,7 @@ const cup = (color = 0xffffff, lidColor = 0x3a2416) => takeawayCup(color, lidCol
 const napkinHolder = () => napkinDispenser();
 function sugarCaddy() {
   const g = group('acucareiro');
+  const ac = ljPart('acucareiro'); if (ac) { g.add(ac); return g; }
   g.add(box(0.14, 0.06, 0.08, 'madeira_carvalho', { y: 0.03 }));
   for (let i = 0; i < 6; i++) g.add(box(0.012, 0.05, 0.035, new THREE.MeshStandardMaterial({ color: i % 2 ? 0xf2f2f2 : 0xd8a35c }), { x: -0.05 + i * 0.02, y: 0.075 }));
   return g;
@@ -76,6 +93,16 @@ function sugarCaddy() {
 export function balcao_cafe(d, ctx) {
   const { w, h, d: dd } = d.dims;
   const g = group('balcao_cafe');
+  const bg = w === 3.2 && h === 0.92 && dd === 0.6 && lbPart('balcao_cafe');   // Blender: portas com puxador, ripado, mãos-francesas, xícaras, copos, cuba e torneira
+  if (bg) {
+    g.add(bg);
+    ctx.collider(g, w, h, dd, 0, h / 2, 0);
+    for (let i = 0; i < 3; i++) { const th = airpot([0x1a1a1a, 0xb0b4b8, 0xc8102e][i]); th.position.set(w / 2 - 0.35 - i * 0.18, h, 0.05); g.add(th); }
+    const grinder = grinderDetail(); grinder.position.set(-0.15, h, -0.05); g.add(grinder);
+    const nh = napkinHolder(); nh.position.set(w / 2 - 0.2, h, 0.15); g.add(nh);
+    const sc = sugarCaddy(); sc.position.set(w / 2 - 0.45, h, 0.18); g.add(sc);
+    return g;
+  }
   g.add(boxB(w, h - 0.04, dd - 0.04, Msized('mdf_preto', w, h, 1), { z: -0.02 }));
   g.add(box(w + 0.02, 0.04, dd, 'granito_preto', { y: h - 0.02 }));
   // portas inferiores com puxador
@@ -166,21 +193,27 @@ export function maquina_cafe(d, ctx) {
 export function balcao_atendimento(d, ctx) {
   const { w, h, d: dd } = d.dims;
   const g = group('balcao_atendimento');
+  const ag = w === 2.4 && h === 1.0 && dd === 0.62 && lbPart('balcao_atendimento');   // Blender: corpo ripado, faixa, tampo, estrutura da estufa, porta-canudos
   // corpo em madeira com faixa vermelha (frente para o cliente)
+  if (ag) g.add(ag);
+  else {
   g.add(boxB(w, h - 0.04, dd - 0.05, 'mdf_preto', { z: -0.02 }));
   const fr = Msized('madeira_balcao', w, h, 1.2, Math.PI / 2);
   for (let i = 0; i < Math.floor(w / 0.1); i++) g.add(box(0.08, h - 0.2, 0.02, fr, { x: -w / 2 + 0.05 + i * 0.1, y: (h - 0.2) / 2 + 0.1, z: dd / 2 - 0.01 }));
   g.add(box(w, 0.06, 0.03, 'acm_vermelho', { y: h - 0.1, z: dd / 2 }));
   g.add(box(w, 0.08, 0.02, 'metal_preto', { y: 0.04, z: dd / 2 - 0.04 }));
   g.add(box(w + 0.04, 0.04, dd + 0.04, 'granito_preto', { y: h - 0.02 }));
+  }
   ctx.collider(g, w, h, dd, 0, h / 2, 0);
   // estufa/vitrine de salgados (vidro curvo) — ocupa 1,4 m
   const vw = 1.4;
   const vit = group('estufa');
-  vit.add(box(vw, 0.04, dd - 0.06, 'inox', { y: 0.02 }));
-  vit.add(box(vw, 0.02, dd - 0.06, 'inox', { y: 0.42 }));
-  vit.add(box(vw - 0.04, 0.012, dd - 0.1, 'inox', { y: 0.2 }));
-  for (const s of [-1, 1]) vit.add(box(0.02, 0.42, dd - 0.06, 'vidro', { x: s * vw / 2, y: 0.21 }));
+  if (!ag) {
+    vit.add(box(vw, 0.04, dd - 0.06, 'inox', { y: 0.02 }));
+    vit.add(box(vw, 0.02, dd - 0.06, 'inox', { y: 0.42 }));
+    vit.add(box(vw - 0.04, 0.012, dd - 0.1, 'inox', { y: 0.2 }));
+    for (const s of [-1, 1]) vit.add(box(0.02, 0.42, dd - 0.06, 'vidro', { x: s * vw / 2, y: 0.21 }));
+  }
   const cg = new THREE.CylinderGeometry(0.4, 0.4, vw, 24, 1, true, 0, Math.PI / 2);
   const glass = new THREE.Mesh(cg, M('vidro')); glass.rotation.z = Math.PI / 2; glass.position.set(0, 0.02, -0.12); glass.scale.set(1, 1, 1); glass.renderOrder = 3;
   vit.add(glass);
@@ -237,7 +270,7 @@ export function balcao_atendimento(d, ctx) {
   const sc = sugarCaddy(); sc.position.set(w / 2 - 0.4, h, 0.18); g.add(sc);
   for (let i = 0; i < 3; i++) { const cc = cup(); cc.position.set(w / 2 - 0.65 - i * 0.1, h, 0.15); g.add(cc); }
   // canudos e mexedores
-  g.add(cyl(0.035, 0.035, 0.12, 'vidro', { x: w / 2 - 0.15, y: h + 0.06, z: -0.1 }));
+  if (!ag) g.add(cyl(0.035, 0.035, 0.12, 'vidro', { x: w / 2 - 0.15, y: h + 0.06, z: -0.1 }));
   for (let i = 0; i < 8; i++) g.add(cyl(0.003, 0.003, 0.2, new THREE.MeshStandardMaterial({ color: i % 2 ? 0xffffff : 0x111111 }), { x: w / 2 - 0.15 + Math.sin(i) * 0.02, y: h + 0.12, z: -0.1 + Math.cos(i) * 0.02 }));
   ctx.interact(glass, { label: 'Vitrine de salgados — escolher', icon: '🥐', action: () => ctx.services.shop?.openMenu('salgados') });
   return g;
@@ -247,11 +280,15 @@ export function balcao_atendimento(d, ctx) {
 export function caixa_loja(d, ctx) {
   const { w, h, d: dd } = d.dims;
   const g = group('caixa_loja');
-  g.add(boxB(w, h - 0.04, dd - 0.05, 'mdf_preto', { z: -0.02 }));
-  const fr = Msized('madeira_balcao', w, h, 1.2, Math.PI / 2);
-  for (let i = 0; i < Math.floor(w / 0.1); i++) g.add(box(0.08, h - 0.2, 0.02, fr, { x: -w / 2 + 0.05 + i * 0.1, y: (h - 0.2) / 2 + 0.1, z: dd / 2 - 0.01 }));
-  g.add(box(w, 0.06, 0.03, 'acm_vermelho', { y: h - 0.1, z: dd / 2 }));
-  g.add(box(w + 0.04, 0.04, dd + 0.04, 'granito_preto', { y: h - 0.02 }));
+  const pg = w === 0.9 && h === 1.0 && dd === 0.62 && lbPart('pdv');   // Blender: corpo ripado, tampo, expositor com testeiras e mãos-francesas, display, sacolas
+  if (pg) g.add(pg);
+  else {
+    g.add(boxB(w, h - 0.04, dd - 0.05, 'mdf_preto', { z: -0.02 }));
+    const fr = Msized('madeira_balcao', w, h, 1.2, Math.PI / 2);
+    for (let i = 0; i < Math.floor(w / 0.1); i++) g.add(box(0.08, h - 0.2, 0.02, fr, { x: -w / 2 + 0.05 + i * 0.1, y: (h - 0.2) / 2 + 0.1, z: dd / 2 - 0.01 }));
+    g.add(box(w, 0.06, 0.03, 'acm_vermelho', { y: h - 0.1, z: dd / 2 }));
+    g.add(box(w + 0.04, 0.04, dd + 0.04, 'granito_preto', { y: h - 0.02 }));
+  }
   ctx.collider(g, w, h, dd, 0, h / 2, 0);
   // monitor do PDV (voltado ao operador) e display ao cliente
   const mon = monitor(0.36, 0.24, {
@@ -262,8 +299,8 @@ export function caixa_loja(d, ctx) {
   const drawCD = (txt, val) => { const c = cd.ctx; c.fillStyle = '#071a10'; c.fillRect(0, 0, 256, 96); c.fillStyle = '#6dffa8'; c.font = '700 22px monospace'; c.fillText(txt.slice(0, 18), 10, 36); c.font = '700 30px monospace'; c.fillText(val, 10, 80); cd.texture.needsUpdate = true; };
   drawCD('BEM-VINDO!', 'R$ 0,00');
   const cdm = group('display_cliente');
-  cdm.add(cyl(0.015, 0.015, 0.2, 'metal_preto', { y: 0.1 }));
-  cdm.add(box(0.2, 0.08, 0.03, 'plastico_preto', { y: 0.23 }));
+  if (!pg) cdm.add(cyl(0.015, 0.015, 0.2, 'metal_preto', { y: 0.1 }));
+  if (!pg) cdm.add(box(0.2, 0.08, 0.03, 'plastico_preto', { y: 0.23 }));
   const cdScreen = plane(0.18, 0.065, new THREE.MeshStandardMaterial({ map: cd.texture, emissive: 0xffffff, emissiveMap: cd.texture, emissiveIntensity: 0.8 }), { y: 0.23, z: 0.016 });
   cdm.add(cdScreen);
   cdm.position.set(-0.25, h, 0.05); g.add(cdm);
@@ -272,7 +309,7 @@ export function caixa_loja(d, ctx) {
   // expositor de balas/chicletes (frente)
   const bal = group('expositor_balas');
   for (let r = 0; r < 3; r++) {
-    bal.add(box(w - 0.1, 0.01, 0.14, 'metal_preto', { y: 0.25 + r * 0.22 }));
+    if (!pg) bal.add(box(w - 0.1, 0.01, 0.14, 'metal_preto', { y: 0.25 + r * 0.22 }));
     for (let i = 0; i < 6; i++) { const sd = sweetsDisplay(i + r * 2); sd.position.set(-w / 2 + 0.12 + i * 0.13, 0.255 + r * 0.22, 0); bal.add(sd); }
   }
   bal.position.set(0, 0, dd / 2 + 0.08); g.add(bal);
@@ -283,10 +320,11 @@ export function caixa_loja(d, ctx) {
   const rp = receiptPrinter(); rp.position.set(0.32, h, -0.2); rp.rotation.y = Math.PI * 1.15; g.add(rp);
   const dr = cashDrawer(); dr.position.set(0.05, h - 0.17, -dd / 2 + 0.2); dr.rotation.y = Math.PI; g.add(dr);
   // sacolas
-  g.add(boxB(0.25, 0.04, 0.2, 'plastico_branco', { x: -0.28, y: h, z: -0.2 }));
+  if (!pg) g.add(boxB(0.25, 0.04, 0.2, 'plastico_branco', { x: -0.28, y: h, z: -0.2 }));
   ctx.api[d.id] = { show(txt, valor) { drawCD(txt, brl(valor)); } };
   ctx.interact(cdScreen, { label: 'Caixa — finalizar compra', icon: '🧾', action: () => ctx.services.shop?.checkout(d.id) });
-  ctx.interact(bal.children[1].children ? bal.children[1].children[0] : bal.children[1], { label: 'Pegar balas/snacks', icon: '🍬', action: () => ctx.services.shop?.openMenu('snacks') });
+  const balPick = bal.children.find((o) => o.name === 'display_balas') || bal.children[1];
+  ctx.interact(balPick.children?.length ? balPick.children[0] : balPick, { label: 'Pegar balas/snacks', icon: '🍬', action: () => ctx.services.shop?.openMenu('snacks') });
   return g;
 }
 
@@ -303,7 +341,8 @@ export function cardapio(d, ctx) {
     SALGADOS.slice(0, 4).forEach((p, i) => { c.fillStyle = '#eee'; c.fillText(p.nome.slice(0, 24), W / 2 + 20, 100 + i * 42); c.fillStyle = G.SHELL_YELLOW; c.textAlign = 'right'; c.fillText(brl(p.preco), W - 30, 100 + i * 42); c.textAlign = 'left'; });
     c.strokeStyle = '#444'; c.beginPath(); c.moveTo(W / 2, 30); c.lineTo(W / 2, Hh - 20); c.stroke();
   });
-  g.add(box(w + 0.06, h + 0.06, 0.04, 'metal_preto', { y: h / 2 }));
+  const fg = w === 2.6 && h === 0.7 && lbPart('cardapio');   // Blender: moldura com rebaixo da tela
+  g.add(fg || box(w + 0.06, h + 0.06, 0.04, 'metal_preto', { y: h / 2 }));
   const t = draw();
   const m = new THREE.MeshStandardMaterial({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.55, roughness: 0.3 });
   g.add(plane(w, h, m, { y: h / 2, z: 0.021 }));
@@ -354,17 +393,23 @@ export function geladeira(d, ctx) {
   const { w, h, d: dd, bebida } = d.dims;
   const g = group('geladeira');
   const shell = M('metal_preto');
+  const fundoM = new THREE.MeshStandardMaterial({ color: 0xf0f3f5, emissive: 0xdbe9ff, emissiveIntensity: 0.25 });
+  // Blender: gabinete, grelha do motor, cremalheiras, prateleiras aramadas com suportes e porta-etiquetas
+  const gg = w === 0.78 && h === 2.05 && dd === 0.75 && lbPart('geladeira', { gel_fundo: fundoM });
+  if (gg) g.add(gg);
   // gabinete
-  g.add(box(w, h, 0.04, shell, { y: h / 2, z: -dd / 2 + 0.02 }));
-  for (const s of [-1, 1]) g.add(box(0.04, h, dd, shell, { x: s * (w / 2 - 0.02), y: h / 2 }));
-  g.add(box(w, 0.12, dd, shell, { y: 0.06 }));
+  if (!gg) {
+    g.add(box(w, h, 0.04, shell, { y: h / 2, z: -dd / 2 + 0.02 }));
+    for (const s of [-1, 1]) g.add(box(0.04, h, dd, shell, { x: s * (w / 2 - 0.02), y: h / 2 }));
+    g.add(box(w, 0.12, dd, shell, { y: 0.06 }));
+  }
   // cabeçote luminoso (genérico, sem marca de terceiros)
   const head = signTexture('cab_gel_' + bebida, 256, 64, (c, W, Hh) => { c.fillStyle = '#111'; c.fillRect(0, 0, W, Hh); c.fillStyle = G.SHELL_RED; c.fillRect(0, Hh - 8, W, 8); c.fillStyle = '#fff'; c.font = `800 26px ${BOLD_FONT}`; c.textAlign = 'center'; c.fillText({ agua: 'ÁGUAS', refri: 'REFRIGERANTES', suco: 'SUCOS & CHÁS', energetico: 'ENERGÉTICOS', mix: 'BEBIDAS' }[bebida] || 'BEBIDAS', W / 2, 38); });
   const hm = new THREE.MeshStandardMaterial({ map: head, emissive: 0xffffff, emissiveMap: head, emissiveIntensity: 0.7 });
-  g.add(box(w, 0.2, dd, shell, { y: h - 0.1 }));
+  if (!gg) g.add(box(w, 0.2, dd, shell, { y: h - 0.1 }));
   g.add(plane(w - 0.02, 0.18, hm, { y: h - 0.1, z: dd / 2 + 0.002 }));
   // interior iluminado (fundo branco + fita LED vertical)
-  g.add(box(w - 0.08, h - 0.34, 0.01, new THREE.MeshStandardMaterial({ color: 0xf0f3f5, emissive: 0xdbe9ff, emissiveIntensity: 0.25 }), { y: (h - 0.34) / 2 + 0.12, z: -dd / 2 + 0.045 }));
+  if (!gg) g.add(box(w - 0.08, h - 0.34, 0.01, fundoM, { y: (h - 0.34) / 2 + 0.12, z: -dd / 2 + 0.045 }));
   const led = emissiveFor('geladeira_led', 0xe6f1ff, 3);
   for (const s of [-1, 1]) g.add(box(0.015, h - 0.36, 0.015, led, { x: s * (w / 2 - 0.06), y: (h - 0.36) / 2 + 0.13, z: dd / 2 - 0.06 }));
   const lt = new THREE.PointLight(0xe6f1ff, 0.5, 1.2, 2); lt.position.set(0, h * 0.6, 0.1); g.add(lt); ctx.addRoomLight(g, lt);
@@ -377,9 +422,11 @@ export function geladeira(d, ctx) {
   for (let s = 0; s < shelves; s++) {
     const y = sy0 + s * sdy;
     // prateleira aramada: arames longitudinais + travessas + testeira de preço
-    for (let i = 0; i < 9; i++) g.add(cyl(0.0025, 0.0025, w - 0.09, wire, { x: 0, y, z: -dd / 2 + 0.08 + i * ((dd - 0.18) / 8), seg: 5 }).rotateZ(Math.PI / 2));
-    for (const xx of [-w / 2 + 0.06, 0, w / 2 - 0.06]) g.add(box(0.008, 0.008, dd - 0.12, wire, { x: xx, y: y - 0.004, z: -0.02 }));
-    g.add(box(w - 0.08, 0.03, 0.005, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 }), { y: y + 0.015, z: dd / 2 - 0.075 }));
+    if (!gg) {
+      for (let i = 0; i < 9; i++) g.add(cyl(0.0025, 0.0025, w - 0.09, wire, { x: 0, y, z: -dd / 2 + 0.08 + i * ((dd - 0.18) / 8), seg: 5 }).rotateZ(Math.PI / 2));
+      for (const xx of [-w / 2 + 0.06, 0, w / 2 - 0.06]) g.add(box(0.008, 0.008, dd - 0.12, wire, { x: xx, y: y - 0.004, z: -0.02 }));
+      g.add(box(w - 0.08, 0.03, 0.005, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 }), { y: y + 0.015, z: dd / 2 - 0.075 }));
+    }
     const pid = prods[(shelves - 1 - s) % prods.length];
     const lata = PRODUTOS[pid].tipo === 'lata';
     for (let i = 0; i < perRow; i++) for (let k = 0; k < depthN; k++) lists[(lata ? 'c' : 'b') + (k === 0 ? 'F' : 'B')].push({ pid, x: -w / 2 + 0.08 + i * 0.075, y: y + 0.006, z: dd / 2 - 0.15 - k * 0.11, shelf: s, rot: ((i * 7 + s * 3) % 5) * 0.31 });
@@ -420,8 +467,12 @@ export function geladeira(d, ctx) {
   const dg = group('folha');
   const gl = box(doorW - 0.06, doorH - 0.06, 0.02, new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.16, roughness: 0.03, envMapIntensity: 1.5, depthWrite: false }), { x: doorW / 2, y: doorH / 2 + 0.13, shadow: false });
   gl.renderOrder = 4; dg.add(gl);
-  for (const [x, y, ww, hh] of [[0.02, doorH / 2 + 0.13, 0.04, doorH], [doorW - 0.02, doorH / 2 + 0.13, 0.04, doorH], [doorW / 2, 0.15, doorW, 0.04], [doorW / 2, doorH + 0.11, doorW, 0.04]]) dg.add(box(ww, hh, 0.035, shell, { x, y }));
-  dg.add(box(0.025, 0.9, 0.03, 'aluminio', { x: doorW - 0.06, y: 1.05, z: 0.04 }));
+  const pd = gg && lbPart('geladeira_porta');   // Blender: perfis, puxador com pés, dobradiças, vedação
+  if (pd) dg.add(pd);
+  else {
+    for (const [x, y, ww, hh] of [[0.02, doorH / 2 + 0.13, 0.04, doorH], [doorW - 0.02, doorH / 2 + 0.13, 0.04, doorH], [doorW / 2, 0.15, doorW, 0.04], [doorW / 2, doorH + 0.11, doorW, 0.04]]) dg.add(box(ww, hh, 0.035, shell, { x, y }));
+    dg.add(box(0.025, 0.9, 0.03, 'aluminio', { x: doorW - 0.06, y: 1.05, z: 0.04 }));
+  }
   pivot.add(dg);
   g.add(pivot);
   ctx.collide(gl, { dynamic: true, walk: false });
@@ -478,11 +529,13 @@ function pegboardTex(w, h) {
 export function gondola(d, ctx) {
   const { w, h, d: dd } = d.dims;
   const g = group('gondola');
-  g.add(boxB(w, h, 0.04, 'metal_branco', { z: -dd / 2 + 0.02 }));
+  const gd = w === 2.0 && h === 1.8 && dd === 0.45 && lbPart('gondola');   // Blender: laterais com cremalheira furada, rodapé, prateleiras com aba e mãos-francesas
+  if (gd) g.add(gd);
+  else g.add(boxB(w, h, 0.04, 'metal_branco', { z: -dd / 2 + 0.02 }));
   // fundo perfurado (pegboard) na face interna do painel traseiro
   g.add(decal(w - 0.08, h - 0.14, pegboardTex(w - 0.08, h - 0.14), { y: 0.12 + (h - 0.14) / 2, z: -dd / 2 + 0.041, rough: 0.4 }));
-  for (const s of [-1, 1]) g.add(boxB(0.04, h, dd, 'metal_branco', { x: s * (w / 2 - 0.02) }));
-  g.add(boxB(w, 0.12, dd, 'metal_branco', {}));
+  if (!gd) for (const s of [-1, 1]) g.add(boxB(0.04, h, dd, 'metal_branco', { x: s * (w / 2 - 0.02) }));
+  if (!gd) g.add(boxB(w, 0.12, dd, 'metal_branco', {}));
   const colors = [0xc8102e, 0xf6c400, 0x1e6ad8, 0x22a24a, 0xff7a00, 0x7a2fc9, 0x2a2a2a, 0xe0e0e0];
   const n = 5;
   // pacote de salgadinho: "travesseiro" com selagens planas em cima e embaixo
@@ -516,8 +569,9 @@ export function gondola(d, ctx) {
   let k = 0;
   for (let s = 0; s < n; s++) {
     const y = 0.12 + s * ((h - 0.2) / n);
-    g.add(box(w - 0.08, 0.02, dd - 0.05, 'metal_branco', { y, z: 0.01 }));
-    g.add(box(w - 0.08, 0.035, 0.01, priceStripM(w - 0.08), { y: y + 0.01, z: dd / 2 - 0.02 }));
+    if (!gd) g.add(box(w - 0.08, 0.02, dd - 0.05, 'metal_branco', { y, z: 0.01 }));
+    // régua de preços: no modelo do Blender vai colada na frente da aba
+    g.add(box(w - 0.08, 0.035, gd ? 0.002 : 0.01, priceStripM(w - 0.08), { y: y + 0.01, z: gd ? dd / 2 - 0.0225 : dd / 2 - 0.02 }));
     for (let i = 0; i < per; i++) for (let r = 0; r < 3; r++) {
       q.setFromEuler(new THREE.Euler(-0.08, 0, 0));
       m4.compose(new THREE.Vector3(-w / 2 + 0.1 + i * 0.15, y + 0.012, dd / 2 - 0.08 - r * 0.1), q, new THREE.Vector3(1, s === 0 ? 1.3 : 1, 1));
@@ -535,10 +589,13 @@ export function mesa_loja(d, ctx) {
   const { w, d: dd } = d.dims;
   const g = group('mesa_loja');
   const h = 0.75;
+  const mg = w === 0.7 && dd === 0.7 && lbPart('mesa_loja');   // Blender: tampo, aranha, flange, coluna torneada, base em cruz com sapatas
   // tampo de carvalho 30 mm com bordas boleadas
-  g.add(rbox(w, 0.03, dd, 0.009, Msized('madeira_carvalho', w, dd, 1.2), { y: h - 0.015 }));
+  if (!mg) g.add(rbox(w, 0.03, dd, 0.009, Msized('madeira_carvalho', w, dd, 1.2), { y: h - 0.015 }));
   // aranha de fixação sob o tampo (4 braços) e flange
   const steel = M('metal_preto');
+  if (mg) g.add(mg);
+  else {
   for (const a of [Math.PI / 4, -Math.PI / 4]) { const arm = box(0.52, 0.018, 0.035, steel, { y: h - 0.04 }); arm.rotation.y = a; g.add(arm); }
   g.add(cyl(0.07, 0.07, 0.012, steel, { y: h - 0.052, seg: 24 }));
   // coluna torneada (tubo Ø76 com colarinhos)
@@ -552,6 +609,7 @@ export function mesa_loja(d, ctx) {
     g.add(cyl(0.018, 0.02, 0.016, 'plastico_preto', { x: fx, y: 0.008, z: fz, seg: 12 }));
   }
   g.add(cyl(0.07, 0.07, 0.05, steel, { y: 0.05, seg: 24 }));
+  }
   ctx.collider(g, w, h, dd, 0, h / 2, 0);
   // 4 cadeiras, uma de cada lado
   for (let i = 0; i < 4; i++) {
@@ -588,8 +646,12 @@ export function loja_decor(d, ctx) {
   g.add(decal(2.0, 1.0, art, { x: x0 + 0.085, y: P + 1.8, z: -13.6, ry: Math.PI / 2 }));
   // pendentes sobre as mesas
   for (const [x, z] of [[-14.2, -15.5], [-11.8, -15.5], [-14.2, -13.95], [-11.8, -13.95]]) {
-    g.add(cyl(0.004, 0.004, 0.8, 'metal_preto', { x, y: P + 2.5, z, seg: 6 }));
-    g.add(cyl(0.06, 0.17, 0.2, 'metal_preto', { x, y: P + 2.03, z, seg: 24, open: true }));
+    const pe = lbPart('pendente');   // Blender: cabo, canopla, cúpula com interior claro, soquete
+    if (pe) { pe.position.set(x, 0, z); g.add(pe); }
+    else {
+      g.add(cyl(0.004, 0.004, 0.8, 'metal_preto', { x, y: P + 2.5, z, seg: 6 }));
+      g.add(cyl(0.06, 0.17, 0.2, 'metal_preto', { x, y: P + 2.03, z, seg: 24, open: true }));
+    }
     g.add(sphere(0.05, emissiveFor('loja_pendente', 0xffd9a8, 3), { x, y: P + 1.97, z, seg: 10 }));
   }
   // relógio de parede
@@ -598,10 +660,13 @@ export function loja_decor(d, ctx) {
   drawClk();
   const ck = new THREE.Mesh(new THREE.CircleGeometry(0.17, 32), new THREE.MeshStandardMaterial({ map: clk.texture, roughness: 0.3 }));
   ck.position.set(x0 + 0.09, P + 2.25, -16.6); ck.rotation.y = Math.PI / 2; g.add(ck);
+  const rk = lbPart('relogio'); if (rk) { rk.position.copy(ck.position); rk.rotation.y = Math.PI / 2; g.add(rk); }
   let acc = 0; ctx.onUpdate((dt) => { acc += dt; if (acc > 5) { acc = 0; drawClk(); } });
   // lixeiras de coleta seletiva
   const bins = group('lixeiras');
-  [0x1e6ad8, 0xc8102e, 0x22a24a, 0xf6c400].forEach((c, i) => { bins.add(rbox(0.3, 0.62, 0.3, 0.03, new THREE.MeshStandardMaterial({ color: c, roughness: 0.45 }), { x: i * 0.32, y: 0.31 })); bins.add(box(0.2, 0.02, 0.06, 'plastico_preto', { x: i * 0.32, y: 0.55, z: 0.15 })); });
+  const lx = lbPart('lixeiras');   // Blender: corpo com boca basculante vazada, aba e tampa
+  if (lx) bins.add(lx);
+  else [0x1e6ad8, 0xc8102e, 0x22a24a, 0xf6c400].forEach((c, i) => { bins.add(rbox(0.3, 0.62, 0.3, 0.03, new THREE.MeshStandardMaterial({ color: c, roughness: 0.45 }), { x: i * 0.32, y: 0.31 })); bins.add(box(0.2, 0.02, 0.06, 'plastico_preto', { x: i * 0.32, y: 0.55, z: 0.15 })); });
   bins.position.set(x0 + 0.4, P, -14.2); bins.rotation.y = Math.PI / 2; g.add(bins);
   ctx.collider(g, 0.32, 0.65, 1.3, x0 + 0.4, P + 0.32, -14.7);
   // tapete na entrada
