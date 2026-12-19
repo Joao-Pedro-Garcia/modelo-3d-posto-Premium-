@@ -7,8 +7,9 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import bombaUrl from '../assets/modelos/bomba.glb?url';
 import ilhaUrl from '../assets/modelos/ilha.glb?url';
 import coberturaUrl from '../assets/modelos/cobertura.glb?url';
+import letreirosUrl from '../assets/modelos/letreiros.glb?url';
 
-const FILES = { bomba: bombaUrl, ilha: ilhaUrl, cobertura: coberturaUrl };
+const FILES = { bomba: bombaUrl, ilha: ilhaUrl, cobertura: coberturaUrl, letreiros: letreirosUrl };
 const parts = new Map(); // 'arquivo/peça' → Object3D (geometria em float, transformações aplicadas)
 
 // Geometria quantizada (KHR_mesh_quantization) → float32, com a transformação do nó

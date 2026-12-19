@@ -207,9 +207,13 @@ export function testeira(d) {
   const pectenBox = (k) => {
     const lb = group('pecten_box');
     // caixa em ACM com cantos levemente arredondados e moldura/rebaixo da face
-    lb.add(rbox(s, s, dep, 0.05, 'acm_branco', {}));
-    lb.add(rbox(s * 0.94, s * 0.94, 0.03, 0.02, 'metal_branco', { z: dep / 2 + 0.01 }));
-    lb.add(rbox(s * 0.88, s * 0.88, 0.02, 0.03, lbM, { z: dep / 2 + 0.025 }));
+    const cx = assetPart('letreiros', 'pecten_caixa', (n) => (n === 'lb_acrilico' ? lbM : M(n)));   // Blender: caixote, aro e face
+    if (cx) lb.add(cx);
+    else {
+      lb.add(rbox(s, s, dep, 0.05, 'acm_branco', {}));
+      lb.add(rbox(s * 0.94, s * 0.94, 0.03, 0.02, 'metal_branco', { z: dep / 2 + 0.01 }));
+      lb.add(rbox(s * 0.88, s * 0.88, 0.02, 0.03, lbM, { z: dep / 2 + 0.025 }));
+    }
     const emb = pectenEmblem(s * 0.72);
     emb.position.set(0, -s * 0.01, dep / 2 + 0.035);
     lb.add(emb);
@@ -662,13 +666,14 @@ export function placa_vpower(d) {
   const g = group('placa_vpower');
   const tex = d.dims.variante === 'diesel' ? G.vpowerDieselTex() : G.vpowerTex();
   const y = -0.25 - h / 2;
-  g.add(box(w, h, dd, 'acm_branco', { y }));
+  const glb = assetPart('letreiros', 'placa_vp', pumpMats());   // Blender: caixa com bordas arredondadas, hastes, esticadores e flanges
+  if (glb) g.add(glb); else g.add(box(w, h, dd, 'acm_branco', { y }));
   const fm = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.4, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.0 });
   fm.userData.nightGlow = 0.5;
   g.add(new THREE.Mesh(new THREE.PlaneGeometry(w * 0.98, h * 0.98), fm).translateY(y).translateZ(dd / 2 + 0.002));
   const back = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.98, h * 0.98), fm);
   back.position.set(0, y, -dd / 2 - 0.002); back.rotation.y = Math.PI; g.add(back);
-  for (const sx of [-0.35, 0.35]) g.add(cyl(0.012, 0.012, 0.25, 'metal_cinza', { x: sx * w, y: -0.125 }));
+  if (!glb) for (const sx of [-0.35, 0.35]) g.add(cyl(0.012, 0.012, 0.25, 'metal_cinza', { x: sx * w, y: -0.125 }));
   g.userData.nightMaterials = [fm];
   return g;
 }
@@ -872,8 +877,18 @@ export function totem(d, ctx) {
   const { w, h, d: dd } = d.dims;
   const g = group('totem');
   const base = 0.45;
-  const body = boxB(w, h - base, dd, 'acm_branco', { y: base });
-  g.add(ctx.collide(body));
+  // estrutura modelada no Blender (blender/letreiros.py): ACM com juntas reais, perfis de
+  // alumínio com canal, tampa e molduras dos visores de LED. Gráficos e LEDs seguem aqui.
+  const glb = assetPart('letreiros', 'totem_corpo', pumpMats());
+  let body;
+  if (glb) {
+    g.add(glb);
+    body = ctx.collider(g, w, h - base, dd, 0, base + (h - base) / 2, 0);
+    ctx.interact(glb, { label: 'Totem — ver/editar preços', icon: '💲', action: () => ctx.services.ui?.openPrices() });
+  } else {
+    body = boxB(w, h - base, dd, 'acm_branco', { y: base });
+    g.add(ctx.collide(body));
+  }
   // concha no topo (caixa luminosa): face branca + Pecten em RELEVO nos dois lados
   const pm = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.25, clearcoat: 0.5, emissive: 0xffffff, emissiveIntensity: 0.1 });
   pm.userData.nightGlow = 0.8;
@@ -900,7 +915,7 @@ export function totem(d, ctx) {
       const led = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.42, 0.5), new THREE.MeshStandardMaterial({ map: dt.texture, emissive: 0xffffff, emissiveMap: dt.texture, emissiveIntensity: 0.9 }));
       led.position.set(sx * w * 0.23, r.y, z); led.rotation.y = ry;
       g.add(led);
-      ledFrame(g, sx * w * 0.23, r.y, z, s, w * 0.42, 0.5);
+      if (!glb) ledFrame(g, sx * w * 0.23, r.y, z, s, w * 0.42, 0.5);
       leds.push({ dt, fuel: r.fuel });
     }
     // faixa vermelha Shell V-Power
@@ -911,13 +926,13 @@ export function totem(d, ctx) {
     const dt = dynamicTexture(256, 128);
     const led = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.42, 0.42), new THREE.MeshStandardMaterial({ map: dt.texture, emissive: 0xffffff, emissiveMap: dt.texture, emissiveIntensity: 0.9 }));
     led.position.set(sx * w * 0.24, h - 5.0, z); led.rotation.y = ry; g.add(led);
-    ledFrame(g, sx * w * 0.24, h - 5.0, z, s, w * 0.42, 0.42);
+    if (!glb) ledFrame(g, sx * w * 0.24, h - 5.0, z, s, w * 0.42, 0.42);
     // juntas de sombra entre os painéis de ACM (faixas horizontais escuras)
-    for (const yj of [h - 1.52, h - 1.98, h - 3.42, h - 4.68]) g.add(box(w - 0.02, 0.008, 0.004, new THREE.MeshStandardMaterial({ color: 0x8b8e90, roughness: 0.7 }), { y: yj, z: z - s * 0.0015, shadow: false }));
+    if (!glb) for (const yj of [h - 1.52, h - 1.98, h - 3.42, h - 4.68]) g.add(box(w - 0.02, 0.008, 0.004, new THREE.MeshStandardMaterial({ color: 0x8b8e90, roughness: 0.7 }), { y: yj, z: z - s * 0.0015, shadow: false }));
     leds.push({ dt, fuel: 'vpower' });
   }
   // frisos laterais cinza
-  for (const sx of [-1, 1]) g.add(boxB(0.05, h - base, dd + 0.02, 'aluminio', { x: sx * (w / 2), y: base }));
+  if (!glb) for (const sx of [-1, 1]) g.add(boxB(0.05, h - base, dd + 0.02, 'aluminio', { x: sx * (w / 2), y: base }));
   const refresh = () => { for (const l of leds) ledPriceTex(l.dt, (FUELS.find((f) => f.id === l.fuel) || FUELS[0]).preco); };
   refresh();
   g.userData.nightMaterials = [pm];
@@ -929,15 +944,16 @@ export function totem(d, ctx) {
     ctx.addRoomLight('totem', al).userData = { nightOnly: true, intensity: 1.6, dayFactor: 0 };
   }
   ctx.api[d.id] = { refresh };
-  ctx.interact(body, { label: 'Totem — ver/editar preços', icon: '💲', action: () => ctx.services.ui?.openPrices() });
+  if (!glb) ctx.interact(body, { label: 'Totem — ver/editar preços', icon: '💲', action: () => ctx.services.ui?.openPrices() });
   return g;
 }
 
 export function painel_precos(d, ctx) {
   const { w, h, d: dd } = d.dims;
   const g = group('painel_precos');
-  const body = boxB(w, h, dd, 'acm_branco', { y: 0.45 });
-  g.add(ctx.collide(body));
+  const glb = assetPart('letreiros', 'painel_corpo', pumpMats());   // Blender: corpo, moldura e parafusos
+  let body;
+  if (glb) { g.add(glb); body = glb; ctx.collider(g, w, h, dd, 0, 0.45 + h / 2, 0); } else { body = boxB(w, h, dd, 'acm_branco', { y: 0.45 }); g.add(ctx.collide(body)); }
   const dt = dynamicTexture(512, 860);
   const draw = () => {
     const c = dt.ctx, W = 512, H = 860;
@@ -966,7 +982,7 @@ export function painel_precos(d, ctx) {
     g.add(p);
     // moldura em perfil de alumínio (dentro da face) + vidro de proteção
     const fw = w * 0.94, fh = h * 0.94, t = 0.03, zf = s * (dd / 2 + 0.0065), yc = 0.45 + h / 2;
-    for (const [fx, fy, a, b] of [[0, fh / 2 - t / 2, fw, t], [0, -fh / 2 + t / 2, fw, t], [-fw / 2 + t / 2, 0, t, fh], [fw / 2 - t / 2, 0, t, fh]]) g.add(rbox(a, b, 0.006, 0.002, 'aluminio', { x: fx, y: yc + fy, z: zf, shadow: false }));
+    if (!glb) for (const [fx, fy, a, b] of [[0, fh / 2 - t / 2, fw, t], [0, -fh / 2 + t / 2, fw, t], [-fw / 2 + t / 2, 0, t, fh], [fw / 2 - t / 2, 0, t, fh]]) g.add(rbox(a, b, 0.006, 0.002, 'aluminio', { x: fx, y: yc + fy, z: zf, shadow: false }));
     g.userData.nightMaterials = [...(g.userData.nightMaterials || []), p.material];
   }
   for (const s of [-1, 1]) {
