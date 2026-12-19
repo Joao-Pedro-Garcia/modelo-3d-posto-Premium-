@@ -11,3 +11,4 @@ faces (máx. 150 mil), texturas reduzidas para 1024 px em WebP e compressão da 
 | Carro da posição 2 | Audi R8 V10 Plus (Project Cars 3) | VuckyZ123 | https://sketchfab.com/3d-models/498c1b7f5e5a4a178fbc4eb69d699e63 | CC BY 4.0 |
 | Carro da posição 3 | 2010 Mercedes SLS AMG | Tyler_Dave | https://sketchfab.com/3d-models/fa3fd5eeea674f37bb03283f2c53d563 | CC BY 4.0 |
 | Carro da posição 4 | Range Rover | tosbin | https://sketchfab.com/3d-models/a85ccd028acb406793603ae8b2a5e696 | CC BY 4.0 |
+| Carro da posição 5 | [FREE] Porsche 911 RWB (993) | gordeykomark | https://sketchfab.com/3d-models/523206619f5f4234aea72dc9305bb11a | CC BY 4.0 |
