@@ -14,9 +14,10 @@ import escCUrl from '../assets/modelos/escritorio_c.glb?url';
 import escDUrl from '../assets/modelos/escritorio_d.glb?url';
 import escEUrl from '../assets/modelos/escritorio_e.glb?url';
 import lojaAUrl from '../assets/modelos/loja_a.glb?url';
+import escFUrl from '../assets/modelos/escritorio_f.glb?url';
 import lojaBUrl from '../assets/modelos/loja_b.glb?url';
 
-const FILES = { bomba: bombaUrl, ilha: ilhaUrl, cobertura: coberturaUrl, letreiros: letreirosUrl, escA: escAUrl, escB: escBUrl, escC: escCUrl, escD: escDUrl, escE: escEUrl, lojaA: lojaAUrl, lojaB: lojaBUrl };
+const FILES = { bomba: bombaUrl, ilha: ilhaUrl, cobertura: coberturaUrl, letreiros: letreirosUrl, escA: escAUrl, escB: escBUrl, escC: escCUrl, escD: escDUrl, escE: escEUrl, lojaA: lojaAUrl, lojaB: lojaBUrl, escF: escFUrl };
 const parts = new Map(); // 'arquivo/peça' → Object3D (geometria em float, transformações aplicadas)
 
 // Geometria quantizada (KHR_mesh_quantization) → float32, com a transformação do nó

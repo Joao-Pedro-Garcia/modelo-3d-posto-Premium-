@@ -12,7 +12,7 @@ import { box, boxB, rbox, cyl, plane, decal, group, tube, sphere, mergeChildren 
 import { M, Msized, emissiveFor } from '../core/Materials.js';
 import { signTexture } from '../core/Textures.js';
 import * as G from './graphics.js';
-import { workstation, deskPhone, addingMachine, paperStackDetail, escPart, escMats } from './office.js';
+import { workstation, deskPhone, addingMachine, paperStackDetail, escPart, escMats, smallPart, pen } from './office.js';
 import { assetPart } from '../core/Assets.js';
 
 const mats = new Map();
@@ -138,7 +138,7 @@ export function quadro_eletrico() {
   const shock = signTexture('raio_qd', 64, 64, (c, W) => { c.fillStyle = '#f5c400'; c.beginPath(); c.moveTo(W / 2, 4); c.lineTo(W - 4, W - 6); c.lineTo(4, W - 6); c.closePath(); c.fill(); c.strokeStyle = '#111'; c.lineWidth = 4; c.stroke(); c.fillStyle = '#111'; c.beginPath(); c.moveTo(36, 18); c.lineTo(24, 38); c.lineTo(33, 38); c.lineTo(27, 54); c.lineTo(42, 32); c.lineTo(33, 32); c.closePath(); c.fill(); });
   g.add(decal(0.07, 0.07, shock, { y: 0.05, z: 0.098, transparent: true }));
   // avisos na parede acima (vídeo …1165 t = 5 s)
-  g.add(decal(0.2, 0.3, G.noticeTex('quadro_ilum', 'QUADRO DE', ['ILUMINAÇÃO'], { accent: '#c8102e', w: 128, h: 190 }), { y: 0.45, z: 0.002 }));
+  g.add(decal(0.2, 0.3, G.noticeTex('quadro_ilum', 'QUADRO DE', ['ILUMINAÇÃO'], { accent: '#c8102e', w: 128, h: 190 }), { y: 0.45, z: 0.0012, plate: 0.0008 }));
   g.add(decal(0.14, 0.14, shock, { y: 0.75, z: 0.002, transparent: true }));
   mergeChildren(g);
   return g;
@@ -301,9 +301,17 @@ export function bancada_trabalho(d, ctx) {
   }
   // pastas AZ em pé na ponta, caneca e porta-canetas
   for (let k = 0; k < 4; k++) { const b = binderAZ([0x1d3d7a, 0xc8102e, 0xf2f2f0, 0x1d3d7a][k]); b.rotation.y = Math.PI / 2; b.position.set(w / 2 - 0.4 + k * 0.078, h, -0.15); b.rotation.y = 0; g.add(b); }
-  g.add(cyl(0.04, 0.036, 0.095, std('caneca', { color: 0xc8102e, roughness: 0.3 }), { x: w / 2 - 0.12, y: h + 0.048, z: 0.12, seg: 18 }));
-  g.add(cyl(0.035, 0.035, 0.1, MAT.rackPreto(), { x: -w / 2 + 0.15, y: h + 0.05, z: -0.2, seg: 16, open: true }));
-  for (let i = 0; i < 5; i++) g.add(cyl(0.004, 0.004, 0.14, std('caneta' + (i % 3), { color: [0x1d4fd0, 0x111111, 0xc8102e][i % 3], roughness: 0.4 }), { x: -w / 2 + 0.15 + Math.sin(i * 2.1) * 0.015, y: h + 0.1, z: -0.2 + Math.cos(i * 2.1) * 0.015, seg: 6 }));
+  const cn = smallPart('caneca', { caneca_cor: 0xc8102e });   // caneca oca com alça
+  if (cn) { cn.position.set(w / 2 - 0.12, h, 0.12); cn.rotation.y = -0.6; g.add(cn); }
+  else g.add(cyl(0.04, 0.036, 0.095, std('caneca', { color: 0xc8102e, roughness: 0.3 }), { x: w / 2 - 0.12, y: h + 0.048, z: 0.12, seg: 18 }));
+  const pl = smallPart('porta_lapis');
+  if (pl) { pl.position.set(-w / 2 + 0.15, h, -0.2); g.add(pl); }
+  else g.add(cyl(0.035, 0.035, 0.1, MAT.rackPreto(), { x: -w / 2 + 0.15, y: h + 0.05, z: -0.2, seg: 16, open: true }));
+  for (let i = 0; i < 5; i++) {
+    const c = [0x1d4fd0, 0x111111, 0xc8102e][i % 3], p = pen(c);
+    if (p) { p.position.set(-w / 2 + 0.15 + Math.sin(i * 2.1) * 0.015, h + 0.009, -0.2 + Math.cos(i * 2.1) * 0.015); p.rotation.set(Math.cos(i * 2.1) * 0.1, 0, -Math.sin(i * 2.1) * 0.1); g.add(p); }   // apoiada no fundo
+    else g.add(cyl(0.004, 0.004, 0.14, std('caneta' + (i % 3), { color: c, roughness: 0.4 }), { x: -w / 2 + 0.15 + Math.sin(i * 2.1) * 0.015, y: h + 0.1, z: -0.2 + Math.cos(i * 2.1) * 0.015, seg: 6 }));
+  }
   mergeChildren(g);
   return g;
 }

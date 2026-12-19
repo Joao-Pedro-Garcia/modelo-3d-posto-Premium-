@@ -38,22 +38,22 @@ Legenda: ✅ passou · 🔧 refazer · ⏳ a conferir
 
 | Objeto | Situação | Observação |
 |---|---|---|
-| Garrafa d'água (mesa do diretor) | 🔧 | cilindro com tampa → perfil real PET |
-| Papéis (todas as mesas) | 🔧 | planos sem espessura, alguns atravessam o tampo |
-| Copos (mesa em L, frigobar) | ⏳ | |
-| Vasos (rosas, dourado, palmeira, plantinha do WC) | ⏳ | |
+| Garrafa d'água (mesa do diretor) | ✅ | PET real: fundo petaloide, frisos, ombro, gargalo, tampa serrilhada, água e rótulo |
+| Papéis (todas as mesas) | ✅ | folhas com 0,4 mm, empilhadas a partir do tampo; fita da calculadora com espessura |
+| Copos (mesa em L, frigobar) | ✅ | copo descartável de parede fina com borda; caneca oca com alça na bancada |
+| Vasos (rosas, dourado, palmeira, plantinha do WC) | ✅ rosas | rosas em taça com 3 coroas de pétalas e sépalas; folhas recortadas com espessura |
 | Mouse | ⏳ | |
 | Teclado | ⏳ | |
 | Monitores | ⏳ | |
-| Telefone, calculadora | ⏳ | |
-| Porta-lápis / canetas | 🔧 | cilindros crus |
+| Telefone, calculadoras | ✅ | calculadora de mesa (era bloco) refeita: cunha, visor, célula solar, 20 teclas |
+| Porta-lápis / canetas | ✅ | porta-lápis oco com frisos; canetas com tampa, clipe e ponta, apoiadas no fundo |
 | Maquininha de cartão | ⏳ | |
 | Cadeiras (giratória, presidente, visitante) | ⏳ | |
 | Mesas (simples, em L, diretor ×2, arquivo, bancada) | ⏳ | |
 | Sofá | ⏳ | |
 | Armários (alto, aéreo, espelhado, aparadores, gaveteiro, estante) | ⏳ | |
 | Ar-condicionado (×3) | ⏳ | |
-| Quadros de alvarás, quadro elétrico, avisos | ⏳ | |
+| Quadros de alvarás, quadro elétrico, avisos | ✅ avisos | avisos e placa do extintor com espessura (antes eram só planos) |
 | TV do CFTV, DVR, rack | ⏳ | |
 | Prateleiras e pastas AZ | ⏳ | |
 | Portas (madeira, vidro fumê, vidro com grade) | ⏳ | |
@@ -64,5 +64,5 @@ Legenda: ✅ passou · 🔧 refazer · ⏳ a conferir
 
 ## Em andamento / próximo passo exato
 
-- Próximo: refazer garrafa (perfil PET real), papéis com espessura apoiados no tampo e
-  porta-lápis; depois conferir de perto cada objeto da lista acima.
+- Próximo: livros da estante (capa, miolo, lombada) e controle remoto da TV já modelados
+  (controle = detalhe ESTIMADO, não aparece nas fotos); conferir de perto os itens ⏳ restantes.

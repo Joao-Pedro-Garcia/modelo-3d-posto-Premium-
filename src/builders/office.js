@@ -88,6 +88,10 @@ const EXTRA = {
   cromo: () => std('cr', { color: 0xe8eaec, roughness: 0.12, metalness: 1 }),
   az_cor: () => std('az_base', { color: 0x1d3d7a, roughness: 0.55 }),
   verde_copo: () => MAT.verdeCopo(),
+  papel_livro: () => std('papel_livro', { color: 0xefe8d6, roughness: 0.9 }),
+  controle: () => std('controle_tv', { color: 0x111214, roughness: 0.45 }),
+  botao_cinza: () => std('botao_cinza', { color: 0x6e7174, roughness: 0.5 }),
+  fk_vermelho: () => std('fk_verm', { color: 0xc8102e, roughness: 0.4 }),
   grade: () => std('grade_tij', { color: 0x141516, metalness: 0.5, roughness: 0.5 }),
   painel_mel: () => { const m = Msized('madeira_mel', 1, 1, 0.9).clone(); m.color = new THREE.Color(0xd9c2b4); return m; },
   madeira_laca: () => MAT.madeiraLaca(),
@@ -282,7 +286,7 @@ export function addingMachine() {
   const glb = part('calculadora');   // Blender: corpo inclinado, 25 teclas, bobina com eixo e suportes
   if (glb) {
     g.add(glb);
-    g.add(plane(0.055, 0.12, new THREE.MeshStandardMaterial({ map: G.paperTex(41), roughness: 0.9, side: THREE.DoubleSide }), { y: 0.08, z: -0.04, rx: -1.0 }));
+    { const st = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.12, 0.0003), new THREE.MeshStandardMaterial({ map: G.paperTex(41), roughness: 0.9 })); st.position.set(0, 0.08, -0.04); st.rotation.x = -1.0; g.add(st); }   // fita de papel com espessura
     g.add(plane(0.09, 0.02, std('lcd2', { color: 0x9fb39a, emissive: 0x2f4a2f, emissiveIntensity: 0.3 }), { y: 0.062, z: -0.035, rx: -Math.PI / 2 + 0.35 }));
     return g;
   }
@@ -294,7 +298,7 @@ export function addingMachine() {
   }
   // bobina e fita de papel
   g.add(cyl(0.03, 0.03, 0.06, MAT.papel(), { y: 0.075, z: -0.09, seg: 20 }).rotateZ(Math.PI / 2));
-  const strip = plane(0.055, 0.12, new THREE.MeshStandardMaterial({ map: G.paperTex(41), roughness: 0.9, side: THREE.DoubleSide }), { y: 0.08, z: -0.04, rx: -1.0 });
+  const strip = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.12, 0.0003), new THREE.MeshStandardMaterial({ map: G.paperTex(41), roughness: 0.9 })); strip.position.set(0, 0.08, -0.04); strip.rotation.x = -1.0;   // fita com espessura
   g.add(strip);
   g.add(plane(0.09, 0.02, std('lcd2', { color: 0x9fb39a, emissive: 0x2f4a2f, emissiveIntensity: 0.3 }), { y: 0.062, z: -0.035, rx: -Math.PI / 2 + 0.35 }));
   mergeChildren(g);
@@ -368,21 +372,60 @@ export function officeChairDetail({ high = false, exec = false, arms = true } = 
 function lever(seatH) { return tube([[0.12, seatH - 0.07, 0.05], [0.2, seatH - 0.08, 0.06], [0.24, seatH - 0.1, 0.06]], 0.006, MAT.plasticoFosco(), { seg: 6, radial: 5 }); }
 
 // =================================================== OBJETOS DE MESA ======
+// Folha A4 com espessura (0,4 mm): face de cima impressa, bordas e verso brancos.
+// Empilhadas uma sobre a outra a partir do tampo (nada atravessa nem flutua).
+const _sheetGeo = new THREE.BoxGeometry(0.21, 0.0004, 0.297);
+export function paperSheet(seed, y = 0.0002) {
+  const white = std('folha_branca', { color: 0xf6f6f2, roughness: 0.9 });
+  const top = new THREE.MeshStandardMaterial({ map: G.paperTex(seed), roughness: 0.9 });
+  const m = new THREE.Mesh(_sheetGeo, [white, white, top, white, white, white]);
+  m.position.y = y; m.castShadow = true; m.receiveShadow = true;
+  return m;
+}
 export function paperStackDetail(n = 4, seed = 1) {
   const g = group('papeis');
   const r = rng(seed * 17 + 3);
   for (let i = 0; i < n; i++) {
-    const p = plane(0.21, 0.297, new THREE.MeshStandardMaterial({ map: G.paperTex(seed + i), roughness: 0.9, side: THREE.DoubleSide }), { y: 0.002 + i * 0.0012, rx: -Math.PI / 2 });
-    p.rotation.z = (r() - 0.5) * 0.5;
+    const p = paperSheet(seed + i, 0.0003 + i * 0.0005);
+    p.rotation.y = (r() - 0.5) * 0.5;
     p.position.x = (r() - 0.5) * 0.08; p.position.z = (r() - 0.5) * 0.06;
     g.add(p);
   }
   return g;
 }
+// Objetos pequenos do Blender (blender/escritorio_f.py)
+const SMALL = {
+  pet: () => phys('pet', { color: 0xf4fbff, roughness: 0.04, transparent: true, opacity: 0.32, depthWrite: false, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.6 }),
+  agua: () => std('agua_garrafa', { color: 0xe4f2f9, roughness: 0.1, transparent: true, opacity: 0.55, depthWrite: false }),
+  copo_papel: () => std('copo_papel', { color: 0xf5f5f2, roughness: 0.6 }),
+  porta_lapis: () => MAT.plasticoFosco(),
+  cromo: () => std('cr', { color: 0xe8eaec, roughness: 0.12, metalness: 1 }),
+  caneta_ponta: () => std('ponta', { color: 0xd8d8d8, metalness: 1, roughness: 0.3 }),
+  calc_corpo: () => std('calc_corpo', { color: 0xcccccc, roughness: 0.45 }),
+  calc_lcd: () => std('calc_lcd', { color: 0x9fb39a, roughness: 0.3, emissive: 0x2f4a2f, emissiveIntensity: 0.2 }),
+  calc_tecla: () => std('calc_tecla', { color: 0x3a3c40, roughness: 0.5 }),
+  calc_solar: () => std('calc_solar', { color: 0x2a2230, metalness: 0.3, roughness: 0.2 }),
+  calc_laranja: () => std('k_or', { color: 0xd86f1e, roughness: 0.5 }),
+};
+export function smallPart(name, colors = {}) {
+  return assetPart('escF', name, (n) => {
+    if (colors[n] !== undefined) return std(n + colors[n], { color: colors[n], roughness: n === 'caneca_cor' ? 0.3 : 0.4 });
+    if (SMALL[n]) return SMALL[n]();
+    return escMats(n);
+  });
+}
+// caneta (base em y = 0, comprimento 0,14) com a cor do corpo e da tampa
+export function pen(color) { return smallPart('caneta', { caneta_cor: color, caneta_tampa: color }); }
 function penHolder() {
   const g = group('porta_lapis');
-  g.add(cyl(0.035, 0.035, 0.1, MAT.plasticoFosco(), { y: 0.05, seg: 16 }));
   const cols = [0x1f4fb3, 0xc81e1e, 0x111111, 0x1d8a3d, 0xf3c300];
+  const ph = smallPart('porta_lapis');
+  if (ph) {   // porta-lápis oco com frisos + canetas modeladas (mesmas posições e inclinações)
+    g.add(ph);
+    for (let i = 0; i < 5; i++) { const p = pen(cols[i]); if (!p) break; const t = group('t'); p.position.y = -0.07; t.add(p); t.position.set(Math.cos(i * 1.3) * 0.018, 0.009 + 0.07, Math.sin(i * 1.3) * 0.018); t.rotation.set(Math.sin(i) * 0.15, 0, Math.cos(i) * 0.15); g.add(t); }   // apoiadas no fundo do copo
+    return g;
+  }
+  g.add(cyl(0.035, 0.035, 0.1, MAT.plasticoFosco(), { y: 0.05, seg: 16 }));
   for (let i = 0; i < 5; i++) {
     const p = cyl(0.004, 0.004, 0.15, std('pen' + i, { color: cols[i], roughness: 0.4 }), { x: Math.cos(i * 1.3) * 0.018, y: 0.1, z: Math.sin(i * 1.3) * 0.018, seg: 6 });
     p.rotation.set(Math.sin(i) * 0.15, 0, Math.cos(i) * 0.15); g.add(p);

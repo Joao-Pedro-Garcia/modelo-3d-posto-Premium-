@@ -24,7 +24,7 @@ comum.MAT_DEF.update({
     'folha_planta': (0x3f7f2e, 0, 0.6), 'louca_preta': (0x0a0a0b, 0, 0.08), 'bancada_branca': (0xefeeea, 0, 0.25),
     'louca_branca': (0xf8f8f6, 0, 0.08), 'tapete_vermelho': (0xa0141c, 0, 1.0), 'inox': (0xeceef0, 1, 0.55),
     'livro0': (0x7a2b1d, 0, 0.7), 'livro1': (0x22303f, 0, 0.7), 'livro2': (0xc9b98f, 0, 0.7), 'livro3': (0x2d5131, 0, 0.7),
-    'livro4': (0x8a8478, 0, 0.7), 'dec1': (0xd8d4cc, 0, 0.3), 'dec2': (0x6a4b33, 0, 0.35), 'cordao': (0xeeeeee, 0, 0.6),
+    'livro4': (0x8a8478, 0, 0.7), 'papel_livro': (0xefe8d6, 0, 0.9), 'controle': (0x111214, 0, 0.45), 'fk_vermelho': (0xc8102e, 0, 0.4), 'botao_cinza': (0x6e7174, 0, 0.5), 'dec1': (0xd8d4cc, 0, 0.3), 'dec2': (0x6a4b33, 0, 0.35), 'cordao': (0xeeeeee, 0, 0.6),
     'metal_preto': (0x202224, 0.6, 0.45), 'interior_escuro': (0x141516, 0, 0.8), 'folha_wc': (0x2f5d2a, 0, 0.8),
 })
 
@@ -103,7 +103,14 @@ def mesa_dir(w, h, dd, name):
     return join(M_, name)
 
 mesa_dir(1.9, 0.76, 0.85, 'mesa_dir_190')
-mesa_dir(1.6, 0.76, 0.8, 'mesa_dir_160')
+md160 = mesa_dir(1.6, 0.76, 0.8, 'mesa_dir_160')
+# controle remoto da TV (estimado: não aparece nas fotos) sobre a mesa 1,6 m
+R_ = [box(0.045, 0.016, 0.17, 0.55, 0.76 + 0.008, 0.15, 'controle', 0.006, seg=3, name='controle')]
+for r_ in range(6):
+    for c_ in range(3):
+        R_.append(cyl(0.004, 0.003, 0.55 + (c_ - 1) * 0.012, 0.76 + 0.0165, 0.15 - 0.05 + r_ * 0.014, 'botao_cinza', n=8, name='tecla'))
+R_.append(cyl(0.006, 0.003, 0.55, 0.76 + 0.0165, 0.15 - 0.068, 'fk_vermelho', n=10, name='liga'))
+join([md160] + R_, 'mesa_dir_160')
 
 # ============================================================ CADEIRA DE VISITANTE (estrutura em S cromada + couro)
 C = []
@@ -198,6 +205,17 @@ for s in (-1, 1):
 A.append(boxB(w - 0.04, 0.05, dd - 0.04, 0, 0, 0, 'of_fosco', 0.003, name='rodape'))
 join(A, 'armario_espelho')
 
+def livro(bw, bh, bd, x, y, z, capa):
+    """Livro em pé (lombada para +Z): capas, miolo de papel recuado e lombada arredondada."""
+    t = 0.0025
+    B = [box(t, bh, bd - 0.004, x - bw / 2 + t / 2, y + bh / 2, z - 0.002, capa, 0.0008, seg=1, name='capa'),
+         box(t, bh, bd - 0.004, x + bw / 2 - t / 2, y + bh / 2, z - 0.002, capa, 0.0008, seg=1, name='capa'),
+         box(bw - 2 * t, bh - 0.006, bd - 0.01, x, y + bh / 2, z - 0.006, 'papel_livro', name='miolo')]
+    lb = cyl(bw / 2, bh, x, y + bh / 2, z + bd / 2 - bw / 2, capa, n=12, name='lombada')
+    B.append(lb)
+    return B
+
+
 # ============================================================ ESTANTE COM TV (w 2,8; nichos, livros, decoração, armário baixo)
 w, y0 = 2.8, 1.15
 E = []
@@ -215,7 +233,7 @@ for rr in range(2):
         if R() < 0.3:
             continue
         bw, bh = 0.03 + R() * 0.03, 0.2 + R() * 0.1
-        E.append(boxB(bw, bh, 0.2, sx + 0.06 + k * 0.07 + (sw / 2 if rr else 0), y0 + 0.013 + rr * 0.42, 0.16, 'livro%d' % ((k + rr) % 5), 0.002, seg=1, name='livro'))
+        E += livro(bw, bh, 0.2, sx + 0.06 + k * 0.07 + (sw / 2 if rr else 0), y0 + 0.013 + rr * 0.42, 0.16, 'livro%d' % ((k + rr) % 5))
 E.append(moved(lathe([(0, -0.06)] + [(0.06 * math.sin(math.pi * i / 10), -0.06 * math.cos(math.pi * i / 10)) for i in range(1, 10)] + [(0, 0.06)], 'dec1', n=24, name='esfera'), sx + sw - 0.25, y0 + 0.07, 0.15))
 E.append(moved(lathe([(0, 0), (0.05, 0), (0.06, 0.1), (0.03, 0.2), (0.025, 0.2), (0, 0.19)], 'dec2', n=24, name='vaso'), sx + sw - 0.3, y0 + 0.43, 0.15))
 E.append(boxB(w, 0.4, 0.35, 0, y0 - 0.5, 0.175, 'madeira_cafe', 0.004, name='armario_baixo'))

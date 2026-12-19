@@ -10,7 +10,7 @@ import { signTexture, dynamicTexture, BOLD_FONT, SIGN_FONT, rand } from '../core
 import * as G from './graphics.js';
 import { extinguisher } from './forecourt.js';
 import { SITE } from '../config/station.config.js';
-import { officeChairDetail, deskMonitor, keyboardDetail, mouseDetail, pcTowerDetail, deskPhone, escPart } from './office.js';
+import { officeChairDetail, deskMonitor, keyboardDetail, mouseDetail, pcTowerDetail, deskPhone, escPart, paperSheet, smallPart, pen } from './office.js';
 
 const P = SITE.pisoEdificio, H = SITE.peDireito;
 
@@ -30,8 +30,9 @@ export function cardMachine(color = 0x1f2a36) { return cardTerminal(color); }
 function paperStack(n = 4, seed = 1) {
   const g = group('papeis');
   for (let i = 0; i < n; i++) {
-    const p = plane(0.21, 0.297, new THREE.MeshStandardMaterial({ map: G.paperTex(seed + i), roughness: 0.9, side: THREE.DoubleSide }), { y: 0.002 + i * 0.0015, rx: -Math.PI / 2 });
-    p.rotation.z = (i - n / 2) * 0.12 + seed * 0.3;
+    // folha com espessura, apoiada sobre a anterior
+    const p = paperSheet(seed + i, 0.0003 + i * 0.0005);
+    p.rotation.y = (i - n / 2) * 0.12 + seed * 0.3;
     p.position.x = (i % 2) * 0.06; p.position.z = (i % 3) * 0.04;
     g.add(p);
   }
@@ -113,7 +114,8 @@ export function mesa_l(d, ctx) {
   // objetos sobre a mesa
   const ps = paperStack(3, 7); ps.position.set(rs * 0.1, h, 0.12); g.add(ps);
   const tel = deskPhone(); tel.position.set(-rs * (w / 2 - 0.25), h, 0.05); tel.rotation.y = 0.3 * rs; g.add(tel);
-  const cup = cyl(0.04, 0.035, 0.1, 'plastico_branco', { x: rs * 0.35, y: h + 0.05, z: -0.15 }); g.add(cup);
+  const cp = smallPart('copo_descartavel');   // copo de parede fina com borda enrolada
+  if (cp) { cp.position.set(rs * 0.35, h, -0.15); g.add(cp); } else g.add(cyl(0.04, 0.035, 0.1, 'plastico_branco', { x: rs * 0.35, y: h + 0.05, z: -0.15 }));
   const cm = cardMachine(); cm.position.set(rx, h, rz); cm.rotation.y = 0.4; g.add(cm);
   const ps2 = paperStack(2, 13); ps2.position.set(rx + 0.05, h, rz + rf * 0.15); g.add(ps2);
   return g;
@@ -125,8 +127,8 @@ export function painel_parede(d) {
   const glb = w === 2.1 && h === 2.7 && escPart('escB', 'painel_parede');
   g.add(glb || boxB(w, h, dd, Msized('mdf_preto_madeirado', w, h, 1.2, Math.PI / 2), {}));
   // avisos amarelos fixados (vídeo 02)
-  g.add(decal(0.21, 0.3, G.noticeTex('aviso_amarelo1', 'ATENÇÃO', ['Procedimentos', 'de fechamento', 'de caixa'], { bg: '#ffe14a', accent: '#c8102e', w: 128, h: 180 }), { x: w * 0.25, y: 1.95, z: dd / 2 + 0.002 }));
-  g.add(decal(0.21, 0.3, G.noticeTex('aviso_amarelo2', 'IMPORTANTE', ['Conferir notas', 'e cupons'], { bg: '#ffe14a', accent: '#c8102e', w: 128, h: 180 }), { x: w * 0.4, y: 1.95, z: dd / 2 + 0.002 }));
+  g.add(decal(0.21, 0.3, G.noticeTex('aviso_amarelo1', 'ATENÇÃO', ['Procedimentos', 'de fechamento', 'de caixa'], { bg: '#ffe14a', accent: '#c8102e', w: 128, h: 180 }), { x: w * 0.25, y: 1.95, z: dd / 2 + 0.0012, plate: 0.0008, plateColor: 0xffe14a }));
+  g.add(decal(0.21, 0.3, G.noticeTex('aviso_amarelo2', 'IMPORTANTE', ['Conferir notas', 'e cupons'], { bg: '#ffe14a', accent: '#c8102e', w: 128, h: 180 }), { x: w * 0.4, y: 1.95, z: dd / 2 + 0.0012, plate: 0.0008, plateColor: 0xffe14a }));
   return g;
 }
 
@@ -190,7 +192,7 @@ export function extintor(d) {
   const g = group('extintor_parede');
   const e = extinguisher(1.1); e.position.set(0, 0.25, 0.1); g.add(e);
   g.add(box(0.05, 0.04, 0.06, 'metal_preto', { y: 1.0, z: 0.03 }));
-  g.add(decal(0.2, 0.27, signTexture('placa_ext_parede2', 96, 128, (c, W, Hh) => { c.fillStyle = '#d6151b'; c.fillRect(0, 0, W, Hh); c.fillStyle = '#fff'; c.fillRect(34, 22, 28, 66); c.fillRect(40, 12, 16, 12); c.font = '800 15px sans-serif'; c.fillText('EXTINTOR', 10, 112); }), { y: 1.75, z: 0.002 }));
+  g.add(decal(0.2, 0.27, signTexture('placa_ext_parede2', 96, 128, (c, W, Hh) => { c.fillStyle = '#d6151b'; c.fillRect(0, 0, W, Hh); c.fillStyle = '#fff'; c.fillRect(34, 22, 28, 66); c.fillRect(40, 12, 16, 12); c.font = '800 15px sans-serif'; c.fillText('EXTINTOR', 10, 112); }), { y: 1.75, z: 0.0022, plate: 0.002, plateColor: 0xd6151b }));   // placa de PS 2 mm
   // área demarcada no piso
   g.add(plane(0.7, 0.7, new THREE.MeshStandardMaterial({ color: 0xc8102e, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -2 }), { y: 0.002, z: 0.35, rx: -Math.PI / 2 }));
   return g;
@@ -305,11 +307,24 @@ export function mesa_diretoria(d, ctx) {
   ctx.collider(g, w, h, dd, 0, h / 2, 0);
   // papéis, calculadora, porta-lápis, garrafa d'água, monitor (vídeo 08/09)
   for (let i = 0; i < 4; i++) { const ps = paperStack(3, 20 + i * 3); ps.position.set(-0.6 + i * 0.4, h, -0.05 + (i % 2) * 0.15); g.add(ps); }
-  g.add(rbox(0.1, 0.02, 0.16, 0.01, new THREE.MeshStandardMaterial({ color: 0xcccccc }), { x: 0.5, y: h + 0.01, z: 0.2 }));
-  g.add(cyl(0.035, 0.035, 0.24, new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, roughness: 0.05 }), { x: 0.75, y: h + 0.12, z: -0.2 }));
-  g.add(cyl(0.02, 0.02, 0.03, 'acm_vermelho', { x: 0.75, y: h + 0.255, z: -0.2 }));
-  g.add(cyl(0.04, 0.04, 0.11, 'plastico_preto', { x: -0.85, y: h + 0.055, z: -0.25 }));
-  for (let i = 0; i < 4; i++) g.add(cyl(0.004, 0.004, 0.14, new THREE.MeshStandardMaterial({ color: [0x2244cc, 0xcc2222, 0x111111, 0x22aa44][i] }), { x: -0.86 + (i % 2) * 0.02, y: h + 0.14, z: -0.26 + Math.floor(i / 2) * 0.02 }));
+  const calc = smallPart('calculadora_mesa');   // calculadora de mesa: cunha, visor, célula solar e 20 teclas
+  if (calc) { calc.position.set(0.5, h, 0.2); g.add(calc); }
+  else g.add(rbox(0.1, 0.02, 0.16, 0.01, new THREE.MeshStandardMaterial({ color: 0xcccccc }), { x: 0.5, y: h + 0.01, z: 0.2 }));
+  const gp = smallPart('garrafa_pet', { rotulo_cor: 0xc8102e, tampa_cor: 0xc8102e });   // PET com água, rótulo e tampa serrilhada
+  if (gp) { gp.position.set(0.75, h, -0.2); g.add(gp); }
+  else {
+    g.add(cyl(0.035, 0.035, 0.24, new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, roughness: 0.05 }), { x: 0.75, y: h + 0.12, z: -0.2 }));
+    g.add(cyl(0.02, 0.02, 0.03, 'acm_vermelho', { x: 0.75, y: h + 0.255, z: -0.2 }));
+  }
+  const pl = smallPart('porta_lapis');
+  if (pl) { pl.scale.set(0.04 / 0.035, 1.1, 0.04 / 0.035); pl.position.set(-0.85, h, -0.25); g.add(pl); }
+  else g.add(cyl(0.04, 0.04, 0.11, 'plastico_preto', { x: -0.85, y: h + 0.055, z: -0.25 }));
+  for (let i = 0; i < 4; i++) {
+    const c = [0x2244cc, 0xcc2222, 0x111111, 0x22aa44][i];
+    const p = pen(c);
+    if (p) { p.position.set(-0.86 + (i % 2) * 0.02, h + 0.009, -0.26 + Math.floor(i / 2) * 0.02); p.rotation.set((i % 2 ? 1 : -1) * 0.08, 0, (i < 2 ? 1 : -1) * 0.08); g.add(p); }   // apoiada no fundo
+    else g.add(cyl(0.004, 0.004, 0.14, new THREE.MeshStandardMaterial({ color: c }), { x: -0.86 + (i % 2) * 0.02, y: h + 0.14, z: -0.26 + Math.floor(i / 2) * 0.02 }));
+  }
   const m = monitor(0.5, 0.3); m.position.set(0.1, h, -0.3); g.add(m);
   const k = keyboard(); k.position.set(0.1, h, 0.12); g.add(k);
   return g;

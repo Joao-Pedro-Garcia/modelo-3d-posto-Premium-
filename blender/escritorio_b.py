@@ -26,6 +26,12 @@ comum.MAT_DEF.update({
 })
 
 
+def moved(ob, x, y, z):
+    for v in ob.data.vertices:
+        v.co += t2b(x, y, z)
+    return ob
+
+
 def boxB(w, h, d, x, y, z, m, bevel=0.0, seg=2, name='box'):
     """Caixa com base em y (como boxB do Three.js)."""
     return box(w, h, d, x, y + h / 2, z, m, bevel, seg, name)
@@ -148,16 +154,51 @@ for i in range(22):
     yy = h + 0.24 + rr.random() * 0.12 - r_ * 0.35
     x, zz = -0.12 + math.cos(a) * r_, math.sin(a) * r_ * 0.8
     rs_ = 0.028 + rr.random() * 0.01
-    # botão: 3 coroas de pétalas (cones curtos e girados)
-    for k, (rad, hh) in enumerate(((rs_, rs_ * 0.9), (rs_ * 0.75, rs_ * 1.05), (rs_ * 0.45, rs_ * 1.15))):
-        pet = cyl(rad, hh, x, yy - rs_ * 0.3 + k * rs_ * 0.15, zz, 'rosa', n=7, r2=rad * 0.55, name='petala')
-        rot_apply(pet, ry=k * 0.45 + i)
-        D.append(pet)
+    # flor aberta em taça: pétalas externas recortadas (borda ondulada em 5 lóbulos), miolo
+    # em espiral mais fechado e sépalas verdes por baixo (nada de "cogumelo")
+    for k, (sc, top, lob, rot) in enumerate(((1.0, 0.75, 5, 0.0), (0.7, 0.85, 4, 0.6), (0.42, 0.95, 3, 1.2))):
+        prof = [(0.0, 0.0), (0.35 * sc, 0.06), (0.75 * sc, 0.3), (0.98 * sc, 0.6), (1.02 * sc, top), (0.95 * sc, top + 0.04)]
+        prof += [(prof[-1][0] * 0.9, prof[-1][1] - 0.05), (0.3 * sc, 0.12)]   # parede interna curta
+        pet = lathe([(r_ * rs_, (y_ - 0.55) * rs_ * 1.2) for (r_, y_) in prof], 'rosa', n=15, name='petalas')
+        for v in pet.data.vertices:
+            a_ = math.atan2(v.co.y, v.co.x) + rot + i
+            f = 1 + 0.16 * max(0.0, math.cos(lob * a_))
+            v.co.x *= f
+            v.co.y *= f
+            v.co.z += 0.12 * rs_ * max(0.0, math.cos(lob * a_)) * (v.co.z > -0.1 * rs_)
+        D.append(moved(pet, x, yy, zz))
+    for k in range(5):   # sépalas
+        sp_ = box(0.006, 0.0012, rs_ * 0.9, 0, 0, rs_ * 0.4, 'folha_rosa', name='sepala')
+        rot_apply(sp_, rx=0.7)
+        rot_apply(sp_, ry=k * 2 * math.pi / 5 + i)
+        D.append(moved(sp_, x, yy - rs_ * 0.65, zz))
     D.append(tube([(x, yy - rs_ * 0.6, zz), ((x - 0.12) * 0.5 - 0.06, h + 0.12, zz * 0.5), (-0.12, h + 0.16, 0)], 0.003, 'folha_rosa', name='caule', sides=5))
     if i % 2 == 0:
-        lf = box(0.06, 0.002, 0.03, x + 0.03, yy - 0.03, zz, 'folha_rosa', name='folha')
+        # folha serrilhada em ponta (contorno elíptico), com espessura de 1 mm e leve curvatura
+        bm = bmesh.new()
+        N_ = 12
+        top, bot = [], []
+        for side in (1, -1):
+            for j in range(N_ + 1):
+                t = j / N_ if side > 0 else 1 - j / N_
+                if side < 0 and j in (0, N_):
+                    continue
+                ww = 0.015 * math.sin(math.pi * t) ** 0.8 * (1 + 0.08 * math.sin(t * 40))
+                top.append((-0.03 + t * 0.06, side * ww))
+        vt = [bm.verts.new((px, py, 0.0005 - 0.004 * (px / 0.03) ** 2)) for (px, py) in top]
+        vb = [bm.verts.new((px, py, -0.0005 - 0.004 * (px / 0.03) ** 2)) for (px, py) in top]
+        bm.faces.new(vt)
+        bm.faces.new(list(reversed(vb)))
+        for j in range(len(top)):
+            bm.faces.new((vt[j], vb[j], vb[(j + 1) % len(top)], vt[(j + 1) % len(top)]))
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        me = bpy.data.meshes.new('folha')
+        bm.to_mesh(me)
+        lf = bpy.data.objects.new('folha', me)
+        bpy.context.scene.collection.objects.link(lf)
+        finish(lf, 'folha_rosa', 0, smooth_angle=70)
         rot_apply(lf, ry=a)
-        D.append(lf)
+        D.append(moved(lf, x + 0.03, yy - 0.03, zz))
 # vaso dourado alto atrás
 D.append(lathe([(0, 0), (0.05, 0), (0.065, 0.12), (0.04, 0.26), (0.05, 0.3), (0.045, 0.3), (0.035, 0.26), (0, 0.26)], 'ouro', n=32, name='vaso_ouro'))
 for v in D[-1].data.vertices:

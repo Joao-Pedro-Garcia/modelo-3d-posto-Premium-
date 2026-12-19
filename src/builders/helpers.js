@@ -132,11 +132,18 @@ export function plane(w, h, material, { x = 0, y = 0, z = 0, ry = 0, rx = 0, sha
 }
 
 // Placa com textura de canvas
-export function decal(w, h, texture, { x = 0, y = 0, z = 0, ry = 0, emissive = 0, transparent = false, rough = 0.5 } = {}) {
+export function decal(w, h, texture, { x = 0, y = 0, z = 0, ry = 0, emissive = 0, transparent = false, rough = 0.5, plate = 0, plateColor = 0xf4f4f0 } = {}) {
   const m = new THREE.MeshStandardMaterial({ map: texture, roughness: rough, transparent, emissive: emissive ? 0xffffff : 0x000000, emissiveMap: emissive ? texture : null, emissiveIntensity: emissive });
   const mesh = plane(w, h, m, { x, y, z, ry });
   mesh.receiveShadow = true;
-  return mesh;
+  if (!plate) return mesh;
+  // placa/folha com espessura: corpo atrás da arte (a face da frente fica no plano da arte)
+  const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry;
+  mesh.position.set(0, 0, 0.0002); mesh.rotation.set(0, 0, 0);
+  const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, plate), new THREE.MeshStandardMaterial({ color: plateColor, roughness: 0.6 }));
+  body.position.z = -plate / 2; body.castShadow = true; body.receiveShadow = true;
+  g.add(body, mesh);
+  return g;
 }
 
 // Tubo ao longo de pontos
