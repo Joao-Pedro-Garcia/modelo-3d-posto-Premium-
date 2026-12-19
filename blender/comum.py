@@ -52,7 +52,9 @@ def mat(name):
     b = next(n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
     b.inputs['Base Color'].default_value = srgb(c)
     b.inputs['Metallic'].default_value = m_
-    b.inputs['Roughness'].default_value = r
+    # deslocamento mínimo e único por nome: o otimizador (dedup) não funde materiais de nomes diferentes
+    import zlib
+    b.inputs['Roughness'].default_value = min(1.0, r + (zlib.crc32(name.encode()) % 97) * 1e-5)
     MATS[name] = m
     return m
 
@@ -187,4 +189,149 @@ def export(out_glb, out_blend):
     bpy.ops.object.select_all(action='SELECT')
     bpy.ops.export_scene.gltf(filepath=out_glb, export_format='GLB', use_selection=True, export_apply=True,
                               export_yup=True, export_texcoords=False, export_normals=True, export_materials='EXPORT')
+    print('EXPORTADO', out_glb)
+
+
+# ----------------------------------------------------------------- loft / tubo / torno
+def loft(sections, mname, n=20, name='loft', subd=1, e=2.6):
+    """sections: (y, rx, rz, x0, z0) — anéis superelípticos ao longo de Y."""
+    bm = bmesh.new()
+    rings = []
+    for (y, rx, rz, x0, z0) in sections:
+        ring = []
+        for k in range(n):
+            a = 2 * math.pi * k / n
+            ca, sa = math.cos(a), math.sin(a)
+            px = rx * math.copysign(abs(ca) ** (2 / e), ca)
+            pz = rz * math.copysign(abs(sa) ** (2 / e), sa)
+            ring.append(bm.verts.new(t2b(x0 + px, y, z0 + pz)))
+        rings.append(ring)
+    for r0, r1 in zip(rings, rings[1:]):
+        for k in range(n):
+            bm.faces.new((r0[k], r0[(k + 1) % n], r1[(k + 1) % n], r1[k]))
+    bm.faces.new(list(reversed(rings[0])))
+    bm.faces.new(rings[-1])
+    me = bpy.data.meshes.new(name)
+    bm.normal_update()
+    bm.to_mesh(me)
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(ob)
+    bpy.context.view_layer.objects.active = ob
+    if subd:
+        md = ob.modifiers.new('sub', 'SUBSURF')
+        md.levels = subd
+        md.render_levels = subd
+    bpy.ops.object.select_all(action='DESELECT')
+    ob.select_set(True)
+    bpy.ops.object.mode_set(mode='EDIT')
+    bpy.ops.mesh.select_all(action='SELECT')
+    bpy.ops.mesh.normals_make_consistent(inside=False)
+    bpy.ops.object.mode_set(mode='OBJECT')
+    return finish(ob, mname, 0, smooth_angle=60)
+
+
+def tube(pts, r, mname, name='tubo', res=4, sides=10, taper=None, poly=False):
+    cu = bpy.data.curves.new(name, 'CURVE')
+    cu.dimensions = '3D'
+    cu.bevel_depth = r
+    cu.bevel_resolution = max(1, sides // 4 - 1)
+    cu.use_fill_caps = True
+    cu.resolution_u = res
+    sp = cu.splines.new('BEZIER')
+    sp.bezier_points.add(len(pts) - 1)
+    for bp, p in zip(sp.bezier_points, pts):
+        bp.co = t2b(*p)
+        bp.handle_left_type = bp.handle_right_type = ('VECTOR' if poly else 'AUTO')   # poly: cantos retos, sem estufar
+    ob = bpy.data.objects.new(name, cu)
+    bpy.context.scene.collection.objects.link(ob)
+    bpy.context.view_layer.objects.active = ob
+    bpy.ops.object.select_all(action='DESELECT')
+    ob.select_set(True)
+    bpy.ops.object.convert(target='MESH')
+    ob = bpy.context.active_object
+    return finish(ob, mname, 0, smooth_angle=60)
+
+
+def lathe(profile, mname, n=32, name='torno', smooth=40):
+    """Perfil (raio, y) girado em torno do eixo vertical (Y do Three.js)."""
+    bm = bmesh.new()
+    rings = []
+    for (r, y) in profile:
+        if r < 1e-6:
+            rings.append([bm.verts.new(t2b(0, y, 0))])
+            continue
+        rings.append([bm.verts.new(t2b(r * math.cos(2 * math.pi * k / n), y, r * math.sin(2 * math.pi * k / n))) for k in range(n)])
+    for r0, r1 in zip(rings, rings[1:]):
+        if len(r0) == 1 and len(r1) == 1:
+            continue
+        if len(r0) == 1:
+            for k in range(n):
+                bm.faces.new((r0[0], r1[(k + 1) % n], r1[k]))
+        elif len(r1) == 1:
+            for k in range(n):
+                bm.faces.new((r0[k], r0[(k + 1) % n], r1[0]))
+        else:
+            for k in range(n):
+                bm.faces.new((r0[k], r0[(k + 1) % n], r1[(k + 1) % n], r1[k]))
+    me = bpy.data.meshes.new(name)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(me)
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(ob)
+    bpy.context.view_layer.objects.active = ob
+    return finish(ob, mname, 0, smooth_angle=smooth)
+
+
+
+
+def box_uv(ob):
+    """UV em metros por projeção em caixa (eixo dominante da normal), no referencial Three.js:
+    topo/fundo → (x, z); frentes (±z) → (x, y); laterais (±x) → (z, y)."""
+    me = ob.data
+    uvl = me.uv_layers.get('UVMap') or me.uv_layers.new(name='UVMap')
+    mw = ob.matrix_world
+    for p in me.polygons:
+        n = (mw.to_3x3() @ p.normal)
+        nx, ny, nz = abs(n.x), abs(n.y), abs(n.z)   # Blender: x, y(= −z Three), z(= y Three)
+        for li in p.loop_indices:
+            v = mw @ me.vertices[me.loops[li].vertex_index].co
+            X, Y, Z = v.x, v.z, -v.y   # Three.js
+            if nz >= nx and nz >= ny:
+                uv = (X, Z)
+            elif ny >= nx:
+                uv = (X, Y)
+            else:
+                uv = (Z, Y)
+            uvl.data[li].uv = uv
+
+
+def rot_apply(ob, rx=0.0, ry=0.0, rz=0.0):
+    """Gira a peça em torno da própria origem (ângulos no referencial Three.js) e aplica."""
+    ob.rotation_mode = 'XYZ'
+    ob.rotation_euler = (rx, -rz, ry)
+    bpy.ops.object.select_all(action='DESELECT')
+    ob.select_set(True)
+    bpy.context.view_layer.objects.active = ob
+    bpy.ops.object.transform_apply(location=False, rotation=True, scale=False)
+    return ob
+
+
+def export_uv(out_glb, out_blend):
+    """Exporta com UV em metros (materiais com textura de madeira/escovado)."""
+    # UV só nas peças com material de textura (madeira, MDF madeirado, escovados, granito, fibra);
+    # nas demais a UV não é usada e só aumentaria o arquivo
+    TEX = ('madeira_', 'mdf_preto_madeirado', 'aluminio', 'inox', 'granito_', 'tapete_fibra', 'painel_mel')
+    for ob in bpy.data.objects:
+        if ob.type != 'MESH':
+            continue
+        if any(m and m.name.startswith(TEX) for m in ob.data.materials):
+            box_uv(ob)
+        else:
+            while ob.data.uv_layers:
+                ob.data.uv_layers.remove(ob.data.uv_layers[0])
+    if out_blend:
+        bpy.ops.wm.save_as_mainfile(filepath=out_blend)
+    bpy.ops.object.select_all(action='SELECT')
+    bpy.ops.export_scene.gltf(filepath=out_glb, export_format='GLB', use_selection=True, export_apply=True,
+                              export_yup=True, export_texcoords=True, export_normals=True, export_materials='EXPORT')
     print('EXPORTADO', out_glb)

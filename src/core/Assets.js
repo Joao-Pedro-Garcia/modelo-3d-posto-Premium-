@@ -8,8 +8,13 @@ import bombaUrl from '../assets/modelos/bomba.glb?url';
 import ilhaUrl from '../assets/modelos/ilha.glb?url';
 import coberturaUrl from '../assets/modelos/cobertura.glb?url';
 import letreirosUrl from '../assets/modelos/letreiros.glb?url';
+import escAUrl from '../assets/modelos/escritorio_a.glb?url';
+import escBUrl from '../assets/modelos/escritorio_b.glb?url';
+import escCUrl from '../assets/modelos/escritorio_c.glb?url';
+import escDUrl from '../assets/modelos/escritorio_d.glb?url';
+import escEUrl from '../assets/modelos/escritorio_e.glb?url';
 
-const FILES = { bomba: bombaUrl, ilha: ilhaUrl, cobertura: coberturaUrl, letreiros: letreirosUrl };
+const FILES = { bomba: bombaUrl, ilha: ilhaUrl, cobertura: coberturaUrl, letreiros: letreirosUrl, escA: escAUrl, escB: escBUrl, escC: escCUrl, escD: escDUrl, escE: escEUrl };
 const parts = new Map(); // 'arquivo/peça' → Object3D (geometria em float, transformações aplicadas)
 
 // Geometria quantizada (KHR_mesh_quantization) → float32, com a transformação do nó
@@ -17,7 +22,7 @@ const parts = new Map(); // 'arquivo/peça' → Object3D (geometria em float, tr
 function bake(mesh, rootInv) {
   const g = new THREE.BufferGeometry();
   for (const [k, a] of Object.entries(mesh.geometry.attributes)) {
-    if (k !== 'position' && k !== 'normal') continue;
+    if (k !== 'position' && k !== 'normal' && k !== 'uv') continue;   // uv em metros (madeira, escovado)
     const arr = new Float32Array(a.count * a.itemSize);
     for (let i = 0; i < a.count; i++) for (let c = 0; c < a.itemSize; c++) arr[i * a.itemSize + c] = a.getComponent(i, c);
     g.setAttribute(k, new THREE.BufferAttribute(arr, a.itemSize));

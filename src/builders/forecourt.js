@@ -681,6 +681,15 @@ export function placa_vpower(d) {
 // ===================================================== ACESSÓRIOS DA ILHA ===
 function extinguisher(scale = 1) {
   const g = group('extintor');
+  // Blender (blender/escritorio_a.py): cilindro, base, válvula, alavanca e punho, manômetro, pino, mangueira e difusor
+  const glb = assetPart('escA', 'extintor', (n) => (n === 'of_fosco' ? M('plastico_preto') : n === 'of_papel' ? M('plastico_branco') : pumpMats()(n)));
+  if (glb) {
+    g.add(glb);
+    const lb = signTexture('rotulo_extintor', 64, 96, (c, W, H) => { c.fillStyle = '#eee'; c.fillRect(0, 0, W, H); c.fillStyle = '#c00'; c.fillRect(0, 0, W, 18); c.fillStyle = '#111'; c.font = '700 10px sans-serif'; c.fillText('PQS BC', 10, 40); c.fillText('4 kg', 18, 60); });
+    g.add(decal(0.09, 0.14, lb, { y: 0.25, z: 0.081 }));
+    g.scale.setScalar(scale);
+    return g;
+  }
   g.add(lathe([[0, 0], [0.075, 0], [0.08, 0.02], [0.08, 0.42], [0.06, 0.47], [0.025, 0.5], [0, 0.5]], 'pintura_vermelha', { seg: 18 }));
   g.add(cyl(0.022, 0.022, 0.06, 'cromado', { y: 0.53, seg: 10 }));
   g.add(box(0.1, 0.02, 0.03, 'metal_preto', { y: 0.56, x: 0.02 }));

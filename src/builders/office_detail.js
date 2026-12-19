@@ -12,7 +12,8 @@ import { box, boxB, rbox, cyl, plane, decal, group, tube, sphere, mergeChildren 
 import { M, Msized, emissiveFor } from '../core/Materials.js';
 import { signTexture } from '../core/Textures.js';
 import * as G from './graphics.js';
-import { workstation, deskPhone, addingMachine, paperStackDetail } from './office.js';
+import { workstation, deskPhone, addingMachine, paperStackDetail, escPart, escMats } from './office.js';
+import { assetPart } from '../core/Assets.js';
 
 const mats = new Map();
 const std = (key, o) => mats.get(key) || mats.set(key, new THREE.MeshStandardMaterial(o)).get(key);
@@ -49,6 +50,14 @@ const azLabel = () => signTexture('etiqueta_az', 64, 160, (c, W, H) => {
 export function binderAZ(color = 0x1d3d7a, { w = 0.075, h = 0.32, d = 0.285 } = {}) {
   const g = group('pasta_az');
   const cm = std('az' + color, { color, roughness: 0.55 });
+  // Blender (blender/escritorio_c.py): capas, bloco de papel, lombada, anel e furo de dedo
+  const glb = w === 0.075 && d === 0.285 && assetPart('escC', 'pasta_az', (n) => (n === 'az_cor' ? cm : escMats(n)));
+  if (glb) {
+    glb.traverse((o) => { if (o.isMesh) o.castShadow = false; });
+    glb.scale.y = h / 0.32; g.add(glb);
+    g.add(decal(w * 0.66, h * 0.42, azLabel(), { y: h * 0.62, z: d / 2 + 0.0005, rough: 0.8 }));
+    return g;
+  }
   for (const s of [-1, 1]) g.add(box(0.003, h, d, cm, { x: s * (w / 2 - 0.0015), y: h / 2, shadow: false }));
   g.add(box(w - 0.006, h - 0.012, d - 0.012, MAT.papelBranco(), { y: h / 2, z: -0.004, shadow: false }));
   g.add(rbox(w, h, 0.006, 0.002, cm, { y: h / 2, z: d / 2 - 0.003 }));
@@ -75,8 +84,18 @@ function splitBodyGeo() {
   _splitGeo = g;
   return g;
 }
+const SP = { sp_branco: 'brancoSplit', sp_grade: 'cinzaGrade', sp_fenda: 'fendaEscura', sp_aleta: 'aletas', sp_isolante: 'isolante' };
 export function ar_condicionado() {
   const g = group('split');
+  // Blender (blender/escritorio_a.py): carcaça extrudada, grade de admissão e boca vazadas,
+  // palhetas, aleta, visor, tubulação isolada com fita e dreno. LEDs continuam aqui.
+  const glb = assetPart('escA', 'split', (n) => (SP[n] ? MAT[SP[n]]() : n === 'sp_dreno' ? std('dreno', { color: 0xbfc4c8, roughness: 0.4 }) : n === 'sp_visor' ? std('visor_split', { color: 0x1a1c1e, roughness: 0.15 }) : M(n)));
+  if (glb) {
+    g.add(glb);
+    [0x7fd4ff, 0x7fd4ff, 0x9cff9c].forEach((c, i) => g.add(sphere(0.0025, emissiveFor('led_split' + i, c, 2.2), { x: 0.275 + i * 0.022, y: 0.0, z: 0.2415, seg: 6, shadow: false })));
+    mergeChildren(g);
+    return g;
+  }
   const body = new THREE.Mesh(splitBodyGeo(), MAT.brancoSplit()); body.castShadow = true; body.receiveShadow = true;
   g.add(body);
   // linha de partição do painel frontal e frisos
@@ -105,12 +124,16 @@ export function ar_condicionado() {
 // folga, 2 dobradiças, fecho de lingueta com fenda, plaqueta e avisos acima.
 export function quadro_eletrico() {
   const g = group('quadro_eletrico');
-  g.add(rbox(0.36, 0.46, 0.085, 0.01, MAT.metalBranco(), { z: 0.0425 }));
-  g.add(rbox(0.34, 0.44, 0.012, 0.006, MAT.metalBranco(), { z: 0.091 }));
-  g.add(box(0.338, 0.002, 0.002, MAT.fendaEscura(), { y: 0.221, z: 0.098, shadow: false }));
-  for (const y of [-0.15, 0.15]) g.add(cyl(0.006, 0.006, 0.05, MAT.aluminio(), { x: -0.172, y, z: 0.092, seg: 10 }));
-  g.add(cyl(0.016, 0.016, 0.01, MAT.cromo(), { x: 0.14, y: 0, z: 0.1, seg: 18 }).rotateX(Math.PI / 2));
-  g.add(box(0.016, 0.003, 0.003, MAT.fendaEscura(), { x: 0.14, y: 0, z: 0.106, shadow: false }));
+  const glb = escPart('escB', 'quadro_eletrico');   // Blender: caixa, porta, dobradiças, fecho, prensa-cabos
+  if (glb) g.add(glb);
+  else {
+    g.add(rbox(0.36, 0.46, 0.085, 0.01, MAT.metalBranco(), { z: 0.0425 }));
+    g.add(rbox(0.34, 0.44, 0.012, 0.006, MAT.metalBranco(), { z: 0.091 }));
+    g.add(box(0.338, 0.002, 0.002, MAT.fendaEscura(), { y: 0.221, z: 0.098, shadow: false }));
+    for (const y of [-0.15, 0.15]) g.add(cyl(0.006, 0.006, 0.05, MAT.aluminio(), { x: -0.172, y, z: 0.092, seg: 10 }));
+    g.add(cyl(0.016, 0.016, 0.01, MAT.cromo(), { x: 0.14, y: 0, z: 0.1, seg: 18 }).rotateX(Math.PI / 2));
+    g.add(box(0.016, 0.003, 0.003, MAT.fendaEscura(), { x: 0.14, y: 0, z: 0.106, shadow: false }));
+  }
   g.add(decal(0.11, 0.035, signTexture('plaqueta_qd', 128, 40, (c, W, H) => { c.fillStyle = '#fafafa'; c.fillRect(0, 0, W, H); c.strokeStyle = '#222'; c.strokeRect(1, 1, W - 2, H - 2); c.fillStyle = '#111'; c.font = '700 16px sans-serif'; c.fillText('QD-ILUM 01', 12, 26); }), { y: 0.16, z: 0.098 }));
   const shock = signTexture('raio_qd', 64, 64, (c, W) => { c.fillStyle = '#f5c400'; c.beginPath(); c.moveTo(W / 2, 4); c.lineTo(W - 4, W - 6); c.lineTo(4, W - 6); c.closePath(); c.fill(); c.strokeStyle = '#111'; c.lineWidth = 4; c.stroke(); c.fillStyle = '#111'; c.beginPath(); c.moveTo(36, 18); c.lineTo(24, 38); c.lineTo(33, 38); c.lineTo(27, 54); c.lineTo(42, 32); c.lineTo(33, 32); c.closePath(); c.fill(); });
   g.add(decal(0.07, 0.07, shock, { y: 0.05, z: 0.098, transparent: true }));
@@ -129,6 +152,18 @@ export function quadro_eletrico() {
 export function rack_rede() {
   const g = group('rack');
   const W = 0.55, H = 0.5, D = 0.45, rp = MAT.rackPreto();
+  // Blender: laterais com venezianas vazadas, montantes furados, patch panel, organizador, switch,
+  // patch cords, DVR, régua, porta com vidro fumê, modem com antenas, cabos e canaleta. LEDs aqui.
+  const glb = escPart('escC', 'rack_rede');
+  if (glb) {
+    g.add(glb);
+    const fz = 0.16;
+    for (let p = 0; p < 24; p++) { const x = -0.19 + (p % 12) * 0.03, y = p < 12 ? 0.318 : 0.302; if (p % 3 !== 2) g.add(box(0.003, 0.003, 0.002, emissiveFor('led_sw' + (p % 2), p % 2 ? 0x39ff7a : 0xffb020, 2.6), { x: x + 0.008, y: y + 0.008, z: fz + 0.004, shadow: false })); }
+    for (let i = 0; i < 5; i++) g.add(box(0.004, 0.004, 0.002, emissiveFor('led_dvr' + (i % 2), i === 0 ? 0x4aa3ff : 0x39ff7a, 2.4), { x: -0.16 + i * 0.015, y: 0.245, z: 0.141, shadow: false }));
+    g.add(box(0.016, 0.014, 0.004, emissiveFor('led_regua', 0xff3030, 2.2), { x: 0.21, y: 0.06, z: 0.152, shadow: false }));
+    mergeChildren(g);
+    return g;
+  }
   g.add(box(W, 0.02, D, rp, { y: 0.01 }), box(W, 0.02, D, rp, { y: H - 0.01 }), box(W, H, 0.015, rp, { y: H / 2, z: -D / 2 + 0.0075 }));
   for (const sx of [-1, 1]) {
     g.add(box(0.012, H - 0.04, D - 0.05, rp, { x: sx * (W / 2 - 0.006), y: H / 2, z: 0.01 }));
@@ -192,6 +227,13 @@ export function armario_aereo(d) {
   const mdf = M('mdf_preto');
   const n = Math.max(2, Math.round(w / 0.8)), mw = w / n;
   const yUp = h * 0.42;
+  const glb = w === 4.0 && h === 0.75 && dd === 0.38 && escPart('escC', 'armario_aereo');   // Blender: carcaça, basculantes, perfil com canal, molduras, vidro jateado
+  if (glb) {
+    g.add(glb);
+    for (let i = 0; i < n; i++) { const cx = -w / 2 + (i + 0.5) * mw; for (let k = 0; k < 6; k++) { const b = binderAZ([0x1d3d7a, 0xf2f2f0, 0xc8102e, 0x2a2a2a][(i + k) % 4], { h: 0.28 }); b.position.set(cx - mw / 2 + 0.08 + k * 0.085, 0.02, -0.02); g.add(b); } }
+    mergeChildren(g, { deep: true });
+    return g;
+  }
   g.add(boxB(w, 0.018, dd, mdf, { y: 0 }), boxB(w, 0.018, dd, mdf, { y: h - 0.018 }), box(w, h, 0.012, mdf, { y: h / 2, z: -dd / 2 + 0.006 }));
   for (let i = 0; i <= n; i++) g.add(box(0.018, h, dd, mdf, { x: -w / 2 + i * mw + (i === 0 ? 0.009 : i === n ? -0.009 : 0), y: h / 2 }));
   g.add(box(w, 0.018, dd - 0.02, mdf, { y: yUp }));
@@ -233,6 +275,9 @@ export function bancada_trabalho(d, ctx) {
   const { w, h, d: dd, pcs = 2 } = d.dims;
   const g = group('bancada');
   const mdf = M('mdf_preto');
+  const glb = w === 4.0 && h === 0.75 && dd === 0.7 && pcs === 3 && escPart('escC', 'bancada');   // Blender: estrutura, gaveteiro, passa-cabos com tampa, régua de tomadas
+  if (glb) g.add(glb);
+  else {
   g.add(rbox(w, 0.03, dd, 0.004, mdf, { y: h - 0.015 }));
   for (const x of [-w / 2 + 0.015, w / 2 - 0.47]) g.add(boxB(0.03, h - 0.03, dd - 0.02, mdf, { x }));
   g.add(boxB(w - 0.5, 0.3, 0.018, mdf, { x: -0.25, y: h - 0.33, z: -dd / 2 + 0.08 }));
@@ -246,6 +291,7 @@ export function bancada_trabalho(d, ctx) {
   // passa-cabos e régua de tomadas
   for (let i = 0; i < pcs; i++) g.add(cyl(0.03, 0.03, 0.003, MAT.borracha(), { x: -w / 2 + (i + 0.6) * (w / (pcs + 0.4)), y: h + 0.001, z: -dd / 2 + 0.07, seg: 18, shadow: false }));
   g.add(box(0.4, 0.04, 0.05, MAT.metalBranco(), { x: -0.5, y: h - 0.08, z: -dd / 2 + 0.1 }));
+  }
   for (let i = 0; i < pcs; i++) {
     const x = -w / 2 + (i + 0.6) * (w / (pcs + 0.4));
     const st = workstation({ tower: 'mesa', phone: i === pcs - 1, adding: i === 0, papers: 2, seed: 50 + i * 7, towerSide: 1, monitorW: 0.5 });
@@ -269,12 +315,14 @@ export function quadros_docs(d) {
   const g = group('quadros');
   const fw = w / colunas;
   let k = 3;
+  const glb = w === 1.25 && linhas === 2 && colunas === 4 && escPart('escB', 'quadros_docs');   // Blender: molduras vazadas, passe-partout e fundo (com a mesma inclinação)
+  if (glb) g.add(glb);
   for (let r = 0; r < linhas; r++) for (let c = 0; c < colunas; c++) {
     const x = -w / 2 + (c + 0.5) * fw, y = -r * 0.36, ww = fw * 0.88, hh = 0.32;
     const tilt = ((r * 5 + c * 3) % 7 - 3) * 0.004;
     const f = group('quadro');
-    for (const [bw, bh, bx, by] of [[ww, 0.016, 0, hh / 2 - 0.008], [ww, 0.016, 0, -hh / 2 + 0.008], [0.016, hh, -ww / 2 + 0.008, 0], [0.016, hh, ww / 2 - 0.008, 0]]) f.add(rbox(bw, bh, 0.02, 0.004, MAT.aluminio(), { x: bx, y: by, z: 0.01 }));
-    f.add(box(ww - 0.02, hh - 0.02, 0.004, MAT.papelBranco(), { z: 0.004, shadow: false }));
+    if (!glb) for (const [bw, bh, bx, by] of [[ww, 0.016, 0, hh / 2 - 0.008], [ww, 0.016, 0, -hh / 2 + 0.008], [0.016, hh, -ww / 2 + 0.008, 0], [0.016, hh, ww / 2 - 0.008, 0]]) f.add(rbox(bw, bh, 0.02, 0.004, MAT.aluminio(), { x: bx, y: by, z: 0.01 }));
+    if (!glb) f.add(box(ww - 0.02, hh - 0.02, 0.004, MAT.papelBranco(), { z: 0.004, shadow: false }));
     f.add(decal(ww * 0.78, hh * 0.84, G.paperTex(k++), { z: 0.0065, rough: 0.85 }));
     const gl = plane(ww - 0.02, hh - 0.02, MAT.vidroQuadro(), { z: 0.016 }); gl.userData.noMerge = true; f.add(gl);
     f.position.set(x, y, 0); f.rotation.z = tilt;

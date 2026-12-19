@@ -17,6 +17,7 @@ import { signTexture } from '../core/Textures.js';
 const rng = (seed) => { let x = seed >>> 0; return () => (x = (x * 1664525 + 1013904223) >>> 0) / 4294967296; };
 import * as G from './graphics.js';
 import { binderAZ } from './office_detail.js';
+import { assetPart } from '../core/Assets.js';
 
 // ------------------------------------------------------------ materiais ----
 const mats = new Map();
@@ -41,20 +42,94 @@ const MAT = {
   verdeCopo: () => phys('vc', { color: 0x8ed43a, roughness: 0.25, clearcoat: 0.6 }),
 };
 
+// Materiais das peças do Blender (blender/escritorio_a.py): of_* = materiais locais acima.
+const OF = { of_grafite: 'plasticoGrafite', of_fosco: 'plasticoFosco', of_metal_escuro: 'metalEscuro', of_tecla: 'tecla', of_cinza_claro: 'cinzaClaro',
+  of_cinza_medio: 'cinzaMedio', of_roda: 'borrachaRoda', of_couro: 'couro', of_tecido: 'tecido', of_papel: 'papel' };
+export function ofMats(n) {
+  if (OF[n]) return MAT[OF[n]]();
+  if (n === 'of_laranja') return std('k_or', { color: 0xd86f1e, roughness: 0.5 });
+  if (n === 'of_usb') return std('usb', { color: 0x1d55c4, roughness: 0.4 });
+  return M(n);
+}
+const part = (name) => assetPart('escA', name, ofMats);
+// Materiais das etapas B–D: "__v" = veio vertical; com textura → UV em metros (repetição a cada 1,2 m)
+const EXTRA = {
+  cap_vermelho: () => phys('capv', { color: 0xb3121a, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.08 }),
+  cap_preto: () => phys('capp', { color: 0x111214, roughness: 0.3, clearcoat: 0.8 }),
+  cap_viseira: () => phys('capvis', { color: 0x1a1d22, roughness: 0.05, clearcoat: 1, transparent: true, opacity: 0.9 }),
+  cap_faixa: () => std('capf', { color: 0xf2f2f2, roughness: 0.4 }),
+  rosa: () => phys('rosa', { color: 0xa30d1c, roughness: 0.55, sheen: 0.6, sheenColor: 0xff4060 }),
+  folha_rosa: () => std('folha_rosa', { color: 0x2a5a22, roughness: 0.7, side: THREE.DoubleSide }),
+  ouro: () => phys('ouro', { color: 0xc9a24a, roughness: 0.3, metalness: 0.9 }),
+  qe_branco: () => phys('mb', { color: 0xeeeeea, roughness: 0.35, clearcoat: 0.3 }),
+  qe_fenda: () => std('fe', { color: 0x2a2c2e, roughness: 0.7 }),
+  alu_quadro: () => std('alu', { color: 0xb9bcbf, roughness: 0.3, metalness: 0.9 }),
+  papel_branco: () => std('pb', { color: 0xf8f8f4, roughness: 0.9 }),
+  tapete_borda: () => std('tap_b', { color: 0x1b1a18, roughness: 0.95 }),
+  tapete_fibra: () => {
+    // UV em metros: a textura do capacho repete a cada 0,4 m × 0,2 m
+    const t = signTexture('capacho_uv', 128, 64, (c, W, Hh) => { c.fillStyle = '#4b3a2a'; c.fillRect(0, 0, W, Hh); for (let i = 0; i < 900; i++) { c.fillStyle = `rgba(${90 + (i % 40)},${70 + (i % 30)},${50 + (i % 20)},0.6)`; c.fillRect((i * 37) % W, (i * 17) % Hh, 1, 2); } }).clone();
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2.5, 5); t.needsUpdate = true;
+    return std('tap_f', { map: t, roughness: 1 });
+  },
+  org_verde: () => std('org_verde', { color: 0x7bc142, roughness: 0.5 }),
+  interior_escuro: () => std('int_esc', { color: 0x141516, roughness: 0.8 }),
+  rk_preto: () => std('rp', { color: 0x16171a, roughness: 0.45, metalness: 0.55 }),
+  rk_cinza: () => std('rc', { color: 0x3a3d42, roughness: 0.4, metalness: 0.6 }),
+  rk_porta: () => std('pr', { color: 0x050505, roughness: 0.6 }),
+  rk_vidro: () => phys('vf', { color: 0x1a1d20, roughness: 0.05, transparent: true, opacity: 0.42, clearcoat: 1, depthWrite: false }),
+  rk_switch: () => std('sw', { color: 0x2c2f34, roughness: 0.4, metalness: 0.5 }),
+  rk_dvr: () => std('dvr', { color: 0x111214, roughness: 0.35 }),
+  cabo_azul: () => std('cb', { color: 0x2c64c8, roughness: 0.5 }),
+  cabo_cinza: () => std('ccz', { color: 0x8a8d90, roughness: 0.5 }),
+  cabo_preto: () => std('cpt', { color: 0x151515, roughness: 0.5 }),
+  modem: () => std('modem', { color: 0xf2c200, roughness: 0.4 }),
+  fenda: () => std('fe', { color: 0x2a2c2e, roughness: 0.7 }),
+  cromo: () => std('cr', { color: 0xe8eaec, roughness: 0.12, metalness: 1 }),
+  az_cor: () => std('az_base', { color: 0x1d3d7a, roughness: 0.55 }),
+  verde_copo: () => MAT.verdeCopo(),
+  grade: () => std('grade_tij', { color: 0x141516, metalness: 0.5, roughness: 0.5 }),
+  painel_mel: () => { const m = Msized('madeira_mel', 1, 1, 0.9).clone(); m.color = new THREE.Color(0xd9c2b4); return m; },
+  madeira_laca: () => MAT.madeiraLaca(),
+  louca_preta: () => MAT.louçaPreta(),
+  bancada_branca: () => MAT.bancadaBranca(),
+  folha_planta: () => std('folha_dracena', { color: 0x3f7f2e, roughness: 0.6, side: THREE.DoubleSide }),
+  folha_wc: () => std('folha_wc', { color: 0x2f5d2a, roughness: 0.8 }),
+  cordao: () => std('cordao', { color: 0xeeeeee, roughness: 0.6 }),
+  dec1: () => phys('dec1', { color: 0xd8d4cc, roughness: 0.3, clearcoat: 0.6 }),
+  dec2: () => phys('dec2', { color: 0x6a4b33, roughness: 0.35, clearcoat: 0.5 }),
+  ...Object.fromEntries([0x7a2b1d, 0x22303f, 0xc9b98f, 0x2d5131, 0x8a8478].map((c, i) => ['livro' + i, () => std('livro' + i, { color: c, roughness: 0.7 })])),
+};
+export function escMats(n) {
+  if (n.endsWith('__v')) return Msized(n.slice(0, -3), 1, 1, 1.2, Math.PI / 2);
+  if (n.startsWith('of_')) return ofMats(n);
+  if (EXTRA[n]) return EXTRA[n]();
+  return Msized(n, 1, 1, 1.2);
+}
+export const escPart = (file, name) => assetPart(file, name, escMats);
+
 // =========================================================== MONITOR ======
 // Monitor de bordas finas: base em "pá", haste inclinada, carcaça com
 // abaulamento traseiro, tela recuada 2 mm, LED de energia. Tela voltada p/ +Z.
 export function deskMonitor(w = 0.54, h = 0.32, { screenTex = null, on = true } = {}) {
   const g = group('monitor');
   const me = MAT.metalEscuro();
+  const yc = 0.1 + h / 2;
+  const pb = part('monitor_base'), pc = part('monitor_corpo');
+  if (pb && pc) {
+    // Blender: base com borracha, haste e passa-cabo; corpo com painel, traseira abaulada,
+    // encaixe VESA, botões e entradas (corpo de referência 0,54 × 0,32 ajustado ao tamanho)
+    g.add(pb);
+    pc.scale.set(w / 0.54, h / 0.32, 1); pc.position.y = yc; g.add(pc);
+  } else {
   g.add(rbox(0.25, 0.012, 0.18, 0.006, me, { y: 0.006, z: -0.03 }));
   const neck = rbox(0.055, 0.2, 0.022, 0.008, me, { y: 0.1, z: -0.085 });
   neck.rotation.x = 0.12; g.add(neck);
   g.add(rbox(0.08, 0.06, 0.03, 0.01, me, { y: 0.12 + h * 0.45, z: -0.052 }));
-  const yc = 0.1 + h / 2;
   // carcaça + traseira abaulada
   g.add(rbox(w, h, 0.016, 0.004, MAT.plasticoGrafite(), { y: yc, z: -0.008 }));
   g.add(loft([[-0.05, w * 0.36, h * 0.38, 0, 0, 3], [-0.035, w * 0.42, h * 0.43, 0, 0, 3.5], [-0.016, w * 0.48, h * 0.47, 0, 0, 5]], MAT.plasticoFosco(), { axis: 'z', radial: 24, sub: 2, y: yc }));
+  }
   // tela (moldura 7 mm laterais/topo, queixo 16 mm)
   const tex = screenTex || signTexture('tela_sistema2', 512, 300, (c, W, Hh) => {
     c.fillStyle = '#eef2f7'; c.fillRect(0, 0, W, Hh); c.fillStyle = '#1f4e8c'; c.fillRect(0, 0, W, 28);
@@ -118,13 +193,17 @@ function keysGeometry() {
 }
 export function keyboardDetail() {
   const g = group('teclado');
-  const keys = keysGeometry();
-  const base = rbox(0.448, 0.016, 0.148, 0.005, MAT.plasticoGrafite(), { y: 0.009 });
-  g.add(base);
-  const k = new THREE.Mesh(keys, MAT.tecla()); k.position.y = 0.0155; k.castShadow = true; g.add(k);
   // inclinação típica (pés traseiros)
   g.rotation.x = 0.045;
   const wrap = group('teclado_wrap'); wrap.add(g); wrap.position.y = 0.004;
+  const glb = part('teclado');   // Blender: caixa com bacia rebaixada, 104 teclas afuniladas, pés (já inclinado)
+  if (glb) {
+    wrap.add(glb);
+  } else {
+    const keys = keysGeometry();
+    g.add(rbox(0.448, 0.016, 0.148, 0.005, MAT.plasticoGrafite(), { y: 0.009 }));
+    const k = new THREE.Mesh(keys, MAT.tecla()); k.position.y = 0.0155; k.castShadow = true; g.add(k);
+  }
   // LEDs de status
   for (let i = 0; i < 3; i++) g.add(box(0.003, 0.001, 0.003, emissiveFor('led_kbd', 0x9fe0ff, 1.2), { x: 0.16 + i * 0.012, y: 0.0175, z: -0.055, shadow: false }));
   mergeChildren(g);
@@ -134,6 +213,8 @@ export function keyboardDetail() {
 // ============================================================== MOUSE =====
 export function mouseDetail() {
   const g = group('mouse');
+  const glb = part('mouse');   // Blender: casco esculpido, divisão dos botões, roda e cabo
+  if (glb) { g.add(glb); return g; }
   g.add(loft([
     [-0.058, 0.012, 0.006, 0, 0.007, 2.4], [-0.05, 0.026, 0.015, 0, 0.014, 2.4], [-0.025, 0.031, 0.02, 0, 0.019, 2.6],
     [0.008, 0.03, 0.018, 0, 0.017, 2.6], [0.04, 0.026, 0.012, 0, 0.011, 2.6], [0.056, 0.013, 0.005, 0, 0.006, 2.2],
@@ -148,9 +229,15 @@ export function mouseDetail() {
 // ============================================================ GABINETE ====
 export function pcTowerDetail() {
   const g = group('gabinete');
+  const fx = 0.101;
+  const glb = part('gabinete');   // Blender: sulcos e ventilação recortados, botão, USB, P2, pés
+  if (glb) {
+    g.add(glb);
+    g.add(cyl(0.015, 0.015, 0.002, emissiveFor('led_pc', 0x5ac8ff, 2.2), { x: fx + 0.003, y: 0.4, z: 0.14, seg: 18, shadow: false }).rotateZ(Math.PI / 2));
+    return g;
+  }
   g.add(rbox(0.2, 0.43, 0.42, 0.008, MAT.plasticoFosco(), { y: 0.225 }));
   // frente (+X): painel com sulcos verticais, botão com anel LED, USB
-  const fx = 0.101;
   g.add(rbox(0.012, 0.41, 0.4, 0.004, MAT.plasticoGrafite(), { x: fx - 0.004, y: 0.225 }));
   for (let i = 0; i < 9; i++) g.add(box(0.004, 0.3, 0.006, MAT.plasticoFosco(), { x: fx + 0.002, y: 0.2, z: -0.12 + i * 0.03, shadow: false }));
   g.add(cyl(0.013, 0.013, 0.004, MAT.metalEscuro(), { x: fx + 0.002, y: 0.4, z: 0.14, seg: 18 }).rotateZ(Math.PI / 2));
@@ -167,6 +254,12 @@ export function pcTowerDetail() {
 // =========================================================== TELEFONE =====
 export function deskPhone() {
   const g = group('telefone');
+  const glb = part('telefone');   // Blender: corpo, fone no gancho, teclas e fio espiralado
+  if (glb) {
+    g.add(glb);
+    g.add(plane(0.07, 0.03, std('lcd', { color: 0x8fa58a, emissive: 0x3a5a3a, emissiveIntensity: 0.4, roughness: 0.3 }), { x: 0.045, y: 0.044, z: -0.065, rx: -Math.PI / 2 + 0.25 }));
+    return g;
+  }
   g.add(loft([[-0.09, 0.09, 0.012, 0, 0.012, 5], [0.0, 0.095, 0.022, 0, 0.022, 5], [0.09, 0.09, 0.032, 0, 0.032, 5]], MAT.plasticoGrafite(), { axis: 'z', radial: 20, sub: 2 }));
   // fone no gancho
   const hs = group('fone');
@@ -186,6 +279,13 @@ export function deskPhone() {
 // (vídeo …1165 t=0 s e …1167 t=0,5 s: calculadora de mesa com bobina de papel)
 export function addingMachine() {
   const g = group('calculadora_bobina');
+  const glb = part('calculadora');   // Blender: corpo inclinado, 25 teclas, bobina com eixo e suportes
+  if (glb) {
+    g.add(glb);
+    g.add(plane(0.055, 0.12, new THREE.MeshStandardMaterial({ map: G.paperTex(41), roughness: 0.9, side: THREE.DoubleSide }), { y: 0.08, z: -0.04, rx: -1.0 }));
+    g.add(plane(0.09, 0.02, std('lcd2', { color: 0x9fb39a, emissive: 0x2f4a2f, emissiveIntensity: 0.3 }), { y: 0.062, z: -0.035, rx: -Math.PI / 2 + 0.35 }));
+    return g;
+  }
   const body = loft([[-0.11, 0.1, 0.014, 0, 0.014, 6], [0.03, 0.1, 0.03, 0, 0.03, 6], [0.11, 0.1, 0.05, 0, 0.05, 6]], MAT.cinzaClaro(), { axis: 'z', radial: 24, sub: 2 });
   body.rotation.y = Math.PI; g.add(body);
   for (let r = 0; r < 5; r++) for (let k = 0; k < 5; k++) {
@@ -207,6 +307,18 @@ export function addingMachine() {
 // curvatura lombar, braços em "T". `exec` = presidente em couro com gomos.
 export function officeChairDetail({ high = false, exec = false, arms = true } = {}) {
   const g = group('cadeira');
+  // Blender (blender/escritorio_a.py): patas arqueadas, rodízios duplos com cubo, pistão com
+  // sanfona, mecanismo com botão de tensão, concha + almofada, encosto com capa traseira
+  const key = exec && high ? 'cadeira_exec' : (!exec && !high ? 'cadeira' : null);
+  const gb = key && part(key + '_base'), ga = key && part(key + '_assento');
+  if (gb && ga) {
+    g.add(gb);
+    if (arms) { const br = part(key + '_bracos'); if (br) g.add(br); }
+    ga.userData.noMerge = true; g.add(ga);
+    g.userData.seatH = 0.46 + 0.06;
+    g.userData.seat = ga;
+    return g;
+  }
   const pm = MAT.plasticoFosco();
   for (let i = 0; i < 5; i++) {
     const a = (i / 5) * Math.PI * 2 + 0.3;
@@ -305,6 +417,9 @@ export function mesa_simples(d, ctx) {
   const { w = 1.5, h = 0.75, d: dd = 0.65 } = d.dims;
   const g = group('mesa_simples');
   const mdf = M('mdf_preto');
+  const glb = w === 1.45 && h === 0.75 && dd === 0.65 && escPart('escB', 'mesa_simples');   // Blender: gaveteiro, puxadores de barra, passa-cabo, sapatas
+  if (glb) g.add(glb);
+  else {
   g.add(boxB(w, 0.03, dd, mdf, { y: h - 0.03 }));
   g.add(box(w, 0.006, dd, M('aluminio'), { y: h - 0.033, shadow: false }));
   g.add(boxB(0.025, h - 0.03, dd - 0.04, mdf, { x: -w / 2 + 0.013 }));
@@ -315,6 +430,7 @@ export function mesa_simples(d, ctx) {
   for (let i = 0; i < 3; i++) {
     g.add(box(0.4, 0.21, 0.012, mdf, { x: gx, y: 0.04 + i * 0.235 + 0.105, z: dd / 2 - 0.014 }));
     g.add(box(0.12, 0.012, 0.016, M('aluminio'), { x: gx, y: 0.04 + i * 0.235 + 0.17, z: dd / 2 - 0.002 }));
+  }
   }
   ctx.collider(g, w, h, dd, 0, h / 2, 0);
   const ws = workstation({ tower: 'mesa', phone: d.dims.telefone ?? true, adding: d.dims.calculadora ?? true, papers: 2, seed: d.dims.seed ?? 31, towerSide: 1 });
@@ -330,6 +446,8 @@ export function aparador_flores(d, ctx) {
   const { w = 0.9, h = 0.8, d: dd = 0.42 } = d.dims;
   const g = group('aparador_flores');
   const mdf = M('mdf_preto_madeirado');
+  const glb = w === 0.9 && h === 0.8 && dd === 0.42 && escPart('escB', 'aparador_flores');   // Blender: portas, puxadores, rodapé, rosas em camadas, caules, vasos
+  if (glb) { g.add(glb); ctx.collider(g, w, h, dd, 0, h / 2, 0); return g; }
   g.add(boxB(w, h, dd, Msized('mdf_preto_madeirado', w, h, 1.2), {}));
   for (const s of [-1, 1]) {
     g.add(box(w / 2 - 0.02, h - 0.08, 0.012, mdf, { x: s * w / 4, y: h / 2, z: dd / 2 + 0.006 }));
@@ -361,6 +479,16 @@ export function multifuncional(d, ctx) {
   const g = group('multifuncional');
   const gw = 0.6, gd = 0.62;
   const dark = MAT.plasticoGrafite(), light = MAT.cinzaMedio();
+  const glb = escPart('escC', 'multifuncional');   // Blender: bandejas com pega cavada, rodízios, vão de saída, ADF com guias, painel com botões
+  if (glb) {
+    g.add(glb);
+    const tela = plane(0.16, 0.085, new THREE.MeshStandardMaterial({ map: signTexture('mfp_tela', 256, 136, (c, W, Hh) => { const gr = c.createLinearGradient(0, 0, 0, Hh); gr.addColorStop(0, '#2b5fa8'); gr.addColorStop(1, '#173a6b'); c.fillStyle = gr; c.fillRect(0, 0, W, Hh); c.fillStyle = '#fff'; for (let i = 0; i < 6; i++) { c.fillRect(16 + (i % 3) * 78, 24 + Math.floor(i / 3) * 56, 54, 40); } }), emissive: 0xffffff, emissiveIntensity: 0.6, roughness: 0.2 }), { x: -0.06, y: 0.0155, rx: -Math.PI / 2 });
+    tela.material.emissiveMap = tela.material.map;
+    const pn = group('painel'); pn.add(tela); pn.position.set(0.12, 1.04, gd / 2 + 0.02); pn.rotation.x = 0.5; g.add(pn);
+    ctx.collider(g, gw, 1.15, gd, 0, 0.575, 0);
+    ctx.interact(glb, { label: 'Multifuncional — imprimir/copiar', icon: '🖨️', action: () => ctx.services.audio?.printer() || ctx.services.ui?.toast('Copiando documento…') });
+    return g;
+  }
   // gabinete com 2 bandejas extras
   g.add(rbox(gw, 0.5, gd, 0.01, dark, { y: 0.27 }));
   for (let i = 0; i < 3; i++) {
@@ -395,6 +523,8 @@ export function multifuncional(d, ctx) {
 export function armario_espelho(d, ctx) {
   const { w = 0.9, h = 2.4, d: dd = 0.5 } = d.dims;
   const g = group('armario_espelho');
+  const ag = w === 0.9 && h === 2.4 && dd === 0.5 && escPart('escD', 'armario_espelho');   // Blender: porta laqueada, porta com espelho emoldurado, puxadores, rodapé
+  if (ag) { g.add(ag); ctx.collider(g, w, h, dd, 0, h / 2, 0); return g; }
   const wood = Msized('madeira_cafe', w, h, 1.2, Math.PI / 2);
   g.add(ctx.collide(boxB(w, h, dd, wood, {})));
   g.add(box(w * 0.48, h - 0.1, 0.012, MAT.madeiraLaca(), { x: -w * 0.25, y: h / 2, z: dd / 2 + 0.006 }));
@@ -407,6 +537,12 @@ export function armario_espelho(d, ctx) {
 // Frigobar com copos verdes em cima (Diretoria — …1167 t=7,5/8,5)
 export function frigobar_copos(d, ctx) {
   const g = group('frigobar');
+  const glb = escPart('escD', 'frigobar');   // Blender: porta com junta, puxador, dobradiças, pés, tampo, copos e bandeja
+  if (glb) {
+    g.add(glb); ctx.collider(g, 0.5, 0.85, 0.52, 0, 0.425, 0);
+    ctx.interact(glb, { label: 'Frigobar — pegar água', icon: '🧊', action: () => ctx.services.ui?.toast('Você pegou uma garrafa de água gelada.') });
+    return g;
+  }
   const body = rbox(0.5, 0.85, 0.52, 0.025, M('plastico_branco'), { y: 0.425 });
   g.add(ctx.collide(body));
   g.add(box(0.48, 0.004, 0.004, MAT.cinzaMedio(), { y: 0.62, z: 0.262, shadow: false }));
@@ -424,6 +560,8 @@ export function estante_tv(d, ctx) {
   const g = group('estante_tv');
   const wood = M('madeira_cafe');
   const y0 = 1.15;
+  const eg = w === 2.8 && escPart('escD', 'estante_tv');   // Blender: TV, nichos, os mesmos livros, decoração, armário baixo com portas
+  if (eg) { g.add(eg); return g; }
   // TV à esquerda
   const tv = group('tv');
   tv.add(rbox(1.0, 0.58, 0.05, 0.008, MAT.plasticoGrafite(), {}));
@@ -454,6 +592,8 @@ export function tapete(d) {
   const { w = 0.9, d: dd = 0.55 } = d.dims;
   const t = signTexture('capacho', 128, 64, (c, W, Hh) => { c.fillStyle = '#4b3a2a'; c.fillRect(0, 0, W, Hh); for (let i = 0; i < 900; i++) { c.fillStyle = `rgba(${90 + (i % 40)},${70 + (i % 30)},${50 + (i % 20)},0.6)`; c.fillRect((i * 37) % W, (i * 17) % Hh, 1, 2); } });
   const g = group('tapete');
+  const glb = w === 0.85 && dd === 0.5 && escPart('escB', 'tapete');   // Blender: borda de borracha + área de fibra
+  if (glb) { g.add(glb); return g; }
   g.add(rbox(w, 0.012, dd, 0.005, new THREE.MeshStandardMaterial({ map: t, roughness: 1 }), { y: 0.006 }));
   return g;
 }
@@ -462,6 +602,8 @@ export function tapete(d) {
 export function janela_alta(d) {
   const { w = 1.0, h = 0.9, y0 = 1.5 } = d.dims;
   const g = group('janela');
+  const jg = w === 1.0 && h === 0.9 && y0 === 1.45 && escPart('escD', 'janela_alta');   // Blender: perfis, baguetes, vidro fumê, peitoril, fecho
+  if (jg) { g.add(jg); return g; }
   const fr = M('metal_preto'), t = 0.04;
   for (const [x, y, ww, hh] of [[0, y0, w, t], [0, y0 + h, w, t], [-w / 2, y0 + h / 2, t, h], [w / 2, y0 + h / 2, t, h], [0, y0 + h / 2, t * 0.6, h]]) g.add(box(ww, hh, 0.06, fr, { x, y }));
   g.add(box(w, h, 0.008, M('vidro_fume'), { y: y0 + h / 2 }));
@@ -478,10 +620,15 @@ export function wc_diretoria(d, ctx) {
   // vaso sanitário preto com caixa acoplada
   const vaso = group('vaso_preto');
   const lp = MAT.louçaPreta();
+  const glbOk = x0 === 12.9 && x1 === 15 && z0 === -9.8 && z1 === -7.4 && d.pos[0] === 13.95 && d.pos[2] === -8.6;
+  const vg = glbOk && escPart('escD', 'wc_dir_vaso');   // Blender: bacia, assento, caixa acoplada e botão
+  if (vg) vaso.add(vg);
+  else {
   vaso.add(loft([[0, 0.12, 0.17, 0, 0.02, 2.6], [0.18, 0.15, 0.2, 0, 0.0, 2.4], [0.36, 0.19, 0.25, 0, 0.0, 2.2], [0.4, 0.185, 0.245, 0, 0, 2.2]], lp, { axis: 'y', radial: 28, sub: 3 }));
   vaso.add(loft([[0.405, 0.18, 0.24, 0, 0, 2.2], [0.425, 0.18, 0.24, 0, 0, 2.2]], lp, { axis: 'y', radial: 28, sub: 1 }));
   vaso.add(rbox(0.38, 0.38, 0.17, 0.03, lp, { y: 0.6, z: -0.27 }));
   vaso.add(cyl(0.025, 0.025, 0.012, M('cromado'), { y: 0.795, z: -0.27, seg: 14 }));
+  }
   const [vx, vz] = L(x0 + 0.5, z0 + 0.42);
   vaso.position.set(vx, 0, vz);
   g.add(vaso);
@@ -490,6 +637,12 @@ export function wc_diretoria(d, ctx) {
   const bw = Math.min(1.4, z1 - z0 - 0.3);
   const [bx, bz] = L(x1 - 0.33, (z0 + z1) / 2 + 0.2);
   const banc = group('bancada');
+  const bg = glbOk && escPart('escD', 'wc_dir_bancada');   // Blender: bancada, cuba preta, torneira alta, espelho emoldurado, rolos, bandeja, plantinha
+  if (bg) {
+    banc.add(bg);
+    const glass = phys('vidro_dec', { color: 0xe8efe6, roughness: 0.05, transmission: 0.9, thickness: 0.01, transparent: true, opacity: 0.55 });
+    for (let i = 0; i < 2; i++) { const vv = lathe([[0, 0], [0.035, 0], [0.04, 0.05], [0.015, 0.18 + i * 0.06], [0.02, 0.22 + i * 0.06], [0, 0.22 + i * 0.06]], glass, { seg: 14 }); vv.position.set(0.02 + i * 0.07, 0.88, bw / 2 - 0.22); banc.add(vv); }
+  } else {
   banc.add(boxB(0.5, 0.12, bw, MAT.bancadaBranca(), { y: 0.8 }));
   banc.add(lathe([[0, 0.002], [0.17, 0.0], [0.2, 0.12], [0.19, 0.125], [0.16, 0.012], [0, 0.012]], lp, { seg: 28, y: 0.92 }));
   banc.add(tube([[0.2, 0.92, 0], [0.2, 1.2, 0], [0.12, 1.22, 0], [0.08, 1.15, 0]], 0.012, M('cromado'), { seg: 16, radial: 8 }));
@@ -502,6 +655,7 @@ export function wc_diretoria(d, ctx) {
   for (let i = 0; i < 2; i++) { const vv = lathe([[0, 0], [0.035, 0], [0.04, 0.05], [0.015, 0.18 + i * 0.06], [0.02, 0.22 + i * 0.06], [0, 0.22 + i * 0.06]], glass, { seg: 14 }); vv.position.set(0.02 + i * 0.07, 0.88, bw / 2 - 0.22); banc.add(vv); }
   const pv = cyl(0.07, 0.06, 0.12, MAT.louçaBranca(), { x: 0.0, y: 0.32, z: 0, seg: 16 }); banc.add(pv);
   for (let i = 0; i < 14; i++) banc.add(sphere(0.05, std('folha_wc', { color: 0x2f5d2a, roughness: 0.8 }), { x: Math.cos(i) * 0.08, y: 0.42 + (i % 3) * 0.04, z: Math.sin(i * 1.7) * 0.08, seg: 6, sy: 0.6 }));
+  }
   banc.position.set(bx, 0, bz);
   g.add(banc);
   ctx.collider(g, 0.5, 0.9, bw, bx, 0.45, bz);
@@ -524,8 +678,12 @@ export function arquivo_sala(d, ctx) {
   const sw = x1 - x0 - 0.3;
   const [ex, ez] = L((x0 + x1) / 2, z0 + 0.28);
   const est = group('estantes');
-  for (let s = 0; s < 4; s++) est.add(boxB(sw, 0.025, 0.36, mdf, { y: 0.05 + s * 0.5 }));
-  for (let c = 0; c <= 4; c++) est.add(boxB(0.025, 1.6, 0.36, mdf, { x: -sw / 2 + c * (sw / 4) }));
+  const estG = Math.abs(sw - 2.9) < 1e-6 && escPart('escC', 'arquivo_estantes');   // Blender: prateleiras e montantes com chanfro
+  if (estG) est.add(estG);
+  else {
+    for (let s = 0; s < 4; s++) est.add(boxB(sw, 0.025, 0.36, mdf, { y: 0.05 + s * 0.5 }));
+    for (let c = 0; c <= 4; c++) est.add(boxB(0.025, 1.6, 0.36, mdf, { x: -sw / 2 + c * (sw / 4) }));
+  }
   const r = rng(19);
   const pastaCols = [0xf2f2f0, 0xc8102e, 0x1d3d7a];
   for (let s = 0; s < 3; s++) for (let k = 0; k < Math.floor(sw / 0.08) - 2; k++) {
@@ -542,12 +700,16 @@ export function arquivo_sala(d, ctx) {
   // mesa de canto com monitor em braço articulado
   const [mx, mz] = L(x1 - 0.45, (z0 + z1) / 2 + 0.25);
   const mesa = group('mesa_arquivo');
-  mesa.add(boxB(0.7, 0.03, 1.2, M('madeira_carvalho'), { y: 0.72 }));
-  for (const s of [-1, 1]) mesa.add(boxB(0.66, 0.72, 0.025, mdf, { z: s * 0.58 }));
-  const arm = group('braco');
-  arm.add(cyl(0.012, 0.012, 0.35, MAT.metalEscuro(), { x: 0.3, y: 0.92, z: 0, seg: 10 }));
-  arm.add(tube([[0.3, 1.08, 0], [0.15, 1.1, 0.05], [0.05, 1.05, 0.05]], 0.012, MAT.metalEscuro(), { seg: 10, radial: 6 }));
-  mesa.add(arm);
+  const mesaG = escPart('escC', 'mesa_arquivo');   // Blender: tampo, painéis, braço articulado com grampo e articulações
+  if (mesaG) mesa.add(mesaG);
+  else {
+    mesa.add(boxB(0.7, 0.03, 1.2, M('madeira_carvalho'), { y: 0.72 }));
+    for (const s of [-1, 1]) mesa.add(boxB(0.66, 0.72, 0.025, mdf, { z: s * 0.58 }));
+    const arm = group('braco');
+    arm.add(cyl(0.012, 0.012, 0.35, MAT.metalEscuro(), { x: 0.3, y: 0.92, z: 0, seg: 10 }));
+    arm.add(tube([[0.3, 1.08, 0], [0.15, 1.1, 0.05], [0.05, 1.05, 0.05]], 0.012, MAT.metalEscuro(), { seg: 10, radial: 6 }));
+    mesa.add(arm);
+  }
   const mon = deskMonitor(0.48, 0.28); mon.rotation.y = -Math.PI / 2; mon.position.set(0.0, 0.85, 0.05); mesa.add(mon);
   const kb = keyboardDetail(); kb.rotation.y = -Math.PI / 2; kb.position.set(-0.15, 0.75, 0.05); mesa.add(kb);
   mesa.position.set(mx, 0, mz);

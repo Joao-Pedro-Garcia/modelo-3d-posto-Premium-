@@ -9,6 +9,8 @@ import { signTexture, BOLD_FONT, SIGN_FONT, fitText } from '../core/Textures.js'
 import * as G from './graphics.js';
 import { SITE } from '../config/station.config.js';
 import { extinguisher } from './forecourt.js';
+import { escPart, escMats } from './office.js';
+import { assetPart } from '../core/Assets.js';
 
 const P = SITE.pisoEdificio, H = SITE.peDireito, A = SITE.alaA, B = SITE.alaB, TOP = SITE.alturaFachada;
 
@@ -299,7 +301,21 @@ export function porta(d, ctx) {
   pivot.add(leaf);
   let leafMesh;
   const st = d.estilo;
-  if (st === 'mel') {
+  // Portas do escritório modeladas no Blender (blender/escritorio_e.py): folha no referencial do pivô
+  const key = st === 'mel' && w === 0.8 && h === 2.1 ? 'porta_mel_080'
+    : st === 'vidro_preto' && h === 2.1 && (w === 0.9 || w === 0.85) ? (w === 0.9 ? 'porta_vidro_090' : 'porta_vidro_085')
+    : st === 'vidro_grade' && w === 0.95 && h === 2.2 ? 'porta_grade_095' : null;
+  const folha = key && escPart('escE', key + '_folha');
+  if (folha) {
+    leaf.add(folha);
+    if (st === 'mel') { const bt = escPart('escE', key + '_batente'); if (bt) g.add(bt); }
+    if (st === 'vidro_grade') {
+      const lt = G.glassLettersTex('ESCRITÓRIO');
+      const lm = new THREE.MeshStandardMaterial({ map: lt, transparent: true, roughness: 0.4, depthWrite: false });
+      for (const s of [-1, 1]) { const p = plane(w * 0.9, w * 0.2, lm, { x: w / 2, y: 1.72, z: s * 0.008, ry: s < 0 ? Math.PI : 0 }); p.renderOrder = 4; leaf.add(p); }   // depois do vidro (renderOrder 3)
+    }
+    folha.traverse((o) => { if (o.isMesh && o.material.transparent) o.renderOrder = 3; });
+  } else if (st === 'mel') {
     leafMesh = box(w - 0.02, h - 0.01, 0.038, Msized('madeira_mel', w, h, 0.9), { x: w / 2, y: h / 2 });
     leaf.add(leafMesh);
     // almofadas em relevo (vídeos 02/06/07): bandeira alta com topo em arco + almofada inferior
@@ -521,6 +537,9 @@ export function vidro_adm(d, ctx) {
   const gl = box(w, h, 0.012, 'vidro_fume', { x: w / 2, y: y0 + h / 2, shadow: false });
   gl.renderOrder = 3;
   g.add(ctx.collide(gl, { walk: false }));
+  // Blender: montantes, travessas e grade "tijolinho" interna com barras chanfradas
+  const est = w === 5.6 && h === 2.3 && y0 === 0.35 && escPart('escE', 'vidro_adm_estrutura');
+  if (est) { g.add(est); return g; }
   for (const x of [0, w / 3, (2 * w) / 3, w]) g.add(box(0.05, h, 0.08, 'metal_preto', { x, y: y0 + h / 2 }));
   g.add(box(w, 0.05, 0.08, 'metal_preto', { x: w / 2, y: y0 + h }), box(w, 0.05, 0.08, 'metal_preto', { x: w / 2, y: y0 }));
   // grade interna (foto 15)
@@ -588,6 +607,9 @@ export function vaso_planta(d, ctx) {
   const h = d.dims.h || 0.9;
   const g = group('vaso');
   const potM = mat(d.material);
+  // palmeira da Diretoria modelada no Blender (mesmo sorteio de hastes e folhas): folhas com nervura e anéis no tronco
+  const pg = d.dims.alto && h === 0.75 && !d.dims.grande && d.material === 'ceramica_vaso' && assetPart('escD', 'vaso_planta', (n) => (n === 'ceramica_vaso' ? potM : escMats(n)));
+  if (pg) { g.add(pg); ctx.collider(g, 0.45, h, 0.45, 0, h / 2, 0); return g; }
   if (d.dims.alto) g.add(new THREE.Mesh(new THREE.LatheGeometry([[0, 0], [0.16, 0], [0.24, 0.25], [0.25, h * 0.7], [0.19, h], [0.17, h], [0, h]].map(([a, b]) => new THREE.Vector2(a, b)), 24), potM));
   else g.add(new THREE.Mesh(new THREE.LatheGeometry([[0, 0], [0.17, 0], [0.22, h * 0.9], [0.24, h], [0.22, h], [0, h * 0.95]].map(([a, b]) => new THREE.Vector2(a, b)), 28), potM));
   g.children[0].castShadow = true;

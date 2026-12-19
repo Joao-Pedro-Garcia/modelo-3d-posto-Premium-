@@ -41,6 +41,8 @@
    Do instead: renderizar presets video01–10 com `VW=825 VH=1100` e comparar em trio (vídeo | antes | depois) com `tripla.py`; medição por regiões só vale onde o enquadramento coincide.
 8. **[2026-12-18] Blender neste contêiner: o BlenderMCP pode travar esperando pergunta; GUI só sobe com `env -u WAYLAND_DISPLAY XDG_RUNTIME_DIR=/tmp/xdg xvfb-run -a blender --gpu-backend opengl`**
    Do instead: modelar com `blender -b -P blender/x.py -- saida.glb saida.blend`; prévia com `blender -b x.blend -P blender/previa.py -- prefixo` (Cycles CPU, ~1 min).
+11. **[2026-12-19] `rs.sh` tem limite de 20 min por rodada: mais de ~12 vistas são cortadas; Blender em paralelo deixa o render 2–3× mais lento**
+   Do instead: lotes de até 9 vistas (`lotes.sh`) e Blender com `nice -n 15` enquanto renderiza.
 10. **[2026-12-19] Teste do abastecimento no navegador headless: o relógio anda no máx. 0,05 s por quadro, o frentista leva ~4 min reais para chegar ao carro**
    Do instead: `fuel_test.cjs` (scratchpad) — inicia `a.fueling.start(...)`, registra as chamadas de `setDisplay` e fotografa o visor quando o estado vira `abastecendo`.
 9. **[2026-12-18] `transform_apply(scale=True)` aplica também posição e rotação (padrões True): giros posteriores passam a ser em torno da origem do mundo**
@@ -59,5 +61,9 @@
    Do instead: perfis com cúbica monótona (`monoTangents`); manter ≥ 1 cm de folga entre camadas de roupa sobrepostas.
 6. **[2026-12-18] GLB do Blender: otimizar com `gltf-transform optimize --compress meshopt --simplify false --join false --flatten false` (simplificar muda a forma); geometria quantizada quebra o `mergeStatic`**
    Do instead: `core/Assets.js` converte para float e aplica a transformação do nó; materiais do Blender com o MESMO nome dos de Materials.js; peças dinâmicas (display, adesivos, mangueiras, bicos clicáveis) continuam no Three.js.
+7. **[2026-12-19] Peças com sorteio (rosas, folhas, livros) precisam do MESMO gerador do Three.js no Blender (LCG 1664525/1013904223 de office.js; 9301/49297/233280 de building.js)**
+   Do instead: copiar o gerador e a ordem das chamadas; conferir a caixa envolvente com o registro antes/depois.
+8. **[2026-12-19] Madeira/escovado em GLB precisa de UV: `export_uv()` gera UV em metros; no Three, `escMats()` usa Msized(nome,1,1,1,2 m) e "__v" = veio vertical**
+   Do instead: nomear materiais com os nomes de Materials.js; locais do escritório com prefixo (of_, rk_, cap_…).
 4. **[2026-12-17] Materiais por nome em Materials.js afetam o projeto inteiro**
    Do instead: mudar acabamento por material (verniz, sheen, mapas) em vez de duplicar materiais por peça.

@@ -10,7 +10,7 @@ import { signTexture, dynamicTexture, BOLD_FONT, SIGN_FONT, rand } from '../core
 import * as G from './graphics.js';
 import { extinguisher } from './forecourt.js';
 import { SITE } from '../config/station.config.js';
-import { officeChairDetail, deskMonitor, keyboardDetail, mouseDetail, pcTowerDetail, deskPhone } from './office.js';
+import { officeChairDetail, deskMonitor, keyboardDetail, mouseDetail, pcTowerDetail, deskPhone, escPart } from './office.js';
 
 const P = SITE.pisoEdificio, H = SITE.peDireito;
 
@@ -42,6 +42,14 @@ function paperStack(n = 4, seed = 1) {
 export function armario_alto(d, ctx) {
   const { w, h, d: dd } = d.dims;
   const g = group('armario');
+  // Blender (blender/escritorio_b.py): perfis de alumínio vazados, puxadores de barra, dobradiças e capacete
+  const glb = w === 0.9 && h === 2.05 && dd === 0.55 && escPart('escB', 'armario_alto');
+  if (glb) {
+    g.add(glb);
+    const col = ctx.collider(g, w, h, dd, 0, 0.04 + h / 2, 0);
+    ctx.interact(glb, { label: 'Armário — abrir', icon: '🗄️', action: () => ctx.services.ui?.toast('Armário de documentos (pastas, manuais e EPIs).') });
+    return g;
+  }
   const body = boxB(w, h, dd, Msized('mdf_preto_madeirado', w, h, 1.2, Math.PI / 2), { y: 0.04 });
   g.add(ctx.collide(body));
   g.add(boxB(w - 0.04, 0.04, dd - 0.04, 'metal_preto', {}));
@@ -81,13 +89,17 @@ export function mesa_l(d, ctx) {
   const rs = retLado, rf = retFrente ? -1 : 1;
   const g = group('mesa_l');
   const oak = (ww, hh) => Msized('madeira_nogueira', ww, hh, 1.2);   // nogueira acinzentada (vídeo 03)
+  const rw = Math.min(0.7, dd);
+  const rx = rs * (w / 2 - rw / 2), rz = rf * (dd / 2 + retorno / 2);
+  // Blender: tampo com fita, saia, retorno em nogueira, gaveteiro volante com rodízios
+  const glb = w === 1.8 && dd === 0.7 && retorno === 0.75 && rs === -1 && rf === -1 && escPart('escB', 'mesa_l');
+  if (glb) g.add(glb);
+  else {
   g.add(boxB(w, 0.035, dd, 'mdf_preto', { y: h - 0.035 }));
   g.add(box(w, 0.006, dd, M('aluminio'), { y: h - 0.038, shadow: false }));
   g.add(boxB(0.035, h - 0.035, dd, 'mdf_preto', { x: -rs * (w / 2 - 0.018) }));
   g.add(boxB(w - 0.07, 0.42, 0.02, 'mdf_preto', { y: h - 0.47, z: -dd / 2 + 0.04 }));
   // retorno em nogueira (tampo + painel até o piso)
-  const rw = Math.min(0.7, dd);
-  const rx = rs * (w / 2 - rw / 2), rz = rf * (dd / 2 + retorno / 2);
   g.add(boxB(rw, 0.035, retorno + 0.02, oak(rw, retorno), { x: rx, y: h - 0.035, z: rz - rf * 0.01 }));
   g.add(boxB(0.035, h - 0.035, dd + retorno, oak(dd + retorno, h), { x: rs * (w / 2 - 0.018), z: rf * (retorno / 2) }));
   g.add(boxB(rw, h - 0.035, 0.035, oak(rw, h), { x: rx, z: rf * (dd / 2 + retorno - 0.018) }));
@@ -95,6 +107,7 @@ export function mesa_l(d, ctx) {
   const gx = rs * (w / 2 - rw - 0.25);
   g.add(boxB(0.4, 0.56, 0.5, 'mdf_preto', { x: gx, y: 0.03, z: 0.04 }));
   for (let i = 0; i < 3; i++) g.add(box(0.14, 0.01, 0.012, 'aluminio', { x: gx, y: 0.16 + i * 0.17, z: 0.295 }));
+  }
   ctx.collider(g, w, h, dd, 0, h / 2, 0);
   ctx.collider(g, rw, h, retorno, rx, h / 2, rz);
   // objetos sobre a mesa
@@ -109,7 +122,8 @@ export function mesa_l(d, ctx) {
 export function painel_parede(d) {
   const { w, h, d: dd } = d.dims;
   const g = group('painel');
-  g.add(boxB(w, h, dd, Msized('mdf_preto_madeirado', w, h, 1.2, Math.PI / 2), {}));
+  const glb = w === 2.1 && h === 2.7 && escPart('escB', 'painel_parede');
+  g.add(glb || boxB(w, h, dd, Msized('mdf_preto_madeirado', w, h, 1.2, Math.PI / 2), {}));
   // avisos amarelos fixados (vídeo 02)
   g.add(decal(0.21, 0.3, G.noticeTex('aviso_amarelo1', 'ATENÇÃO', ['Procedimentos', 'de fechamento', 'de caixa'], { bg: '#ffe14a', accent: '#c8102e', w: 128, h: 180 }), { x: w * 0.25, y: 1.95, z: dd / 2 + 0.002 }));
   g.add(decal(0.21, 0.3, G.noticeTex('aviso_amarelo2', 'IMPORTANTE', ['Conferir notas', 'e cupons'], { bg: '#ffe14a', accent: '#c8102e', w: 128, h: 180 }), { x: w * 0.4, y: 1.95, z: dd / 2 + 0.002 }));
@@ -119,6 +133,14 @@ export function painel_parede(d) {
 export function impressora(d, ctx) {
   const { w, h, d: dd } = d.dims;
   const g = group('impressora');
+  const glb = w === 0.42 && h === 0.36 && dd === 0.4 && escPart('escB', 'impressora');   // Blender: boca de saída, tampa do scanner, bandeja, painel com botões
+  if (glb) {
+    g.add(glb);
+    g.add(plane(w * 0.6, 0.16, new THREE.MeshStandardMaterial({ color: 0xf8f8f8 }), { y: h * 0.42 + 0.004, z: dd / 2 + 0.06, rx: -Math.PI / 2 }));
+    g.add(box(0.08, 0.04, 0.004, new THREE.MeshStandardMaterial({ color: 0x113355, emissive: 0x3377cc, emissiveIntensity: 0.5 }), { x: -w * 0.3, y: h * 0.85, z: dd * 0.45 + 0.002 }));
+    ctx.interact(glb, { label: 'Imprimir documento', icon: '🖨️', action: () => ctx.services.audio?.printer() || ctx.services.ui?.toast('Imprimindo relatório de caixa…') });
+    return g;
+  }
   g.add(rbox(w, h * 0.62, dd, 0.02, 'plastico_preto', { y: h * 0.31 }));
   g.add(rbox(w * 0.98, h * 0.3, dd * 0.9, 0.02, new THREE.MeshStandardMaterial({ color: 0x3a3c3f, roughness: 0.4 }), { y: h * 0.78 }));
   g.add(box(w * 0.4, 0.02, 0.1, new THREE.MeshStandardMaterial({ color: 0x222 }), { x: w * 0.25, y: h * 0.75, z: dd / 2 }));
@@ -153,6 +175,8 @@ export function cadeira_presidente(d, ctx) {
 }
 export function cadeira_visitante(d, ctx) {
   const g = group('cadeira_visitante');
+  const cg = escPart('escD', 'cadeira_visitante');   // Blender: assento e encosto estofados com costuras, trenó cromado, deslizadores
+  if (cg) { g.add(cg); ctx.collider(g, 0.52, 0.9, 0.52, 0, 0.45, 0); sitOn(ctx, cg, 0.52, 0); return g; }
   // cadeira fixa com estrutura em "S" cromada e couro preto (vídeo 09)
   g.add(rbox(0.5, 0.08, 0.5, 0.03, 'couro_preto', { y: 0.47 }));
   const back = rbox(0.48, 0.52, 0.07, 0.03, 'couro_preto', { y: 0.78, z: -0.23 }); back.rotation.x = -0.12; g.add(back);
@@ -258,6 +282,8 @@ export function rack_rede(d) {
 export function lambri(d) {
   const { w, h } = d.dims;
   const g = group('lambri');
+  const lg = w === 2.35 && h === 2.6 && escPart('escD', 'lambri');   // Blender: réguas com junta, moldura superior e rodapé
+  if (lg) { g.add(lg); return g; }
   const n = Math.round(w / 0.6);
   for (let i = 0; i < n; i++) g.add(box(w / n - 0.008, h, 0.02, Msized('madeira_tabaco', w / n, h, 1.2, Math.PI / 2), { x: -w / 2 + (i + 0.5) * (w / n), y: h / 2, z: 0.01 }));
   g.add(box(w, 0.04, 0.04, 'madeira_tabaco', { y: h + 0.02, z: 0.02 }));
@@ -266,11 +292,16 @@ export function lambri(d) {
 export function mesa_diretoria(d, ctx) {
   const { w, h, d: dd } = d.dims;
   const g = group('mesa_diretoria');
+  const key = w === 1.9 && h === 0.76 && dd === 0.85 ? 'mesa_dir_190' : w === 1.6 && h === 0.76 && dd === 0.8 ? 'mesa_dir_160' : null;
+  const mg = key && escPart('escD', key);   // Blender: tampo boleado, laterais com sapata, painel frontal, gaveteiro com frentes e puxadores
+  if (mg) g.add(mg);
+  else {
   g.add(boxB(w, 0.05, dd, Msized('madeira_cafe', w, dd, 1.2), { y: h - 0.05 }));
   for (const s of [-1, 1]) g.add(boxB(0.05, h - 0.05, dd, 'madeira_cafe', { x: s * (w / 2 - 0.025) }));
   g.add(boxB(w - 0.1, 0.5, 0.025, 'madeira_cafe', { y: h - 0.55, z: -dd / 2 + 0.06 })); // painel frontal (lado do visitante)
   g.add(boxB(0.42, h - 0.05, dd - 0.1, 'madeira_cafe', { x: -w / 2 + 0.26 }));
   for (let i = 0; i < 3; i++) g.add(box(0.2, 0.012, 0.012, 'aluminio', { x: -w / 2 + 0.26, y: 0.15 + i * 0.2, z: (dd - 0.1) / 2 + 0.008 }));
+  }
   ctx.collider(g, w, h, dd, 0, h / 2, 0);
   // papéis, calculadora, porta-lápis, garrafa d'água, monitor (vídeo 08/09)
   for (let i = 0; i < 4; i++) { const ps = paperStack(3, 20 + i * 3); ps.position.set(-0.6 + i * 0.4, h, -0.05 + (i % 2) * 0.15); g.add(ps); }
@@ -287,6 +318,9 @@ export function aparador(d, ctx) {
   const { w, h, d: dd, simples = false } = d.dims;
   const g = group('aparador');
   const mn = d.material || 'madeira_tabaco';
+  const key = w === 0.45 && h === 0.62 && simples ? 'gaveteiro' : w === 1.5 && h === 0.75 && !simples ? 'aparador_adm' : null;
+  const glb = key && escPart('escB', key);   // Blender: portas, puxadores de barra, caixas com tampa e alça
+  if (glb) { g.add(glb); ctx.collider(g, w, h, dd, 0, h / 2, 0); return g; }
   g.add(boxB(w, h, dd, Msized(mn, w, h, 1.2), {}));
   const n = Math.max(1, Math.round(w / 0.45));
   for (let i = 0; i < n; i++) g.add(box(w / n - 0.012, h - 0.05, 0.012, mn, { x: -w / 2 + (i + 0.5) * w / n, y: h / 2, z: dd / 2 + 0.006 }));
@@ -303,6 +337,8 @@ export function sofa(d, ctx) {
   const w = d.dims.w || 1.75;
   const g = group('sofa');
   const m = d.material || "couro_azul";
+  const sg = w === 1.9 && m === 'couro_azul' && escPart('escD', 'sofa');   // Blender: base, almofadas, encosto com gomos, braços e pés afunilados
+  if (sg) { g.add(sg); ctx.collider(g, w, 0.9, 0.8, 0, 0.45, 0); sitOn(ctx, sg, 0.5, 0); return g; }
   g.add(rbox(w, 0.22, 0.8, 0.06, m, { y: 0.25 }));
   for (const s of [-0.5, 0.5]) g.add(rbox(w / 2 - 0.12, 0.16, 0.62, 0.07, m, { x: s * (w / 2 - 0.1), y: 0.43, z: 0.05 }));
   g.add(rbox(w, 0.5, 0.2, 0.07, m, { y: 0.6, z: -0.3 }));
@@ -314,8 +350,10 @@ export function sofa(d, ctx) {
 }
 export function tv_cftv(d, ctx) {
   const g = group('tv_cftv');
+  const tg = escPart('escD', 'tv_cftv');   // Blender: painel ripado, TV com suporte, nicho, DVR com ventilação, botões e pés
   // painel de madeira (foto 16) + nicho/prateleira com DVR
-  g.add(box(1.05, 2.5, 0.025, Msized('madeira_tabaco', 1.05, 2.5, 1.2, Math.PI / 2), { y: 1.25 + 0.2, z: 0.012 }));
+  if (tg) g.add(tg);
+  else g.add(box(1.05, 2.5, 0.025, Msized('madeira_tabaco', 1.05, 2.5, 1.2, Math.PI / 2), { y: 1.25 + 0.2, z: 0.012 }));
   const dt = dynamicTexture(512, 288);
   const draw = (t = 0) => {
     const c = dt.ctx; c.fillStyle = '#05070a'; c.fillRect(0, 0, 512, 288);
@@ -335,13 +373,15 @@ export function tv_cftv(d, ctx) {
     dt.texture.needsUpdate = true;
   };
   draw();
-  g.add(rbox(1.0, 0.6, 0.05, 0.01, 'plastico_preto', { y: 1.75, z: 0.06 }));
+  if (!tg) g.add(rbox(1.0, 0.6, 0.05, 0.01, 'plastico_preto', { y: 1.75, z: 0.06 }));
   const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.96, 0.55), new THREE.MeshStandardMaterial({ map: dt.texture, emissive: 0xffffff, emissiveMap: dt.texture, emissiveIntensity: 0.9 }));
   scr.position.set(0, 1.75, 0.087); g.add(scr);
   // nicho com DVR
-  g.add(box(0.7, 0.02, 0.4, 'madeira_tabaco', { y: 1.15, z: 0.2 }), box(0.7, 0.02, 0.4, 'madeira_tabaco', { y: 0.9, z: 0.2 }));
-  for (const s of [-1, 1]) g.add(box(0.02, 0.27, 0.4, 'madeira_tabaco', { x: s * 0.34, y: 1.025, z: 0.2 }));
-  g.add(box(0.44, 0.06, 0.3, 'metal_preto', { y: 0.94, z: 0.2 }));
+  if (!tg) {
+    g.add(box(0.7, 0.02, 0.4, 'madeira_tabaco', { y: 1.15, z: 0.2 }), box(0.7, 0.02, 0.4, 'madeira_tabaco', { y: 0.9, z: 0.2 }));
+    for (const s of [-1, 1]) g.add(box(0.02, 0.27, 0.4, 'madeira_tabaco', { x: s * 0.34, y: 1.025, z: 0.2 }));
+    g.add(box(0.44, 0.06, 0.3, 'metal_preto', { y: 0.94, z: 0.2 }));
+  }
   for (let i = 0; i < 8; i++) g.add(box(0.01, 0.006, 0.004, emissiveFor('led_dvr', 0x3a7bff, 2.5), { x: -0.08 + i * 0.02, y: 0.95, z: 0.352 }));
   let tt = 0, acc = 0;
   ctx.onUpdate((dts) => { acc += dts; tt += dts; if (acc > 0.5) { acc = 0; draw(tt * 3); } });
@@ -376,9 +416,11 @@ export function persiana(d, ctx) {
   panel.position.set(w / 2, y0 + h / 2, 0);
   panel.renderOrder = 3;
   g.add(panel);
-  g.add(box(w + 0.04, 0.05, 0.05, 'aluminio', { x: w / 2, y: y0 + h + 0.03 }));
-  g.add(box(w, 0.02, 0.03, 'aluminio', { x: w / 2, y: y0 - 0.01 })); // régua inferior
-  for (const x of [0.4, w / 2, w - 0.4]) g.add(box(0.004, h, 0.004, new THREE.MeshStandardMaterial({ color: 0xeeeeee, transparent: true, opacity: 0.6 }), { x, y: y0 + h / 2, z: 0.01 }));
+  const pg = w === 5.6 && h === 2.3 && y0 === 0.35 && escPart('escD', 'persiana');   // Blender: cabeçote com tampas, régua, cordões-escada e bastão
+  if (pg) g.add(pg);
+  else g.add(box(w + 0.04, 0.05, 0.05, 'aluminio', { x: w / 2, y: y0 + h + 0.03 }));
+  if (!pg) g.add(box(w, 0.02, 0.03, 'aluminio', { x: w / 2, y: y0 - 0.01 })); // régua inferior
+  if (!pg) for (const x of [0.4, w / 2, w - 0.4]) g.add(box(0.004, h, 0.004, new THREE.MeshStandardMaterial({ color: 0xeeeeee, transparent: true, opacity: 0.6 }), { x, y: y0 + h / 2, z: 0.01 }));
   ctx.onUpdate((dt) => { if (Math.abs(state.target - state.tilt) > 0.005) { state.tilt += (state.target - state.tilt) * Math.min(1, dt * 4); draw(); } });
   ctx.interact(panel, { label: () => (state.target > 0.6 ? 'Abrir persiana' : 'Fechar persiana'), icon: '🪟', action: () => { state.target = state.target > 0.6 ? 0.1 : 1.1; } });
   return g;
@@ -587,6 +629,8 @@ export function troca_oleo(d, ctx) {
 // ============================================================ SANITÁRIOS ====
 function toilet() {
   const g = group('vaso_sanitario');
+  const glb = escPart('escC', 'vaso');   // Blender: bacia, assento, tampa oval, caixa, dobradiças, válvula, papeleira com rolo
+  if (glb) { g.add(glb); return g; }
   const bowl = new THREE.Mesh(new THREE.LatheGeometry([[0, 0], [0.13, 0], [0.12, 0.18], [0.17, 0.36], [0.19, 0.4], [0, 0.4]].map(([a, b]) => new THREE.Vector2(a, b)), 24), M('louca_branca'));
   bowl.scale.set(1, 1, 1.3); bowl.castShadow = true; g.add(bowl);
   const seat = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.025, 8, 24), M('plastico_branco'));
@@ -748,6 +792,9 @@ export function wc_simples(d, ctx) {
   const L = (x, z) => [x - d.pos[0], z - d.pos[2]];
   const t = toilet(); t.position.set(...L(x0 + 0.5, z0 + 0.45).flatMap((v, i) => (i === 0 ? [v, 0] : [v]))); g.add(t);
   ctx.collider(g, 0.45, 0.45, 0.6, t.position.x, 0.22, t.position.z);
+  // Blender: gabinete com portas e puxadores, tampo de granito, cuba, torneira, espelho e prateleira
+  const mv = x0 === 8 && z0 === -18 && d.pos[0] === 9.9 && d.pos[2] === -16.6 && escPart('escC', 'wc_simples_moveis');
+  if (mv) { g.add(mv); const [sx0, sz0] = L(x0 + 1.5, z0 + 0.3); ctx.collider(g, 0.7, 0.85, 0.45, sx0, 0.42, sz0); return g; }
   // pia com gabinete, espelho e prateleira preta (vídeos 08/11/12)
   const [sx, sz] = L(x0 + 1.5, z0 + 0.3);
   g.add(boxB(0.7, 0.8, 0.45, 'mdf_preto', { x: sx, z: sz }));
