@@ -13,3 +13,15 @@ faces (máx. 150 mil), texturas reduzidas para 1024 px em WebP e compressão da 
 | Carro da posição 4 | Range Rover | tosbin | https://sketchfab.com/3d-models/a85ccd028acb406793603ae8b2a5e696 | CC BY 4.0 |
 | Carro da posição 5 | [FREE] Porsche 911 RWB (993) | gordeykomark | https://sketchfab.com/3d-models/523206619f5f4234aea72dc9305bb11a | CC BY 4.0 |
 | Carro da posição 6 | Toyota SW4 Fortuner | niev | https://sketchfab.com/3d-models/379e4180f137480b9a8578e7da9184e2 | CC BY 4.0 (pneus pintados de borracha escura) |
+
+## Frentistas
+
+| Uso no posto | Modelo | Autor | Link | Licença |
+|---|---|---|---|---|
+| Os 6 frentistas | Mapontes v2 - Animated Worker / Rigged Character | Marcelo-Apontes | https://sketchfab.com/3d-models/42da3640654a42c78d0fbb4b265391c9 | CC BY 4.0 |
+
+Alterações: uniforme repintado na textura como nas fotos 02/03 (camisa polo e boné vermelhos,
+calça clara; emblemas e letreiros do uniforme original apagados), boné modelado no Blender e
+preso ao osso da cabeça, malha reduzida de 89 mil para 30 mil faces, mantidas só as animações
+"parado", "andando" e "olhando em volta" (renomeadas), texturas em WebP 1024 px. Scripts em
+`blender/frentista*.py`.

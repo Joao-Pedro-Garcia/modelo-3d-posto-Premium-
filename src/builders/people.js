@@ -13,6 +13,7 @@
 import * as THREE from 'three';
 import { group, sphere, loft, loftGeo, tube, extrude, mergeChildren, rbox, box, decal } from './helpers.js';
 import { signTexture, BOLD_FONT, drawPecten, rand } from '../core/Textures.js';
+import { skinnedAsset } from '../core/Assets.js';
 
 const SKINS = [0xc58c64, 0x8d5a3b, 0xe0b18f, 0x6e4530, 0xd49a72, 0xa86c49];
 const HAIR = [0x1b1410, 0x2a1d15, 0x0d0d0d, 0x3b2a1c, 0x161616, 0x4a3524];
@@ -264,6 +265,8 @@ function shoe(shoeM, soleM) {
 export function frentista(d, ctx) {
   const v = (d.dims.variante || 1) - 1;
   const civil = !!d.dims.civil;
+  const pronto = civil ? null : skinnedAsset('frentista');
+  if (pronto) return frentistaPronto(d, ctx, pronto, v);
   // pele: base acetinada + sheen (penugem/oleosidade) tingido pela própria cor
   const skinC = new THREE.Color(SKINS[v % SKINS.length]);
   const skin = new THREE.MeshPhysicalMaterial({ color: skinC, roughness: 0.52, sheen: 0.35, sheenRoughness: 0.45, sheenColor: skinC.clone().lerp(new THREE.Color(0xffd9c4), 0.5), clearcoat: 0.06, clearcoatRoughness: 0.5 });
@@ -415,6 +418,114 @@ export function frentista(d, ctx) {
   ctx.collider(root, 0.5, 1.75, 0.4, 0, 0.88, 0, { dynamic: true, walk: false });
   ctx.interact(torso, { label: 'Falar com o frentista', icon: '🧑‍🔧', action: () => ctx.services.fueling?.talk(d.posicao, d.id) });
   // registra posição inicial após o posicionamento pelo registro
+  queueMicrotask(() => api.setHome());
+  return root;
+}
+
+// ---------------------------------------------------------------------------
+// Frentista a partir do modelo pronto (Sketchfab, CC BY — ver CREDITOS.md):
+// corpo escaneado com esqueleto Mixamo e animações (parado, andando, olhando),
+// uniforme repintado como nas fotos 02/03 (camisa e boné vermelhos, calça clara)
+// e boné modelado no Blender (blender/frentista_*.py). Mesma API do procedural.
+const HOLD_UP = new THREE.Vector3(0.12, -0.45, 1).normalize();   // braço segurando o bico (espaço do frentista)
+const HOLD_FORE = new THREE.Vector3(0.02, -0.12, 1).normalize();
+const _q = new THREE.Quaternion(), _qp = new THREE.Quaternion(), _v = new THREE.Vector3(), _Y = new THREE.Vector3(0, 1, 0);
+function frentistaPronto(d, ctx, { scene: model, clips }, v) {
+  const root = group('frentista');
+  const holder = group('corpo'); root.add(holder);
+  holder.add(model);
+  model.updateMatrixWorld(true);
+  // altura ≈ 1,68–1,82 m (variação por posição), pés no chão
+  const bb = new THREE.Box3().setFromObject(model);
+  const alt = 1.68 + ((v * 37) % 9) / 60;
+  const k = alt / (bb.max.y - bb.min.y);
+  model.scale.multiplyScalar(k);
+  model.position.y -= bb.min.y * k;
+  model.position.x -= ((bb.min.x + bb.max.x) / 2) * k; model.position.z -= ((bb.min.z + bb.max.z) / 2) * k;
+  let body = null;
+  model.traverse((o) => {
+    if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; o.userData.noMerge = true; }
+    if (o.isSkinnedMesh) body = o;
+  });
+  const bone = (n) => { let b = null; model.traverse((o) => { if (!b && o.isBone && o.name.replace(/[^A-Za-z]/g, '').endsWith(n)) b = o; }); return b; };
+  const upArm = bone('mixamorigLeftArm'), foreArm = bone('mixamorigLeftForeArm'), handB = bone('mixamorigLeftHand'), headB = bone('mixamorigHead');
+  // mão: ponto de fixação do bico com escala 1 e -Y ao longo dos dedos (como o procedural)
+  const hand = group('mao'); handB.add(hand);
+  model.updateMatrixWorld(true);
+  const ws = handB.getWorldScale(new THREE.Vector3());
+  hand.scale.set(1 / ws.x, 1 / ws.y, 1 / ws.z); hand.rotation.x = Math.PI; hand.position.y = 0.06 / ws.y;
+  // animações
+  const mixer = new THREE.AnimationMixer(model);
+  const act = {};
+  for (const c of clips) act[c.name] = mixer.clipAction(c);
+  const idle = act.parado, walkA = act.andando, look = act.olhando;
+  idle.play(); walkA.play(); walkA.setEffectiveWeight(0);
+  if (look) { look.play(); look.setEffectiveWeight(0); }
+  mixer.setTime(v * 1.7);
+  const st = { mode: 'idle', t: Math.random() * 10, path: null, onArrive: null, speed: 1.25, look: null, pose: 0, poseGoal: 0, w: 0, lw: 0, lookT: 6 + v * 3 };
+  const homePos = new THREE.Vector3(); const homeRot = { y: 0 };
+  const tmp = new THREE.Vector3();
+  const aim = (b, dirLocal, w) => {
+    // gira o osso para que seu eixo +Y aponte para dirLocal (espaço do frentista), com peso w
+    if (w <= 0.001) return;
+    _v.copy(dirLocal).applyQuaternion(root.getWorldQuaternion(_q));
+    b.parent.getWorldQuaternion(_qp).invert();
+    _v.applyQuaternion(_qp).normalize();
+    _q.setFromUnitVectors(_Y, _v);
+    b.quaternion.slerp(_q, w);
+  };
+  ctx.onUpdate((dt) => {
+    st.t += dt;
+    st.pose += (st.poseGoal - st.pose) * Math.min(1, dt * 4);
+    let walking = st.manualWalk || 0;
+    if (st.mode === 'walk' && st.path) {
+      const target = st.path[0];
+      tmp.set(target.x - root.position.x, 0, target.z - root.position.z);
+      const dist = tmp.length();
+      if (dist < 0.05) {
+        st.path.shift();
+        if (!st.path.length) { st.mode = 'idle'; const cb = st.onArrive; st.onArrive = null; if (st.look != null) root.rotation.y = st.look; cb && cb(); }
+      } else {
+        const yaw = Math.atan2(tmp.x, tmp.z);
+        let dy = yaw - root.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+        root.rotation.y += dy * Math.min(1, dt * 8);
+        const step = Math.min(dist, st.speed * dt);
+        root.position.x += (tmp.x / dist) * step; root.position.z += (tmp.z / dist) * step;
+        walking = 1;
+      }
+    }
+    // mistura parado ↔ andando; de vez em quando olha em volta (parado e sem o bico)
+    st.w += ((walking ? 1 : 0) - st.w) * Math.min(1, dt * 6);
+    st.lookT -= dt;
+    if (st.lookT < 0) st.lookT = 14 + Math.random() * 12;
+    const wantLook = look && !walking && st.pose < 0.1 && st.lookT < look.getClip().duration;
+    st.lw += ((wantLook ? 1 : 0) - st.lw) * Math.min(1, dt * 2);
+    walkA.setEffectiveWeight(st.w);
+    if (look) look.setEffectiveWeight((1 - st.w) * st.lw);
+    idle.setEffectiveWeight((1 - st.w) * (1 - st.lw));
+    walkA.timeScale = 1;
+    mixer.update(dt);
+    // segurando o bico: braço esquerdo à frente (sobre a animação)
+    if (st.pose > 0.001) { root.updateMatrixWorld(true); aim(upArm, HOLD_UP, st.pose); upArm.updateMatrixWorld(true); aim(foreArm, HOLD_FORE, st.pose); }
+  });
+  const api = {
+    group: root,
+    hand,
+    get busy() { return st.mode === 'walk'; },
+    setWalking(on) { st.manualWalk = on ? 1 : 0; },
+    walkTo(points, onArrive, lookYaw = null) {
+      const par = root.parent;
+      st.path = points.map((p) => (par ? par.worldToLocal(p.clone()) : p.clone()));
+      st.onArrive = onArrive; st.look = lookYaw; st.mode = 'walk';
+    },
+    holdPose(on) { st.poseGoal = on ? 1 : 0; },
+    goHome(onArrive) { const par = root.parent; const w = homePos.clone(); if (par) par.localToWorld(w); api.walkTo([w], () => { root.rotation.y = homeRot.y; onArrive && onArrive(); }); },
+    setHome() { homePos.copy(root.position); homeRot.y = root.rotation.y; },
+  };
+  ctx.api[d.id] = api;
+  ctx.collider(root, 0.5, 1.75, 0.4, 0, 0.88, 0, { dynamic: true, walk: false });
+  ctx.interact(body, { label: 'Falar com o frentista', icon: '🧑‍🔧', action: () => ctx.services.fueling?.talk(d.posicao, d.id) });
+  void headB;
   queueMicrotask(() => api.setHome());
   return root;
 }

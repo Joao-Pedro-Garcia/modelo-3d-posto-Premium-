@@ -542,9 +542,60 @@ let _hl, _tl;
 // Carro de modelo pronto (Sketchfab): já vem no comprimento exato do carro antigo (spec.L),
 // frente para +X, centrado e apoiado em y = 0. Rodas são nós roda_* (D/T = dianteira/traseira,
 // E/Di = esquerda/direita) e ganham um pivô no centro para girar e esterçar.
+// faróis/lanternas dos modelos prontos: [altura, afastamento lateral] em m, medidos nas
+// vistas ortográficas de frente e de trás de cada GLB (ver blender/carros_luzes.md)
+const LUZES = {
+  1: { f: [0.84, 0.65], t: [0.96, 0.62] },   // BMW X5
+  2: { f: [0.585, 0.75], t: [0.75, 0.73] },  // Audi R8
+  3: { f: [0.65, 0.75], t: [0.70, 0.69] },   // Mercedes SLS
+  4: { f: [0.85, 0.65], t: [0.97, 0.72] },   // Range Rover
+  5: { f: [0.615, 0.57], t: [0.58, 0.62] },  // Porsche 911
+  6: { f: [0.96, 0.66], t: [1.07, 0.80] },   // Toyota SW4
+};
+let _glowTex;
+function glowTex() {
+  if (_glowTex) return _glowTex;
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.25, 'rgba(255,255,255,0.8)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+  _glowTex = new THREE.CanvasTexture(c); _glowTex.colorSpace = THREE.SRGBColorSpace;
+  return _glowTex;
+}
+// brilho dos faróis (frente) e lanternas (trás) + mancha de luz no chão à frente
+function luzesProntas(g, model, L, posicao) {
+  const lz = LUZES[posicao]; if (!lz) return () => {};
+  const meshes = []; model.traverse((o) => { if (o.isMesh) meshes.push(o); });
+  const rc = new THREE.Raycaster();
+  const surf = (front, y, z) => {   // ponto da lataria na altura/lado do farol (raio vindo de fora)
+    const o = new THREE.Vector3(front ? L : -L, y, z), dir = new THREE.Vector3(front ? -1 : 1, 0, 0);
+    g.updateMatrixWorld(true);
+    rc.set(g.localToWorld(o.clone()), dir.clone().transformDirection(g.matrixWorld));
+    const hit = rc.intersectObjects(meshes, false)[0];
+    return hit ? g.worldToLocal(hit.point.clone()).x + (front ? 0.02 : -0.02) : (front ? L / 2 : -L / 2);
+  };
+  const mk = (color, size) => new THREE.Mesh(new THREE.PlaneGeometry(size[0], size[1]), new THREE.MeshBasicMaterial({ color, map: glowTex(), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+  const heads = [], tails = [];
+  for (const sz of [-1, 1]) {
+    const h = mk(0xfff4dd, [0.34, 0.2]); h.position.set(surf(true, lz.f[0], sz * lz.f[1]), lz.f[0], sz * lz.f[1]); h.rotation.y = Math.PI / 2; g.add(h); heads.push(h);
+    const t = mk(0xff1a10, [0.3, 0.16]); t.position.set(surf(false, lz.t[0], sz * lz.t[1]), lz.t[0], sz * lz.t[1]); t.rotation.y = -Math.PI / 2; g.add(t); tails.push(t);
+  }
+  const pool = mk(0xfff0d8, [6, 4]); pool.rotation.x = -Math.PI / 2; pool.position.set(L / 2 + 3, 0.02, 0); g.add(pool);
+  return (on) => {
+    for (const h of heads) h.material.opacity = on ? 1 : 0;
+    for (const t of tails) t.material.opacity = on ? 0.85 : 0;
+    pool.material.opacity = on ? 0.22 : 0;
+  };
+}
 function veiculoPronto(d, ctx, spec, model) {
   const g = group('veiculo');
-  model.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  model.traverse((o) => {
+    if (!o.isMesh) return;
+    o.castShadow = true; o.receiveShadow = true;
+    // pintura (material com verniz): metal puro virava espelho cromado (Mercedes prata)
+    const m = o.material;
+    if (m && m.clearcoat > 0 && m.metalness > 0.6 && !m.userData.pinturaOk) { m.metalness = 0.6; m.roughness = Math.max(m.roughness, 0.35); m.userData.pinturaOk = true; }
+  });
   model.userData.noMerge = true;   // geometria quantizada: não entra na mescla estática
   g.add(model); g.updateMatrixWorld(true);
   const box3 = new THREE.Box3().setFromObject(model);
@@ -563,15 +614,16 @@ function veiculoPronto(d, ctx, spec, model) {
   // sombra de contato e colisão (mesmas medidas do carro antigo)
   const ao = new THREE.Mesh(new THREE.PlaneGeometry(L * 1.08, W * 1.02), new THREE.MeshBasicMaterial({ map: aoTex(), transparent: true, depthWrite: false, opacity: 0.75 }));
   ao.rotation.x = -Math.PI / 2; ao.position.y = 0.012; ao.renderOrder = 1; g.add(ao);
-  ctx.collider(g, spec.L * 0.95, 1.25, spec.W * 0.92, 0, 0.62, 0, { walk: false });
+  ctx.collider(g, L * 0.95, Math.min(H, 1.8), W * 0.92, (box3.min.x + box3.max.x) / 2, Math.min(H, 1.8) / 2, 0, { walk: false });
   const flapLocal = new THREE.Vector3(-L * 0.3, Math.min(0.95, H * 0.56), W / 2 * 0.86);
   const st = { lights: false, engine: false };
+  const luzes = luzesProntas(g, model, L, d.posicao);
   ctx.api[d.id] = {
     group: g, wheels, wheelR,
     fuelPoint: () => g.localToWorld(flapLocal.clone().add(new THREE.Vector3(0, 0, 0.05))),
     fuelPointLocal: flapLocal.clone(),
     standPoint: () => g.localToWorld(flapLocal.clone().add(new THREE.Vector3(0.15, -flapLocal.y, 0.55))),
-    openFlap: () => {}, setLights: (on) => { st.lights = on; }, setEngine: (on) => { st.engine = on; },
+    openFlap: () => {}, setLights: (on) => { st.lights = on; luzes(on); }, setEngine: (on) => { st.engine = on; },
     get lights() { return st.lights; },
     driverEye: new THREE.Vector3(-L * 0.06, H * 0.74, -W * 0.2),
   };

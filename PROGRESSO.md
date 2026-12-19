@@ -1,6 +1,6 @@
 # PROGRESSO — trabalho autônomo "detalhamento total"
 
-Branch: `claude/detalhamento-total` · atualizado a cada commit.
+Branch atual: `claude/tender-gauss-0dzhcp` (continua `claude/carros-frentistas`) · atualizado a cada commit.
 
 ## Decisões tomadas (sem consultar o proprietário, como pedido)
 
@@ -22,8 +22,8 @@ Branch: `claude/detalhamento-total` · atualizado a cada commit.
 |---|------|----------|
 | 1 | Escritório — revisão objeto por objeto | ✅ feito (ver ressalvas) |
 | 2 | Escritório — super detalhamento | ✅ em grande parte junto com a 1 (veios, chanfros, costuras, cabos) |
-| 3 | Carros detalhados e dirigíveis (teclado + toque, câmbio R/N/1–5, velocímetro, colisão) | ✅ dirigível; interior com quadro ao vivo |
-| 4 | Frentistas | em andamento |
+| 3 | Carros detalhados e dirigíveis (teclado + toque, câmbio R/N/1–5, velocímetro, colisão) | ✅ 6 modelos do Sketchfab, faróis/lanternas à noite, colisão pelo tamanho real |
+| 4 | Frentistas | ✅ modelo escaneado com esqueleto e animações, uniforme das fotos |
 | 5 | Testeira | pendente |
 | 6 | Loja | modelos prontos, revisão pendente |
 | 7 | Troca de óleo | pendente |
@@ -87,6 +87,31 @@ Legenda: ✅ passou · 🔧 refazer · ⏳ a conferir
   para-brisa e foi retirada); som do motor não varia com a rotação; ao recarregar a página o
   carro volta à vaga original (de propósito, posição aprovada não muda).
 
+## 3b. Carros prontos (Sketchfab) — terminados
+
+- Os 6 carros (BMW X5, Audi R8, Mercedes SLS, Range Rover, Porsche 911 RWB, Toyota SW4) entram
+  pelos GLB `src/assets/sketchfab/carro_N.glb`; nomes no cadastro trocados para os modelos reais.
+- Faróis e lanternas acendem à noite (e pelo botão): brilho na posição medida em vistas
+  ortográficas de cada modelo (`blender/carros_orto.py`, tabela `LUZES`), mais a mancha de luz no
+  chão à frente. Conferido à noite: BMW (faróis), Audi e Range Rover (lanternas) no lugar.
+- Colisão agora usa o comprimento/largura/altura do próprio modelo (antes: do carro antigo).
+- Pintura com verniz e metal puro (Mercedes prata parecia cromada) limitada a metal 0,6.
+- Ressalvas: os carros prontos não têm volante separado (não gira ao dirigir) nem portinhola de
+  combustível que abre; a luz dos faróis não ilumina outros objetos (só brilho + mancha no chão).
+
+## 4. Frentistas — feito
+
+- Modelo "Mapontes v2" (Sketchfab, CC BY) com esqueleto Mixamo e animações; uniforme repintado
+  na textura pelas fotos 02/03 (camisa polo e boné vermelhos, calça clara), emblemas e letreiros do
+  uniforme original apagados, boné modelado no Blender e preso ao osso da cabeça
+  (`blender/frentista*.py`, `blender/frentista.blend`), 30 mil faces, 986 KB.
+- No site: parado (respira, mãos na cintura), de vez em quando olha em volta, anda (animação
+  de caminhada real) até a bomba e o carro, e segura o bico com o braço esquerdo estendido.
+- Mesmas posições e rotações dos frentistas antigos; altura varia de 1,68 a 1,82 m.
+- Ressalvas: os 6 têm o mesmo rosto (variam só a altura); o braço que segura o bico é girado por
+  código sobre a animação (aproximado); um frentista fica a ≈30 cm da lateral do carro mais largo.
+  Renders: `docs/entregas/frentista*.jpg`, `carros_*.jpg`.
+
 ## Em andamento / próximo passo exato
 
-- Área 4 — frentistas: rever uniforme, rosto, mãos, sapatos e poses.
+- Escritório — detalhar ainda mais (pedido do proprietário em 19/12), depois Testeira (área 5).

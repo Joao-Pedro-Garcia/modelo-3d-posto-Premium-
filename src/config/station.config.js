@@ -279,13 +279,14 @@ loja({ id: 'LOJA_DECOR_001', nome: 'Acabamentos internos da loja (faixas, painé
 
 // ============================================== VEÍCULOS E FRENTISTAS ======
 // Criação autorizada: 1 veículo esportivo + 1 frentista por posição.
+// nomes = modelos prontos do Sketchfab (CREDITOS.md); sem o GLB, entra o carro procedural `modelo`/`cor`
 const carModels = [
-  { modelo: 'gt', cor: 0xc8101a, nome: 'Cupê GT vermelho' },
-  { modelo: 'super', cor: 0xf2c200, nome: 'Superesportivo amarelo' },
-  { modelo: 'super', cor: 0x0d0f12, nome: 'Superesportivo preto' },
-  { modelo: 'gt', cor: 0xe8e9ea, nome: 'Cupê GT branco pérola' },
-  { modelo: 'hot', cor: 0x0f3a8a, nome: 'Esportivo compacto azul' },
-  { modelo: 'gt', cor: 0x2a4a33, nome: 'Cupê GT verde britânico' },
+  { modelo: 'gt', cor: 0xc8101a, nome: 'BMW X5' },
+  { modelo: 'super', cor: 0xf2c200, nome: 'Audi R8 V10 Plus' },
+  { modelo: 'super', cor: 0x0d0f12, nome: 'Mercedes SLS AMG' },
+  { modelo: 'gt', cor: 0xe8e9ea, nome: 'Range Rover' },
+  { modelo: 'hot', cor: 0x0f3a8a, nome: 'Porsche 911 RWB' },
+  { modelo: 'gt', cor: 0x2a4a33, nome: 'Toyota SW4' },
 ];
 SITE.ilhas.pontos.forEach((_, i) => {
   [-1, 1].forEach((lado, k) => {

@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import bombaUrl from '../assets/modelos/bomba.glb?url';
 import ilhaUrl from '../assets/modelos/ilha.glb?url';
 import coberturaUrl from '../assets/modelos/cobertura.glb?url';
@@ -22,6 +23,7 @@ const FILES = { bomba: bombaUrl, ilha: ilhaUrl, cobertura: coberturaUrl, letreir
 // carro_N.glb substitui o carro da posição N; frentista.glb, os frentistas.
 const SCENE_FILES = import.meta.glob('../assets/sketchfab/*.glb', { query: '?url', import: 'default', eager: true });
 const scenes = new Map();
+const clips = new Map();   // animações dos modelos prontos (frentista)
 const parts = new Map(); // 'arquivo/peça' → Object3D (geometria em float, transformações aplicadas)
 
 // Geometria quantizada (KHR_mesh_quantization) → float32, com a transformação do nó
@@ -45,7 +47,7 @@ export async function loadAssets() {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const scenesP = Promise.all(Object.entries(SCENE_FILES).map(async ([path, url]) => {
     const key = path.split('/').pop().replace('.glb', '');
-    try { const gltf = await loader.loadAsync(url); scenes.set(key, gltf.scene); }
+    try { const gltf = await loader.loadAsync(url); scenes.set(key, gltf.scene); clips.set(key, gltf.animations || []); }
     catch (e) { console.warn('Modelo pronto não carregou:', key, e); }
   }));
   await Promise.all(Object.entries(FILES).map(async ([file, url]) => {
@@ -64,6 +66,8 @@ export async function loadAssets() {
 }
 // cópia de um modelo pronto (geometria e materiais compartilhados entre cópias)
 export const sceneAsset = (key) => (scenes.has(key) ? scenes.get(key).clone(true) : null);
+// cópia de um modelo com esqueleto (cada cópia tem os próprios ossos) + suas animações
+export const skinnedAsset = (key) => (scenes.has(key) ? { scene: cloneSkinned(scenes.get(key)), clips: clips.get(key) } : null);
 
 // Cópia da peça com os materiais trocados: mats(nome do material no Blender) → material Three.
 export function assetPart(file, name, mats) {
