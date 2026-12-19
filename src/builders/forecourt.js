@@ -72,30 +72,50 @@ export function cobertura(d, ctx) {
   // Luminárias de sobrepor: corpo em alumínio pintado com cantos arredondados (mesma
   // projeção 0,66 × 0,66 m de antes), friso escuro de sombra e difusor leitoso recuado.
   const n = positions.length;
-  const housing = new THREE.InstancedMesh(new RoundedBoxGeometry(0.66, 0.028, 0.66, 2, 0.008), frameM, n);
-  const gapM = new THREE.MeshStandardMaterial({ color: 0x2a2c2e, roughness: 0.8 });
-  const gap = new THREE.InstancedMesh(new THREE.BoxGeometry(0.585, 0.002, 0.585), gapM, n);
-  const li = new THREE.InstancedMesh(new RoundedBoxGeometry(0.56, 0.006, 0.56, 1, 0.002), lightM, n);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1);
-  positions.forEach(([x, z], i) => {
-    m4.compose(new THREE.Vector3(x, c.alturaLivre - 0.014, z), q, one); housing.setMatrixAt(i, m4);
-    m4.compose(new THREE.Vector3(x, c.alturaLivre - 0.0285, z), q, one); gap.setMatrixAt(i, m4);
-    m4.compose(new THREE.Vector3(x, c.alturaLivre - 0.0305, z), q, one); li.setMatrixAt(i, m4);
-  });
-  housing.castShadow = false; housing.receiveShadow = true;
-  g.add(housing, gap, li);
+  const gapM = new THREE.MeshStandardMaterial({ color: 0x2a2c2e, roughness: 0.8 });
+  // Luminária modelada no Blender (blender/cobertura.py): corpo com rebaixo e friso de
+  // sombra, aro do difusor, difusor leitoso, parafusos e sensor — mesma projeção 0,66 m.
+  const aletaM = new THREE.MeshStandardMaterial({ color: 0x5f6266, metalness: 0.6, roughness: 0.45 });
+  const cobMats = (nm) => ({ lum_corpo: frameM, lum_difusor: lightM, interior_escuro: gapM, grelha_aleta: aletaM }[nm] || pumpMats()(nm));
+  const lumGlb = assetPart('cobertura', 'luminaria', cobMats);
+  if (lumGlb) {
+    for (const part of lumGlb.children) {
+      const im = new THREE.InstancedMesh(part.geometry, part.material, n);
+      positions.forEach(([x, z], i) => { m4.compose(new THREE.Vector3(x, c.alturaLivre, z), q, one); im.setMatrixAt(i, m4); });
+      im.castShadow = false; im.receiveShadow = part.material !== lightM;
+      g.add(im);
+    }
+  } else {
+    const housing = new THREE.InstancedMesh(new RoundedBoxGeometry(0.66, 0.028, 0.66, 2, 0.008), frameM, n);
+    const gap = new THREE.InstancedMesh(new THREE.BoxGeometry(0.585, 0.002, 0.585), gapM, n);
+    const li = new THREE.InstancedMesh(new RoundedBoxGeometry(0.56, 0.006, 0.56, 1, 0.002), lightM, n);
+    positions.forEach(([x, z], i) => {
+      m4.compose(new THREE.Vector3(x, c.alturaLivre - 0.014, z), q, one); housing.setMatrixAt(i, m4);
+      m4.compose(new THREE.Vector3(x, c.alturaLivre - 0.0285, z), q, one); gap.setMatrixAt(i, m4);
+      m4.compose(new THREE.Vector3(x, c.alturaLivre - 0.0305, z), q, one); li.setMatrixAt(i, m4);
+    });
+    housing.castShadow = false; housing.receiveShadow = true;
+    g.add(housing, gap, li);
+  }
   // grelhas de ventilação do forro: moldura em alumínio + aletas inclinadas
   const grilles = [[-9, -6], [1, -6], [-15, 6], [6.2, 6.5], [-9, 5.5], [-1, 5.5]];
   const finM = new THREE.MeshStandardMaterial({ color: 0x5f6266, metalness: 0.6, roughness: 0.45 });
   const fins = new THREE.InstancedMesh(new THREE.BoxGeometry(0.84, 0.002, 0.018), finM, grilles.length * 11);
   const qf = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.6, 0, 0));
   let fk = 0;
-  for (const [x, z] of grilles) {
-    g.add(rbox(0.9, 0.03, 0.3, 0.006, 'metal_cinza', { x, y: c.alturaLivre - 0.015, z, shadow: false }));
-    g.add(box(0.84, 0.004, 0.24, gapM, { x, y: c.alturaLivre - 0.0305, z, shadow: false }));
-    for (let k = 0; k < 11; k++) { m4.compose(new THREE.Vector3(x, c.alturaLivre - 0.033, z - 0.11 + k * 0.022), qf, one); fins.setMatrixAt(fk++, m4); }
+  const greGlb = assetPart('cobertura', 'grelha', cobMats);
+  if (greGlb) {
+    // grelha do Blender: moldura com vão, fundo escuro e aletas inclinadas dentro do vão
+    for (const [x, z] of grilles) { const gg = greGlb.clone(); gg.position.set(x, c.alturaLivre, z); gg.traverse((o) => { if (o.isMesh) o.castShadow = false; }); g.add(gg); }
+  } else {
+    for (const [x, z] of grilles) {
+      g.add(rbox(0.9, 0.03, 0.3, 0.006, 'metal_cinza', { x, y: c.alturaLivre - 0.015, z, shadow: false }));
+      g.add(box(0.84, 0.004, 0.24, gapM, { x, y: c.alturaLivre - 0.0305, z, shadow: false }));
+      for (let k = 0; k < 11; k++) { m4.compose(new THREE.Vector3(x, c.alturaLivre - 0.033, z - 0.11 + k * 0.022), qf, one); fins.setMatrixAt(fk++, m4); }
+    }
+    g.add(fins);
   }
-  g.add(fins);
   // Luzes de área (noite) sob a cobertura
   for (const x of [-13, -5, 3]) for (const z of [-3.5, 3.5]) {
     const rl = new THREE.RectAreaLight(0xfff4e6, 0, 6, 3);

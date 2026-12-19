@@ -3,3 +3,4 @@ dist
 dist-single
 entrega
 *.blend1
+__pycache__/
