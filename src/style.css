@@ -164,3 +164,26 @@ body.cmp-side #inspector { display: none; }
   .q-grid, .help, .menu-grid { grid-template-columns: 1fr 1fr; }
   #fuelbox { top: auto; bottom: 170px; width: 250px; }
 }
+/* ---------- maquininha de cartão (autoatendimento / loja) e carteira */
+#modal.m-pos .modal-card, #modal.m-wallet .modal-card { width: min(760px, 96vw); }
+.pos-wrap { display: flex; gap: 22px; align-items: flex-start; flex-wrap: wrap; justify-content: center; }
+.pos-dev { position: relative; width: 250px; padding: 34px 18px 26px; border-radius: 26px 26px 34px 34px; background: linear-gradient(160deg, #2b3442, #151b24 70%); box-shadow: inset 0 2px 0 rgba(255,255,255,.08), 0 14px 30px rgba(0,0,0,.55); }
+.pos-paper { position: absolute; left: 30px; right: 30px; top: 6px; height: 14px; background: #f4f2ea; border-radius: 2px; color: #222; font: 11px/1.35 "Courier New", monospace; text-align: center; overflow: hidden; transition: height 1.6s steps(14), top 1.6s steps(14); box-shadow: 0 2px 4px rgba(0,0,0,.3); }
+.pos-paper.out { height: 150px; top: -150px; padding: 6px 4px; }
+.pos-screen { background: #0a0d10; padding: 6px; border-radius: 8px; box-shadow: inset 0 0 0 2px #000; }
+.pos-screen canvas { display: block; width: 100%; border-radius: 3px; image-rendering: auto; }
+.pos-keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin-top: 16px; }
+.pos-keys button { height: 40px; background: linear-gradient(#3a414b, #262b32); border: 1px solid #10141a; border-radius: 9px; font-size: 19px; font-weight: 700; color: #f2f2f2; box-shadow: 0 3px 0 #0c0f13; }
+.pos-keys button:active { transform: translateY(2px); box-shadow: 0 1px 0 #0c0f13; }
+.pos-keys button small { display: block; font-size: 8.5px; font-weight: 600; letter-spacing: .03em; margin-top: -2px; }
+.pos-keys .kx { background: linear-gradient(#d8263b, #a90d22); } .pos-keys .kc { background: linear-gradient(#ffd23d, #d9a400); color: #222; } .pos-keys .ko { background: linear-gradient(#2fb45a, #18803a); }
+.pos-slot { height: 6px; margin: 16px 30px 0; background: #050607; border-radius: 3px; position: relative; }
+.pos-slot.in::after { content: ''; position: absolute; left: 12px; right: 12px; top: 3px; height: 46px; background: linear-gradient(160deg, #163a6b, #0a1f3d); border-radius: 0 0 6px 6px; box-shadow: 0 4px 10px rgba(0,0,0,.4); }
+.pos-side { width: 360px; }
+.pos-side h3 { margin: 0 0 8px; }
+.pos-card { width: 100%; border-radius: 14px; box-shadow: 0 10px 24px rgba(0,0,0,.5); cursor: pointer; }
+.pos-acts { display: flex; gap: 8px; margin: 12px 0 6px; flex-wrap: wrap; }
+.pos-acts button { flex: 1; padding: 10px; font-weight: 600; }
+.pos-acts button:disabled { opacity: .4; cursor: default; }
+.w-ext { max-height: 210px; overflow: auto; margin-top: 8px; }
+.w-ext div { display: flex; justify-content: space-between; font-size: 13px; padding: 4px 0; border-bottom: 1px dashed var(--line); }

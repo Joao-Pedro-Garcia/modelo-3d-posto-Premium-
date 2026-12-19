@@ -226,7 +226,7 @@ function wheel(r, width, rimColor = 0x2b2d30, caliperColor = 0xd61f1f) {
 
 export function veiculo(d, ctx) {
   const spec = MODELS[d.dims.modelo] || MODELS.gt;
-  const pronto = sceneAsset('carro_' + (d.posicao || 0));
+  const pronto = sceneAsset('carro_' + (d.dims.glb || d.posicao || 0));
   if (pronto) return veiculoPronto(d, ctx, spec, pronto);
   const { L, W, wb, rWheel, track } = spec;
   const g = group('veiculo');
@@ -551,6 +551,11 @@ const LUZES = {
   4: { f: [0.85, 0.65], t: [0.97, 0.72] },   // Range Rover
   5: { f: [0.615, 0.57], t: [0.58, 0.62] },  // Porsche 911
   6: { f: [0.96, 0.66], t: [1.07, 0.80] },   // Toyota SW4
+  7: { f: [0.71, 0.575], t: [0.975, 0.60] },  // Hyundai HB20
+  8: { f: [0.74, 0.64], t: [0.90, 0.65] },    // Chevrolet Onix
+  9: { f: [0.975, 0.55], t: [1.10, 0.74] },   // Jeep Renegade
+  10: { f: [0.83, 0.625], t: [1.00, 0.725] }, // Fiat Toro
+  11: { f: [0.85, 0.60], t: [1.00, 0.785] },  // Chevrolet S10
 };
 let _glowTex;
 function glowTex() {
@@ -617,7 +622,7 @@ function veiculoPronto(d, ctx, spec, model) {
   ctx.collider(g, L * 0.95, Math.min(H, 1.8), W * 0.92, (box3.min.x + box3.max.x) / 2, Math.min(H, 1.8) / 2, 0, { walk: false });
   const flapLocal = new THREE.Vector3(-L * 0.3, Math.min(0.95, H * 0.56), W / 2 * 0.86);
   const st = { lights: false, engine: false };
-  const luzes = luzesProntas(g, model, L, d.posicao);
+  const luzes = luzesProntas(g, model, L, d.dims.glb || d.posicao);
   ctx.api[d.id] = {
     group: g, wheels, wheelR,
     fuelPoint: () => g.localToWorld(flapLocal.clone().add(new THREE.Vector3(0, 0, 0.05))),
@@ -627,7 +632,11 @@ function veiculoPronto(d, ctx, spec, model) {
     get lights() { return st.lights; },
     driverEye: new THREE.Vector3(-L * 0.06, H * 0.74, -W * 0.2),
   };
-  ctx.interact(model, { label: 'Dirigir este carro', icon: '🚗', action: () => ctx.services.driving?.enter(d.id) });
+  ctx.interact(model, {
+    label: () => ctx.services.fueling?.selfService?.carLabel(d.id) || (d.posicao === 1 ? 'Dirigir a minha SW4' : 'Dirigir este carro'),
+    icon: '🚗',
+    action: () => { if (ctx.services.fueling?.selfService?.carAction(d.id)) return; ctx.services.driving?.enter(d.id); },
+  });
   return g;
 }
 

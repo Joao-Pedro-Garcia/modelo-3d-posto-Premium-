@@ -282,18 +282,18 @@ loja({ id: 'LOJA_DECOR_001', nome: 'Acabamentos internos da loja (faixas, painé
 // Criação autorizada: 1 veículo esportivo + 1 frentista por posição.
 // nomes = modelos prontos do Sketchfab (CREDITOS.md); sem o GLB, entra o carro procedural `modelo`/`cor`
 const carModels = [
-  { modelo: 'gt', cor: 0xc8101a, nome: 'BMW X5' },
-  { modelo: 'super', cor: 0xf2c200, nome: 'Audi R8 V10 Plus' },
-  { modelo: 'super', cor: 0x0d0f12, nome: 'Mercedes SLS AMG' },
-  { modelo: 'gt', cor: 0xe8e9ea, nome: 'Range Rover' },
-  { modelo: 'hot', cor: 0x0f3a8a, nome: 'Porsche 911 RWB' },
-  { modelo: 'gt', cor: 0x2a4a33, nome: 'Toyota SW4' },
+  { modelo: 'gt', cor: 0x2a4a33, nome: 'Minha Toyota SW4 (dirigível · autoatendimento)', glb: 6, dono: 'jogador' },
+  { modelo: 'super', cor: 0xf2c200, nome: 'Audi R8 V10 Plus', glb: 2 },
+  { modelo: 'super', cor: 0x0d0f12, nome: 'Mercedes SLS AMG', glb: 3 },
+  { modelo: 'gt', cor: 0xe8e9ea, nome: 'Range Rover', glb: 4 },
+  { modelo: 'hot', cor: 0x0f3a8a, nome: 'Porsche 911 RWB', glb: 5 },
+  { modelo: 'gt', cor: 0xc8101a, nome: 'BMW X5', glb: 1 },
 ];
 SITE.ilhas.pontos.forEach((_, i) => {
   [-1, 1].forEach((lado, k) => {
     const posNum = i * 2 + 1 + k, id3 = String(posNum).padStart(3, '0');
     const m = carModels[posNum - 1];
-    add({ id: `VEICULO_${id3}`, nome: `${m.nome} — posição ${posNum}`, tipo: 'veiculo', ambiente: 'Pátio', pos: (([x, z]) => [x, 0, z])(ilhaPonto(i, -0.2, lado * 2.6)), rot: [0, (lado < 0 ? 0 : 180) + IL.rot, 0], dims: { modelo: m.modelo, cor: m.cor }, material: 'pintura_carro', posicao: posNum, bomba: `BOMBA_${String(i + 1).padStart(3, '0')}`, status: 'criado' });
+    add({ id: `VEICULO_${id3}`, nome: `${m.nome} — posição ${posNum}`, tipo: 'veiculo', ambiente: 'Pátio', pos: (([x, z]) => [x, 0, z])(ilhaPonto(i, -0.2, lado * 2.6)), rot: [0, (lado < 0 ? 0 : 180) + IL.rot, 0], dims: { modelo: m.modelo, cor: m.cor, glb: m.glb, dono: m.dono }, material: 'pintura_carro', posicao: posNum, bomba: `BOMBA_${String(i + 1).padStart(3, '0')}`, status: 'criado' });
     add({ id: `FRENTISTA_${id3}`, nome: `Frentista da posição ${posNum}`, tipo: 'frentista', ambiente: 'Pátio', pos: (([x, z]) => [x, 0, z])(ilhaPonto(i, 0.75, lado * 1.25)), rot: [0, (lado < 0 ? 200 : -20) + IL.rot, 0], dims: { variante: posNum, ...(posNum === 1 ? { uniforme: 'branco' } : {}) }, material: 'tecido_preto', posicao: posNum, status: 'criado' });
   });
 });

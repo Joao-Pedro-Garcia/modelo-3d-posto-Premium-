@@ -377,6 +377,7 @@ function pumpStickersTex() {
 
 // desenho do display (LCD) da bomba
 export function drawPumpDisplay(c, w, h, { total = 0, litros = 0, preco = 0, combustivel = '', estado = 'livre', pos = 1 }) {
+  // estados: livre · autorizado (pago na maquininha, autoatendimento) · abastecendo · finalizado
   c.fillStyle = '#1b1d1f'; c.fillRect(0, 0, w, h);
   const lcd = (x, y, ww, hh, label, value, big) => {
     c.fillStyle = '#c9d6a3'; c.fillRect(x, y, ww, hh);
@@ -391,10 +392,10 @@ export function drawPumpDisplay(c, w, h, { total = 0, litros = 0, preco = 0, com
   lcd(12, 12, w - 24, h * 0.36, 'TOTAL A PAGAR  R$', fmt(total, 2), true);
   lcd(12, h * 0.36 + 22, (w - 36) / 2, h * 0.26, 'LITROS', fmt(litros, 3), false);
   lcd(w / 2 + 6, h * 0.36 + 22, (w - 36) / 2, h * 0.26, 'PREÇO/L R$', fmt(preco, 3), false);
-  c.fillStyle = estado === 'abastecendo' ? '#38d36b' : estado === 'finalizado' ? '#ffd23d' : '#8a8f94';
+  c.fillStyle = estado === 'abastecendo' ? '#38d36b' : estado === 'finalizado' ? '#ffd23d' : estado === 'autorizado' ? '#3aa0ff' : '#8a8f94';
   c.beginPath(); c.arc(26, h - 26, 9, 0, 7); c.fill();
   c.fillStyle = '#e8e8e8'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.font = `700 ${h * 0.075}px ${BOLD_FONT}`;
-  c.fillText(`POS. ${pos}  ${combustivel}`.slice(0, 34), 44, h - 26);
+  c.fillText(`POS. ${pos}  ${estado === 'autorizado' ? 'LIBERADA · ' : ''}${combustivel}`.slice(0, 34), 44, h - 26);
 }
 
 // Materiais das peças modeladas no Blender (blender/bomba.py): mesmos nomes de Materials.js,
@@ -608,7 +609,7 @@ export function bomba(d, ctx) {
       n.updateHose = () => updateHose(g, n);
       n.updateHose();
       nozzles[f.id] = n;
-      ctx.interact(nz, { label: `Bico ${f.curto} — posição ${posNum}`, icon: '⛽', action: () => ctx.services.fueling?.open(d.id, posNum, f.id) });
+      ctx.interact(nz, { label: () => { const b = `Bico ${f.curto} — posição ${posNum}`; const ss = ctx.services.fueling?.selfService; return ss?.owns(posNum) ? ss.labelNozzle(f.id, b) : b; }, icon: '⛽', action: () => ctx.services.fueling?.open(d.id, posNum, f.id) });
     });
     // BOX (aplicativo) — placa roxa com código (foto 03)
     const boxTex = signTexture('box_' + d.codigoBox, 128, 192, (c, W, H) => {
@@ -621,8 +622,8 @@ export function bomba(d, ctx) {
     g.add(rbox(0.2, 0.3, 0.02, 0.006, 'plastico_preto', { x: w / 2 + 0.05, y: 1.75, z: s * 0.2, shadow: false }));
     g.add(decal(0.19, 0.28, boxTex, { x: w / 2 + 0.05, y: 1.75, z: s * 0.212, ry }));
     api.faces[posNum] = { side: s, display: dt, nozzles };
-    ctx.interact(disp, { label: `Bomba ${d.id.slice(-1)} — posição ${posNum}: abastecer`, icon: '⛽', action: () => ctx.services.fueling?.open(d.id, posNum) });
-    ctx.interact(head, { label: `Bomba — posição ${posNum}`, icon: '⛽', action: () => ctx.services.fueling?.open(d.id, posNum) });
+    ctx.interact(disp, { label: () => { const ss = ctx.services.fueling?.selfService; return ss?.owns(posNum) ? (ss.state === 'na_mao' ? 'Devolver o bico à bomba' : `Bomba ${d.id.slice(-1)} — posição ${posNum}: autoatendimento`) : `Bomba ${d.id.slice(-1)} — posição ${posNum}: abastecer`; }, icon: '⛽', action: () => ctx.services.fueling?.open(d.id, posNum) });
+    ctx.interact(head, { label: () => (ctx.services.fueling?.selfService?.owns(posNum) && ctx.services.fueling.selfService.state === 'na_mao' ? 'Devolver o bico à bomba' : `Bomba — posição ${posNum}`), icon: '⛽', action: () => ctx.services.fueling?.open(d.id, posNum) });
   }
   // etiqueta de lacre (detalhe) nas laterais
   for (const sx of [-1, 1]) g.add(box(0.005, 0.06, 0.1, 'acm_vermelho', { x: sx * (w / 2 + 0.001), y: 0.7, shadow: false }));

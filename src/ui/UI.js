@@ -7,6 +7,7 @@ import { PERIODOS } from '../systems/TimeOfDay.js';
 import { QUALITY } from '../systems/Engine.js';
 import { AMBIENTES } from '../config/station.config.js';
 import { savePrices, brl } from '../systems/Fueling.js';
+import { drawCard } from '../systems/Wallet.js';
 
 const $ = (sel, el = document) => el.querySelector(sel);
 const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
@@ -35,6 +36,7 @@ export class UI {
             <button id="b-check" title="Checklist de fidelidade">✅ Fidelidade</button>
             <button id="b-prices" title="Preços dos combustíveis">💲 Preços</button>
             <button id="b-hist" title="Histórico de abastecimentos e compras">🧾 Histórico</button>
+            <button id="b-wallet" title="Sua carteira: cartão de crédito/débito">👛 Carteira</button>
             <button id="b-sound" title="Som ligado/desligado">🔊</button>
             <button id="b-settings" title="Configurações gráficas">⚙️</button>
             <button id="b-help" title="Ajuda">❔</button>
@@ -70,6 +72,7 @@ export class UI {
     $('#b-menu').onclick = () => this.showMenu();
     $('#b-prices').onclick = () => this.openPrices();
     $('#b-hist').onclick = () => this.openHistory();
+    $('#b-wallet').onclick = () => this.openWallet();
     $('#b-compare').onclick = () => app.compare.toggle();
     $('#b-check').onclick = () => app.checklist.open();
     $('#seatbtn button').onclick = () => app.player.stand();
@@ -190,7 +193,7 @@ export class UI {
   }
   fuelStatus(s) {
     const el = $('#fuelbox');
-    const st = { indo: 'Frentista indo até a bomba…', levando: 'Levando o bico até o veículo…', abastecendo: 'Abastecendo', devolvendo: 'Devolvendo o bico…', fim: 'Finalizado' }[s.state];
+    const st = s.msg || { indo: 'Frentista indo até a bomba…', levando: 'Levando o bico até o veículo…', abastecendo: 'Abastecendo', devolvendo: 'Devolvendo o bico…', fim: 'Finalizado' }[s.state];
     el.innerHTML = `<div class="fb-h">⛽ Posição ${s.posNum} · ${esc(s.fuel.curto)}</div>
       <div class="fb-lcd"><div><small>TOTAL R$</small><b>${s.total.toFixed(2).replace('.', ',')}</b></div><div><small>LITROS</small><b>${s.litros.toFixed(3).replace('.', ',')}</b></div><div><small>PREÇO/L</small><b>${s.fuel.preco.toFixed(3).replace('.', ',')}</b></div></div>
       <div class="fb-st">${esc(st)}${s.state === 'abastecendo' ? ` · alvo ${s.alvo.toFixed(1).replace('.', ',')} L` : ''}</div>
@@ -199,6 +202,23 @@ export class UI {
     $('#fb-stop', el)?.addEventListener('click', () => this.app.fueling.stop(s.posNum));
     $('#fb-close', el)?.addEventListener('click', () => el.classList.add('hidden'));
     if (s.state === 'fim') setTimeout(() => el.classList.add('hidden'), 9000);
+  }
+  // ------------------------------------------------------------ carteira
+  openWallet() {
+    const w = this.app.wallet, c = w.cartao;
+    const b = this.openModal(`<h2>👛 Carteira</h2>
+      <div class="pos-wrap"><div class="pos-side"><canvas class="pos-card" width="340" height="214" title="Clique para virar"></canvas>
+        <p class="muted">Clique no cartão para ver o verso. Cartão FICTÍCIO de simulação: ${esc(c.banco)} · ${esc(w.mascarado)} · senha <b>${esc(c.senha)}</b>.</p></div>
+      <div class="pos-side"><table><tr><td>Crédito disponível</td><td><b>${brl(w.disponivel('credito'))}</b> de ${brl(c.limiteCredito)}</td></tr>
+        <tr><td>Saldo do débito</td><td><b>${brl(w.disponivel('debito'))}</b></td></tr></table>
+        <h3 style="margin:12px 0 4px">Extrato</h3><div class="w-ext">${c.extrato.length ? c.extrato.map((e) => `<div><span>${esc(new Date(e.quando).toLocaleString('pt-BR'))} · ${esc(e.descricao)} <small class="muted">(${e.modo === 'debito' ? 'débito' : 'crédito'})</small></span><b>${brl(e.valor)}</b></div>`).join('') : '<p class="muted">Nenhuma compra ainda.</p>'}</div>
+        <p class="muted">Use o cartão na maquininha presa na lateral da bomba 1 (autoatendimento da sua SW4) ou no caixa da loja.</p>
+        <div class="row end"><button id="w-rec">Pagar fatura / repor saldo</button><button class="primary" id="w-ok">Fechar</button></div></div></div>`, 'm-wallet');
+    let verso = false; const cv = $('.pos-card', b);
+    const draw = () => drawCard(cv.getContext('2d'), 340, 214, c, { verso });
+    cv.onclick = () => { verso = !verso; draw(); }; draw();
+    $('#w-ok', b).onclick = () => this.closeModal();
+    $('#w-rec', b).onclick = () => { w.recarregar(); this.toast('Fatura paga e saldo do débito reposto.'); this.openWallet(); };
   }
   receipt(r) {
     const linhas = r.tipo === 'abastecimento'
@@ -247,7 +267,12 @@ export class UI {
       <div class="row"><label>Pagamento <select id="p-pag"><option>Cartão de crédito</option><option>Cartão de débito</option><option>PIX</option><option>Dinheiro</option></select></label></div>
       <div class="row end"><button class="primary" id="p-ok">Pagar ${brl(total)}</button></div>`, 'm-shop');
     b.querySelectorAll('button.mini').forEach((bt) => (bt.onclick = () => { this.app.shop.remove(+bt.dataset.k); this.closeModal(); this.app.shop.checkout(); }));
-    $('#p-ok', b).onclick = () => { const p = $('#p-pag', b).value; this.closeModal(); onPay(p); };
+    $('#p-ok', b).onclick = () => {
+      const p = $('#p-pag', b).value; this.closeModal();
+      // cartão: paga de verdade na maquininha (cartão da carteira); PIX/dinheiro: direto
+      if (p.startsWith('Cartão') && this.app.terminal) this.app.terminal.pagar({ titulo: 'LOJA · CAIXA', valor: total, reserva: false, onAprovado: (info) => onPay(info.pagamento) });
+      else onPay(p);
+    };
   }
 
   // --------------------------------------------------------------- preços

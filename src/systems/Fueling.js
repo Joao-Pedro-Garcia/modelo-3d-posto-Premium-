@@ -42,9 +42,13 @@ export class Fueling {
     for (const id of Object.keys(this.ctx.api)) if (id.startsWith('BOMBA_') && this.ctx.api[id].faces?.[posNum]) return id;
     return null;
   }
-  talk(posNum) { const pid = this.findPump(posNum); if (pid) this.open(pid, posNum); }
+  talk(posNum) {
+    if (this.selfService?.owns(posNum)) { this.ui.toast('Na posição 1 é você quem abastece a sua SW4 (autoatendimento): pague na maquininha presa na lateral da bomba.', 5200); return; }
+    const pid = this.findPump(posNum); if (pid) this.open(pid, posNum);
+  }
 
   open(pumpId, posNum, fuelId) {
+    if (this.selfService?.owns(posNum)) { this.selfService.onPump(pumpId, fuelId); return; }
     const s = this.sessions[posNum];
     if (s && s.state !== 'fim') { this.ui.fuelStatus(s); return; }
     this.ui.fuelDialog({
@@ -53,7 +57,8 @@ export class Fueling {
     });
   }
 
-  start(pumpId, posNum, { fuelId, modo, valor, pagamento }) {
+  // auto = cliente da rotatividade (sem janelas: só o visor da bomba e o histórico)
+  start(pumpId, posNum, { fuelId, modo, valor, pagamento, auto = false }) {
     const pump = this.ctx.api[pumpId];
     const fuel = FUELS.find((f) => f.id === fuelId);
     const face = pump?.faces[posNum];
@@ -65,10 +70,10 @@ export class Fueling {
     if (modo === 'valor') alvo = valor / fuel.preco;
     else if (modo === 'litros') alvo = valor;
     else alvo = 32 + Math.random() * 24; // completar tanque (estimativa)
-    const s = { pumpId, posNum, fuel, n, car, att, alvo, litros: 0, total: 0, modo, pagamento, state: 'indo', t0: Date.now() };
+    const s = { pumpId, posNum, fuel, n, car, att, alvo, litros: 0, total: 0, modo, pagamento, auto, state: 'indo', t0: Date.now() };
     this.sessions[posNum] = s;
     pump.setDisplay(posNum, { pos: posNum, preco: fuel.preco, combustivel: fuel.curto, estado: 'livre' });
-    this.ui.fuelStatus(s);
+    if (!auto) this.ui.fuelStatus(s);
     this.audio.beep(n.nozzle.getWorldPosition(new THREE.Vector3()));
     const nzWorld = n.nozzle.getWorldPosition(new THREE.Vector3());
     // lado da bomba no referencial DA BOMBA (as ilhas podem estar giradas)
@@ -100,8 +105,8 @@ export class Fueling {
           n.nozzle.lookAt(flap.clone().addScaledVector(normal, -0.5).add(new THREE.Vector3(0, -0.15, 0)));
         }
         s.state = 'abastecendo';
-        this.audio.pumpStart(nzWorld);
-        this.ui.fuelStatus(s);
+        if (!auto) this.audio.pumpStart(nzWorld);
+        if (!auto) this.ui.fuelStatus(s);
       };
       if (att) att.walkTo([atPump.clone().add(ldir(0, side * 0.2)), toCar], proceed, car ? faceYaw(car.fuelPoint().sub(toCar)) : null);
       else proceed();
@@ -109,13 +114,14 @@ export class Fueling {
   }
 
   stop(posNum) {
+    if (this.selfService?.owns(posNum)) { this.selfService.soltar(); return; }
     const s = this.sessions[posNum];
     if (s && s.state === 'abastecendo') this.finish(s);
   }
 
   finish(s) {
     s.state = 'devolvendo';
-    this.audio.pumpStop(); this.audio.beep();
+    if (!s.auto) { this.audio.pumpStop(); this.audio.beep(); }
     const pump = this.ctx.api[s.pumpId];
     pump.setDisplay(s.posNum, { pos: s.posNum, preco: s.fuel.preco, combustivel: s.fuel.curto, litros: s.litros, total: s.total, estado: 'finalizado' });
     const n = s.n, att = s.att;
@@ -149,8 +155,7 @@ export class Fueling {
     };
     const h = this.history(); h.push(r); while (h.length > 300) h.shift();
     localStorage.setItem(LS_HIST, JSON.stringify(h));
-    this.ui.receipt(r);
-    this.ui.fuelStatus(s);
+    if (!s.auto) { this.ui.receipt(r); this.ui.fuelStatus(s); }
   }
 
   update(dt) {
@@ -164,7 +169,7 @@ export class Fueling {
       if (s._acc > 0.08) {
         s._acc = 0;
         this.ctx.api[s.pumpId].setDisplay(s.posNum, { pos: s.posNum, preco: s.fuel.preco, combustivel: s.fuel.curto, litros: s.litros, total: s.total, estado: 'abastecendo' });
-        this.ui.fuelStatus(s);
+        if (!s.auto) this.ui.fuelStatus(s);
       }
       if (s.litros >= s.alvo - 1e-6) this.finish(s);
     }

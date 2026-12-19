@@ -18,8 +18,9 @@ import lojaAUrl from '../assets/modelos/loja_a.glb?url';
 import escFUrl from '../assets/modelos/escritorio_f.glb?url';
 import lojaBUrl from '../assets/modelos/loja_b.glb?url';
 import escGUrl from '../assets/modelos/escritorio_g.glb?url';
+import autoUrl from '../assets/modelos/autoatendimento.glb?url';
 
-const FILES = { bomba: bombaUrl, ilha: ilhaUrl, cobertura: coberturaUrl, letreiros: letreirosUrl, escA: escAUrl, escB: escBUrl, escC: escCUrl, escD: escDUrl, escE: escEUrl, lojaA: lojaAUrl, lojaB: lojaBUrl, escF: escFUrl, escG: escGUrl };
+const FILES = { bomba: bombaUrl, ilha: ilhaUrl, cobertura: coberturaUrl, letreiros: letreirosUrl, escA: escAUrl, escB: escBUrl, escC: escCUrl, escD: escDUrl, escE: escEUrl, lojaA: lojaAUrl, lojaB: lojaBUrl, escF: escFUrl, escG: escGUrl, auto: autoUrl };
 // Modelos prontos (Sketchfab, ver CREDITOS.md): cena inteira com materiais e texturas originais.
 // carro_N.glb substitui o carro da posição N; frentista.glb, os frentistas.
 const SCENE_FILES = import.meta.glob('../assets/sketchfab/*.glb', { query: '?url', import: 'default', eager: true });

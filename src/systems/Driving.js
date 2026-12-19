@@ -89,6 +89,7 @@ export class Driving {
     const api = this.ctx.api[id];
     const busy = Object.values(this.ctx.services?.fueling?.sessions || {}).some((s) => s.car === api);
     if (busy) { this.ui.toast?.('Este carro está abastecendo: espere terminar para dirigir.'); return; }
+    if (this.ctx.services?.fueling?.selfService && !this.ctx.services.fueling.selfService.podeDirigir(id)) return;
     this.ui.closeModal?.();
     if (this.player.mode === 'cine') this.player.setMode('orbit');
     this.active = id; this.api = api; this.g = api.group;

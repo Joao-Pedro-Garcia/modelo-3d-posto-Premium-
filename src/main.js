@@ -19,6 +19,10 @@ import { TimeOfDay } from './systems/TimeOfDay.js';
 import { Audio } from './systems/Audio.js';
 import { Fueling, loadPriceOverrides } from './systems/Fueling.js';
 import { Shop } from './systems/Shop.js';
+import { Wallet } from './systems/Wallet.js';
+import { CardTerminal } from './systems/CardTerminal.js';
+import { SelfService } from './systems/SelfService.js';
+import { Rotation } from './systems/Rotation.js';
 import { UI } from './ui/UI.js';
 import { Inspector } from './ui/Inspector.js';
 import { Compare } from './ui/Compare.js';
@@ -44,7 +48,10 @@ class App {
     this.time = new TimeOfDay(this.engine, this.ctx, this.registry);
     this.fueling = new Fueling(this.engine, this.ctx, this.ui, this.audio);
     this.shop = new Shop(this.ctx, this.ui, this.audio);
-    this.ctx.services = { fueling: this.fueling, shop: this.shop, ui: this.ui, audio: this.audio, player: this.player, time: this.time };
+    this.wallet = new Wallet();
+    this.terminal = new CardTerminal(this.ui, this.audio, this.wallet);
+    this.shop.terminal = this.terminal;
+    this.ctx.services = { wallet: this.wallet, terminal: this.terminal, fueling: this.fueling, shop: this.shop, ui: this.ui, audio: this.audio, player: this.player, time: this.time };
     const fov = parseFloat(localStorage.getItem('posto3d.fov')); if (fov) { this.engine.camera.fov = fov; this.engine.camera.updateProjectionMatrix(); }
     loadPriceOverrides();
     this.ui.progress(0.02, 'Gerando texturas procedurais…');
@@ -76,6 +83,12 @@ class App {
     this.player.onModeChange = () => this.ui.refreshHud();
     this.driving = new Driving(this.engine, this.ctx, this.player, this.input, this.ui, this.audio);
     this.ctx.services.driving = this.driving;
+    // autoatendimento da posição 1 (SW4 do jogador): depois da cena montada
+    this.selfService = new SelfService(this);
+    this.fueling.selfService = this.selfService;
+    this.selfService.init();
+    // rotatividade de clientes nas posições 2–6
+    this.rotation = new Rotation(this);
     this.player.teleport([-1, 1.7, 7.5], [-4, 1.5, 0]);
     this.player.setMode('orbit');
     if (localStorage.getItem('posto3d.fps') !== '1') document.getElementById('fps').style.display = 'none';
@@ -149,6 +162,8 @@ class App {
     this.driving.update(dt);
     this.interaction.update(dt);
     this.fueling.update(dt);
+    this.selfService.update(dt);
+    this.rotation.update(dt);
     this.time.update(dt);
     this.updateInterior(dt);
     this.audio.update(dt, this.time.state?.night);
