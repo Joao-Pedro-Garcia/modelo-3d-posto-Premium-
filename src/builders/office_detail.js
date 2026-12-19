@@ -12,7 +12,7 @@ import { box, boxB, rbox, cyl, plane, decal, group, tube, sphere, mergeChildren 
 import { M, Msized, emissiveFor } from '../core/Materials.js';
 import { signTexture } from '../core/Textures.js';
 import * as G from './graphics.js';
-import { workstation, deskPhone, addingMachine, paperStackDetail, escPart, escMats, smallPart, pen } from './office.js';
+import { workstation, deskPhone, addingMachine, paperStackDetail, escPart, escMats, smallPart, pen, paperSheet } from './office.js';
 import { assetPart } from '../core/Assets.js';
 
 const mats = new Map();
@@ -337,5 +337,104 @@ export function quadros_docs(d) {
     g.add(f);
   }
   mergeChildren(g, { deep: true });
+  return g;
+}
+
+// ---------------------------------------------------------------------------
+// Detalhes do dia a dia (etapa G, blender/escritorio_g.py): tomadas 4×2 de 3 pinos e
+// interruptores nas paredes, grampeador, régua, celular e folhas soltas na mesa do diretor,
+// caixas-arquivo e porta-retrato na estante. Peças NOVAS: nada existente muda de lugar.
+// O elemento fica na origem (y = piso); posições abaixo em coordenadas do mundo.
+let _fotoTex;
+function fotoTex() {   // foto genérica (paisagem) do porta-retrato — sem pessoas
+  return _fotoTex || (_fotoTex = signTexture('retrato_paisagem', 128, 176, (c, w, h) => {
+    const sky = c.createLinearGradient(0, 0, 0, h * 0.6); sky.addColorStop(0, '#6fa3d8'); sky.addColorStop(1, '#d8e6f0');
+    c.fillStyle = sky; c.fillRect(0, 0, w, h);
+    c.fillStyle = '#4f7a3a'; c.beginPath(); c.moveTo(0, h * 0.62); c.quadraticCurveTo(w * 0.4, h * 0.5, w, h * 0.6); c.lineTo(w, h); c.lineTo(0, h); c.fill();
+    c.fillStyle = '#35592a'; c.beginPath(); c.moveTo(0, h * 0.75); c.quadraticCurveTo(w * 0.6, h * 0.62, w, h * 0.72); c.lineTo(w, h); c.lineTo(0, h); c.fill();
+    c.fillStyle = '#f6e7a8'; c.beginPath(); c.arc(w * 0.75, h * 0.2, 9, 0, 7); c.fill();
+  }));
+}
+const MATS_G = {
+  esp_placa: () => std('esp_placa', { color: 0xf3f2ee, roughness: 0.32 }),
+  esp_modulo: () => std('esp_modulo', { color: 0xe9e8e3, roughness: 0.36 }),
+  esp_tecla: () => std('esp_tecla', { color: 0xf6f5f1, roughness: 0.28 }),
+  interior_escuro: () => std('esp_furo', { color: 0x141516, roughness: 0.8 }),
+  grampeador: () => phys('grampeador', { color: 0x141517, roughness: 0.3, clearcoat: 0.5 }),
+  cromo: () => std('cr', { color: 0xe8eaec, roughness: 0.12, metalness: 1 }),
+  borracha: () => std('borr_g', { color: 0x151515, roughness: 0.8 }),
+  regua: () => phys('regua', { color: 0xdfe9ef, roughness: 0.08, transparent: true, opacity: 0.45, depthWrite: false, clearcoat: 1 }),
+  regua_marca: () => std('regua_marca', { color: 0x1a1a1a, roughness: 0.5 }),
+  celular_corpo: () => std('celular_corpo', { color: 0x1c1d21, metalness: 0.4, roughness: 0.35 }),
+  celular_tela: () => phys('celular_tela', { color: 0x050608, roughness: 0.05, clearcoat: 1 }),
+  caixa_polionda: () => std('caixa_polionda', { color: 0x1f5fb0, roughness: 0.55 }),
+  etiqueta: () => std('etiqueta_g', { color: 0xf4f1e6, roughness: 0.8 }),
+  retrato_moldura: () => phys('retrato_moldura', { color: 0x2a1d14, roughness: 0.35, clearcoat: 0.4 }),
+  retrato_foto: () => std('retrato_foto', { map: fotoTex(), roughness: 0.4 }),
+};
+const partG = (name) => {
+  const g = assetPart('escG', name, (n) => (MATS_G[n] ? MATS_G[n]() : escMats(n)));
+  if (!g) return null;
+  for (const m of g.children) if (m.material === MATS_G.retrato_foto()) {   // UV plana da foto pela caixa
+    const geo = m.geometry; geo.computeBoundingBox(); const b = geo.boundingBox, pos = geo.attributes.position;
+    const uv = new Float32Array(pos.count * 2);
+    for (let i = 0; i < pos.count; i++) { uv[2 * i] = (pos.getX(i) - b.min.x) / (b.max.x - b.min.x || 1); uv[2 * i + 1] = (pos.getY(i) - b.min.y) / (b.max.y - b.min.y || 1); }
+    geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  }
+  return g;
+};
+// local de um móvel (x ao longo da largura, z na profundidade, girado rotY graus) → mundo
+const doMovel = (cx, cz, rotY) => (x, z) => { const t = THREE.MathUtils.degToRad(rotY); return [cx + x * Math.cos(t) + z * Math.sin(t), cz - x * Math.sin(t) + z * Math.cos(t)]; };
+// [nome, ponto dentro da sala (x, altura, z), direção até a parede]
+const PAREDE = [
+  ['tomada_dupla', [9.3, 0.3, -14.6], [0, 0, -1]],    // Sala 1, parede norte (entre extintor e armário — vídeo …1165 t=0)
+  ['tomada_dupla', [8.4, 0.3, -12.3], [-1, 0, 0]],    // Sala 1, parede oeste, ao lado da mesa
+  ['interruptor', [9.55, 1.1, -10.2], [0, 0, 1]],      // Sala 1, ao lado da porta da Diretoria
+  ['tomada_dupla', [12.3, 0.3, -14.6], [0, 0, -1]],   // Sala de apoio, parede norte
+  ['interruptor', [10.75, 1.1, -9.4], [0, 0, -1]],     // Diretoria, ao lado da porta
+  ['tomada_dupla', [9.3, 0.3, -3.6], [0, 0, 1]],      // Diretoria, parede sul (à esquerda da estante — vídeo …1167)
+  ['tomada_dupla', [12.6, 0.3, -3.6], [0, 0, 1]],     // Diretoria, entre a estante e o aparador
+  ['tomada_dupla', [14.6, 0.3, -6.6], [1, 0, 0]],     // Diretoria, parede leste, ao lado do sofá
+];
+export function detalhes_escritorio(d, ctx) {
+  const g = group('detalhes_escritorio');
+  const put = (name, x, y, z, ry = 0) => { const o = partG(name); if (!o) return null; o.position.set(x, y, z); o.rotation.y = ry; g.add(o); return o; };
+  // ---- mesa do diretor (MESA_ADM_001: centro 11,15 / −7,0, giro 90°, tampo a 0,76 m)
+  const dm = doMovel(11.15, -7.0, 90), H = 0.76, rd = THREE.MathUtils.degToRad(90);
+  const onDesk = (name, x, z, ry, dy = 0) => { const [wx, wz] = dm(x, z); return put(name, wx, H + dy, wz, rd + ry); };
+  onDesk('regua', -0.36, 0.34, 0.06);
+  onDesk('grampeador', -0.86, 0.12, 0.35);
+  onDesk('celular', 0.7, 0.3, -0.4);
+  // folhas soltas espalhadas (com espessura), como no vídeo …1167 t=7,5
+  [[-0.42, 0.2, 0.5], [0.36, -0.12, -0.35], [-0.05, -0.33, 0.15]].forEach(([x, z, r], i) => {
+    const s = paperSheet(70 + i, 0.0003); const [wx, wz] = dm(x, z);
+    s.position.set(wx, H + 0.0004 * i, wz); s.rotation.y = rd + r; g.add(s);
+  });
+  // ---- estante da Diretoria (ESTANTE_ADM_001: centro 11,0 / −3,08, giro 180°; nichos de 1,15 m e 1,57 m)
+  const es = doMovel(11.0, -3.08, 180), sx = -0.2;
+  // caixas no nicho de cima à esquerda (livros ficam embaixo à esquerda e em cima à direita);
+  // profundidade reduzida a 0,28 m para caber no nicho de 0,30 m
+  [sx + 0.12, sx + 0.27].forEach((x) => { const [wx, wz] = es(x, 0.15); const b = put('caixa_arquivo', wx, 1.5825, wz, Math.PI); if (b) b.scale.z = 0.8; });
+  { const [wx, wz] = es(sx + 0.55, 0.12); put('porta_retrato', wx, 1.5825, wz, Math.PI + 0.25); }
+  { const [wx, wz] = es(sx + 1.0, 0.12); put('porta_retrato', wx, 1.1625, wz, Math.PI - 0.2); }
+  // ---- tomadas e interruptores: raio até a parede (procura a superfície uma vez, já com a cena pronta)
+  let feito = false;
+  ctx.onUpdate(() => {
+    if (feito) return; feito = true;
+    const scene = ctx.scene, rc = new THREE.Raycaster(), alvo = [];
+    scene.traverse((o) => { if (o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && o.visible) alvo.push(o); });
+    for (const [name, p, dir] of PAREDE) {
+      g.updateMatrixWorld(true);
+      const o0 = g.localToWorld(new THREE.Vector3(p[0], p[1], p[2])), dv = new THREE.Vector3(...dir);
+      rc.set(o0, dv); rc.far = 1.2;
+      const hit = rc.intersectObjects(alvo, false).find((h) => !g.getObjectById(h.object.id));
+      if (!hit) continue;
+      const o = partG(name); if (!o) continue;
+      const w = hit.point.clone().addScaledVector(dv, -0.001);
+      g.add(o); o.position.copy(g.worldToLocal(w.clone()));
+      o.lookAt(w.clone().sub(dv));   // frente (+z) para dentro da sala
+      o.updateMatrixWorld(true);
+    }
+  });
   return g;
 }
