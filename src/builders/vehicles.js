@@ -397,15 +397,13 @@ export function veiculo(d, ctx) {
   const hubSW = cyl(0.05, 0.05, 0.04, intM, { seg: 16, shadow: false }); hubSW.rotation.z = Math.PI / 2; sw.add(hubSW);
   sw.userData.noMerge = true;
   g.add(sw);
-  // capelinha do quadro de instrumentos, quadro digital ao vivo (velocidade/marcha/giro),
+  // quadro digital ao vivo (velocidade/marcha/giro),
   // saídas de ar, tela central e pedais — para a vista de dentro ao dirigir
-  const hood = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.34, 20, 1, true, -Math.PI / 2, Math.PI), intM.clone());
-  hood.material.side = THREE.DoubleSide; hood.scale.set(0.55, 1, 0.42); hood.rotation.x = -Math.PI / 2; hood.position.set(dashX - 0.17, 0.93, -0.38); g.add(hood);
   const clCan = document.createElement('canvas'); clCan.width = 512; clCan.height = 192;
   const clTex = new THREE.CanvasTexture(clCan); clTex.colorSpace = THREE.SRGBColorSpace;
   const clM = new THREE.MeshBasicMaterial({ map: clTex, toneMapped: false });
   const cluster = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.1125), clM);
-  cluster.rotation.y = -Math.PI / 2; cluster.position.set(dashX - 0.185, 0.93, -0.38);
+  cluster.rotation.y = -Math.PI / 2; cluster.rotateX(-0.45); cluster.position.set(dashX - 0.17, 0.955, -0.38);
   cluster.userData.noMerge = true; g.add(cluster);
   const drawCluster = (kmh = 0, gear = 'N', rpm = 0.12) => {
     const c = clCan.getContext('2d');

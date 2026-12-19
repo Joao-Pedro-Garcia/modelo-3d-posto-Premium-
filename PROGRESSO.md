@@ -22,8 +22,8 @@ Branch: `claude/detalhamento-total` · atualizado a cada commit.
 |---|------|----------|
 | 1 | Escritório — revisão objeto por objeto | ✅ feito (ver ressalvas) |
 | 2 | Escritório — super detalhamento | ✅ em grande parte junto com a 1 (veios, chanfros, costuras, cabos) |
-| 3 | Carros detalhados e dirigíveis (teclado + toque, câmbio R/N/1–5, velocímetro, colisão) | em andamento |
-| 4 | Frentistas | pendente |
+| 3 | Carros detalhados e dirigíveis (teclado + toque, câmbio R/N/1–5, velocímetro, colisão) | ✅ dirigível; interior com quadro ao vivo |
+| 4 | Frentistas | em andamento |
 | 5 | Testeira | pendente |
 | 6 | Loja | modelos prontos, revisão pendente |
 | 7 | Troca de óleo | pendente |
@@ -69,9 +69,24 @@ Legenda: ✅ passou · 🔧 refazer · ⏳ a conferir
   posição; os ajustes seguintes não mexem em posição, só em geometria interna da peça.
 - Controle remoto da TV e livros da estante: detalhes ESTIMADOS (não aparecem nas fotos).
 
+## 3. Carros — o que foi feito e conferido
+
+- `src/systems/Driving.js`: botão **🚗 Dirigir** (entra no carro mais perto), teclado (W/↑ acelera,
+  S/↓ freia, A/D vira, E/Q marcha, C câmera, F/Esc sai) e botões de toque (◀ ▶ freio acelerador,
+  Marcha ▲▼, Câmera, Sair). Câmbio R·N·1–5 com velocidade máxima por marcha (25/45/70/100/140 km/h,
+  ré 15). Velocímetro e marcha na tela E no quadro digital do carro (canvas atualizado ao vivo).
+- Colisão: carroceria = 2 círculos; para em bombas, ilhas, colunas, paredes, frentistas e outros
+  carros; limite do mapa ±115 m. Carro abastecendo não pode ser dirigido.
+- Rodas giram com a velocidade, dianteiras esterçam, volante gira.
+- Interior para a vista de dentro: casco aberto sob o vidro, forro das portas, piso, corta-fogo,
+  quadro digital, tela central, 4 difusores com aro cromado, 3 pedais, manopla.
+- Conferido: teste automático (anda, troca marcha, faz curva, freia, ré por toque, sai e volta a
+  pé ao lado da porta; para a 1 cm da ponta da ilha; não sai do mapa). Arquivo único "ok 30".
+- NÃO conferido / ressalvas: desempenho num celular real (aqui só navegador sem GPU, muito lento);
+  vista de dentro não tem forro do teto nem colunas internas (tentativa de forro cruzou o
+  para-brisa e foi retirada); som do motor não varia com a rotação; ao recarregar a página o
+  carro volta à vaga original (de propósito, posição aprovada não muda).
+
 ## Em andamento / próximo passo exato
 
-- Área 3: `src/systems/Driving.js` criado (botão 🚗 Dirigir, teclado W/S/A/D, E/Q marchas,
-  C câmera, F sair; botões de toque; câmbio R·N·1–5; velocímetro; colisão por dois círculos
-  contra bombas, ilhas, colunas, paredes e outros carros). Próximo: testar, publicar, e então
-  detalhar interior dos carros.
+- Área 4 — frentistas: rever uniforme, rosto, mãos, sapatos e poses.

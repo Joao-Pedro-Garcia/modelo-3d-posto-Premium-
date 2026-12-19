@@ -166,7 +166,9 @@ export class Driving {
     const ny = this.yaw + yawRate * dt;
     const nx = this.g.position.x + Math.cos(ny) * this.v * dt, nz = this.g.position.z - Math.sin(ny) * this.v * dt;
     const p0 = this.penetration(this.g.position.x, this.g.position.z, this.yaw), p1 = this.penetration(nx, nz, ny);
-    if (p1 > 0.01 && p1 > p0 - 1e-4) {
+    // bloqueia se entrar em algo; se já estiver muito dentro (ex.: nasceu sobre outro objeto), deixa sair
+    const fora = Math.abs(nx) > 115 || Math.abs(nz) > 115;   // limite do mapa (o mesmo do pedestre)
+    if (fora || (p1 > 0.01 && p1 > p0 - 1e-4 && p0 < 0.5)) {
       if (Math.abs(this.v) > 1.5) this.audio?.click?.();
       this.v = -this.v * 0.15;   // batida: recua um pouco e para
     } else {
