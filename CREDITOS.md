@@ -12,3 +12,4 @@ faces (máx. 150 mil), texturas reduzidas para 1024 px em WebP e compressão da 
 | Carro da posição 3 | 2010 Mercedes SLS AMG | Tyler_Dave | https://sketchfab.com/3d-models/fa3fd5eeea674f37bb03283f2c53d563 | CC BY 4.0 |
 | Carro da posição 4 | Range Rover | tosbin | https://sketchfab.com/3d-models/a85ccd028acb406793603ae8b2a5e696 | CC BY 4.0 |
 | Carro da posição 5 | [FREE] Porsche 911 RWB (993) | gordeykomark | https://sketchfab.com/3d-models/523206619f5f4234aea72dc9305bb11a | CC BY 4.0 |
+| Carro da posição 6 | Toyota SW4 Fortuner | niev | https://sketchfab.com/3d-models/379e4180f137480b9a8578e7da9184e2 | CC BY 4.0 (pneus pintados de borracha escura) |
