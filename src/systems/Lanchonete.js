@@ -61,7 +61,8 @@ export class Lanchonete {
     this.ctx.services.lanchonete = this;
   }
   peca(nome, pos, rumo = 0, pai = this.props) {
-    const p = assetPart('lanch', nome, () => null) || new THREE.Group();
+    this.vidro ||= new THREE.MeshPhysicalMaterial({ color: 0xeef4f5, roughness: 0.04, metalness: 0, transmission: 0, transparent: true, opacity: 0.28, depthWrite: false, side: THREE.DoubleSide });
+    const p = assetPart('lanch', nome, (m) => (m === 'vidro_copo' ? this.vidro : null)) || new THREE.Group();
     p.name = nome; p.position.copy(pos); p.rotation.y = rumo;
     p.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     pai.add(p);
@@ -203,6 +204,18 @@ export class Lanchonete {
     A.soltarBraco('r');
     const liq = this.peca(it.liquido, L.grupo.clone().add(new THREE.Vector3(0, 0.008, 0)));
     liq.scale.set(it.raio * 0.6, 1, it.raio * 0.6);
+    let corpo = null;
+    if (!it.pires) {    // copo americano: a coluna de café aparece através do vidro
+      corpo = new THREE.Mesh(new THREE.CylinderGeometry(1, 0.86, 1, 24).translate(0, 0.5, 0), new THREE.MeshStandardMaterial({ color: 0x3b2112, roughness: 0.3 }));
+      corpo.position.copy(this.props.worldToLocal(L.grupo.clone().add(new THREE.Vector3(0, 0.0062, 0))));
+      corpo.scale.set(it.raio * 0.97, 0.001, it.raio * 0.97); this.props.add(corpo);
+      this.efeitos.push({ t: 0, fn: (dt, e) => {
+        if (!corpo.parent || corpo.parent === rec || liq.parent !== this.props) { e.fim = true; return; }   // já no copo: nível fixo
+        const topo = liq.position.y - corpo.position.y;
+        corpo.scale.y = Math.max(0.001, topo);
+        corpo.material.color.setHex(topo > nivelCafe - 0.004 ? 0x8a5a36 : 0x3b2112);    // clareia com o leite
+      } });
+    }
     let pronto = false;
     if (this.maquina?.brew) this.maquina.brew(it.tempo, () => (pronto = true), { semXicara: true, cabeca: 0 });
     else this.efeitos.push({ t: 0, fn: (dt, e) => { if (e.t > it.tempo) { pronto = true; e.fim = true; } } });
@@ -251,6 +264,7 @@ export class Lanchonete {
       var liquido = novo;
     } else var liquido = liq;
     rec.attach(liquido);
+    if (corpo) rec.attach(corpo);
     // pires com colher na bancada de apoio (xícara) → serve
     yield* this.mao('r', L.grupo.clone().add(new THREE.Vector3(-0.05, 0.05, 0)), { dedo: leste, palma: baixo, garra: 0.7 }, 0.6);
     A.segurar('r', rec);
@@ -336,18 +350,24 @@ export class Lanchonete {
   *comer(s) {
     const cam = this.app.engine?.camera, it = s.it;
     const unidades = s.obj.children.filter((c) => c.name === it.modelo);
+    // lado mordido virado para a boca (+z da câmera): coxinha pela ponta (+y), pastel/croissant pela
+    // ponta (+x), pão de queijo/esfiha pela frente (+z); inclinado para mostrar o miolo
+    const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0);
+    const giro = it.modelo === 'coxinha' ? new THREE.Quaternion().setFromAxisAngle(X, 1.15)
+      : (it.modelo === 'pastel' || it.modelo === 'croissant') ? new THREE.Quaternion().setFromAxisAngle(X, 0.55).multiply(new THREE.Quaternion().setFromAxisAngle(Y, -Math.PI / 2))
+        : new THREE.Quaternion().setFromAxisAngle(X, 0.55);
     for (const u of unidades) {
       this.props.attach(u);
-      yield* this.aproximar(u, () => this.segura(cam), 0.45, cam, new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.5, 0.2, 0)));
+      yield* this.aproximar(u, () => this.segura(cam), 0.45, cam, giro);
       for (const suf of it.mordidas) {
-        yield* this.aproximar(u, () => this.boca(cam), 0.28, cam, new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.5, 0.2, 0)));
+        yield* this.aproximar(u, () => this.boca(cam), 0.28, cam, giro);
         this.audio?.noiseBurst?.(0.12, { freq: 2600, q: 1.2, vol: 0.12 });
         this.audio?.noiseBurst?.(0.18, { freq: 900, q: 0.8, vol: 0.08, at: 0.1 });
         if (suf) { const nova = assetPart('lanch', it.modelo + suf, () => null); if (nova) { u.clear(); for (const c of [...nova.children]) u.add(c); } }
         else u.visible = false;
         this.farelos(u.getWorldPosition(new THREE.Vector3()));
         if (!suf) break;
-        yield* this.aproximar(u, () => this.segura(cam), 0.35, cam, new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.5, 0.2, 0)));
+        yield* this.aproximar(u, () => this.segura(cam), 0.35, cam, giro);
         let t = 0; while (t < 0.9) { t += yield; u.position.copy(this.props.worldToLocal(this.segura(cam))); }
       }
       this.props.remove(u);
@@ -366,11 +386,14 @@ export class Lanchonete {
       yield* this.aproximar(rec, () => this.boca(cam).add(new THREE.Vector3(0, -0.03, 0)), 0.4, cam, em.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.9, 0, 0))));
       this.audio?.noiseBurst?.(0.35, { freq: 500, q: 1.5, vol: 0.08 });
       if (liq) { liq.position.y -= s.it.nivel * 0.28; const r = liq.scale.x * 0.92; liq.scale.set(r, 1, r); }
+      const cp = rec.children.find((c) => c.geometry?.type === 'CylinderGeometry');
+      if (cp) cp.scale.y = Math.max(0.001, cp.scale.y - s.it.nivel * 0.28);
       let t = 0; while (t < 0.5) { t += yield; rec.position.copy(this.props.worldToLocal(this.boca(cam).add(new THREE.Vector3(0, -0.03, 0)))); }
       yield* this.aproximar(rec, () => this.segura(cam), 0.4, cam, em);
       t = 0; while (t < 0.9) { t += yield; rec.position.copy(this.props.worldToLocal(this.segura(cam))); }
     }
     if (liq) liq.visible = false;
+    for (const c of rec.children) if (c.geometry?.type === 'CylinderGeometry') c.visible = false;
     // devolve ao pires / balcão
     const dest = volta === this.props ? this.L.servirB.clone() : volta.localToWorld(posVolta.clone());
     yield* this.aproximar(rec, dest, 0.5, null);

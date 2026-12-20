@@ -104,3 +104,17 @@ describe('lanchonete', () => {
     expect(M.l.servidos.map((s) => s.it.id).sort()).toEqual(['esfiha', 'espresso']);
   });
 });
+
+describe('lanchonete — café com leite no copo de vidro', () => {
+  it('a coluna de café dentro do copo fica na altura do nível (não cresce depois de servido)', () => {
+    const M = montar();
+    const cl = CAFE.find((c) => c.id === 'cafe_leite');
+    M.l.pedir({ ...cl, tipo: 'cafe' });
+    M.rodar(70);
+    const s = M.l.servidos[0];
+    const corpo = s.recipiente.children.find((c) => c.geometry?.type === 'CylinderGeometry');
+    expect(corpo).toBeTruthy();
+    expect(corpo.scale.y).toBeGreaterThan(cl.nivel * 0.8);
+    expect(corpo.scale.y).toBeLessThan(cl.nivel * 1.1);
+  });
+});

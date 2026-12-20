@@ -79,3 +79,11 @@
    Do instead: uniforme repintado por rótulo de osso + altura da face na UV (`blender/frentista_pintura.py`), nunca só por cor (camisa azul-marinho × jeans).
 4. **[2026-12-17] Materiais por nome em Materials.js afetam o projeto inteiro**
    Do instead: mudar acabamento por material (verniz, sheen, mapas) em vez de duplicar materiais por peça.
+
+16. **[2026-12-20] Booleano EXACT com use_self em malha densa (13 mil tri) leva >20 min e morre nas reinicializações**
+   Do instead: solver FLOAT primeiro e conferir (faces > 50 % do original, tem face de miolo, caixa envolvente não cresce, ilhas só de miolo removidas); EXACT só de reserva. Blender sempre em primeiro plano com `timeout 580`.
+17. **[2026-12-20] Cor por vértice no Blender 5: gravar `color_srgb` (valores de foto); `color` é linear e desbota**
+   Do instead: `ca.data[li].color_srgb = (...)`; em `Assets.bake` copiar também o atributo `color`.
+18. **[2026-12-20] Retarget Mixamo (A-pose) → Renderpeople (T-pose): diferença de rotação em mundo + alinhamento da direção de cada osso até o filho**
+   Do instead: q_t = q_s · q_s_rest⁻¹ · A · q_t_rest (A leva a direção de repouso do alvo à da origem); conferir em render de lado.
+19. **[2026-12-20] Testes no navegador: `pkill`/`rm -rf` param em pedido de aprovação; servir cópia nova em outra porta (www_x, 417x)**

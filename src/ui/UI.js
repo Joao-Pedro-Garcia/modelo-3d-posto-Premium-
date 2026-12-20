@@ -278,7 +278,7 @@ export class UI {
   // --------------------------------------------------------------- preços
   openPrices() {
     const b = this.openModal(`<h2>💲 Preços e dados da simulação</h2>
-      <p class="muted">Os preços de Gasolina Comum (6,39), Aditivada (6,79) e Diesel S-10 (6,78) foram lidos no painel das fotos 06/09. O preço do V-Power é fictício. Alterações atualizam totem, painel e bombas.</p>
+      <p class="muted">Os preços de Gasolina Comum (6,39) e Aditivada (6,79) foram lidos no painel das fotos 06/09; o Diesel S-10 (6,68) foi informado pelo proprietário em 19/12. O preço do V-Power é fictício. Alterações atualizam totem, painel e bombas.</p>
       <table class="grid">${FUELS.map((f) => `<tr><td><i class="dot" style="background:${f.cor}"></i>${esc(f.nome)}</td><td>R$ <input type="number" step="0.01" min="0" data-f="${f.id}" value="${f.preco.toFixed(2)}"></td><td><small>${f.status === 'ficticio' ? 'fictício' : 'lido na foto'}</small></td></tr>`).join('')}</table>
       <h3>Simulação</h3>
       <div class="row"><label>Vazão (L/s) <input type="number" step="0.01" id="s-vaz" value="${SIM.vazaoLitrosPorSegundo}"></label><label>Aceleração × <input type="number" step="1" min="1" id="s-ac" value="${SIM.aceleracao}"></label></div>
