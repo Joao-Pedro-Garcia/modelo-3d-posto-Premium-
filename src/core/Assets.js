@@ -53,16 +53,26 @@ function bake(mesh, rootInv) {
   return new THREE.Mesh(g, mesh.material);
 }
 
+// Modelo empacotado como módulo JavaScript (texto: `export default "<base64 do .glb>"`), usado na versão
+// publicada como artefato, onde arquivos binários .glb não podem ser revisados para compartilhamento.
+async function carregarGLB(loader, url) {
+  if (!/\.glb\.js($|\?)/.test(url)) return loader.loadAsync(url);
+  const b64 = (await import(/* @vite-ignore */ url)).default;
+  const bin = atob(b64), buf = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+  return loader.parseAsync(buf.buffer, '');
+}
+
 export async function loadAssets() {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const scenesP = Promise.all(Object.entries(SCENE_FILES).map(async ([path, url]) => {
     const key = path.split('/').pop().replace('.glb', '');
-    try { const gltf = await loader.loadAsync(url); scenes.set(key, gltf.scene); clips.set(key, gltf.animations || []); }
+    try { const gltf = await carregarGLB(loader, url); scenes.set(key, gltf.scene); clips.set(key, gltf.animations || []); }
     catch (e) { console.warn('Modelo pronto não carregou:', key, e); }
   }));
   await Promise.all(Object.entries(FILES).map(async ([file, url]) => {
     try {
-      const gltf = await loader.loadAsync(url);
+      const gltf = await carregarGLB(loader, url);
       gltf.scene.updateMatrixWorld(true);
       for (const node of gltf.scene.children) {
         const root = new THREE.Group(); root.name = node.name;
