@@ -18,7 +18,7 @@ const PADRAO = {
 
 export class Wallet {
   constructor() {
-    this.cartao = { ...PADRAO };
+    this.cartao = { ...PADRAO, extrato: [] };   // extrato próprio (não o array do PADRAO)
     try { Object.assign(this.cartao, JSON.parse(localStorage.getItem(LS) || '{}')); } catch { /* ignore */ }
     this.reservas = new Map();   // pré-autorizações (abastecimento): id → { valor, modo }
   }

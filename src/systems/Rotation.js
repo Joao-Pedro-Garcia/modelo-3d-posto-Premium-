@@ -24,7 +24,9 @@ const POPULARES = [
 ];
 const AV_Z = 10.8;            // faixa da avenida usada para chegar/sair
 const CORREDOR_Z = -6.0;      // corredor norte, entre as ilhas e a loja
-const FAIXA = { 2: -17.6, 4: -17.6, 3: -0.9, 5: -0.9, 6: -0.9 };   // faixa lateral de cada vaga
+// faixa de circulação: o corredor entre as vagas 3 e 6 (x ≈ −0,9) é o único com folga para um
+// carro passar entre carros parados; a faixa oeste (x ≈ −17,6) raspava no carro da vaga 2
+const FAIXA = { 2: -0.9, 4: -0.9, 3: -0.9, 5: -0.9, 6: -0.9 };
 const V_MAX = 4.2, ACEL = 1.6;
 const pad = (n) => String(n).padStart(3, '0');
 const rnd = (a, b) => a + Math.random() * (b - a);

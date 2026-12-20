@@ -141,6 +141,7 @@ export class SelfService {
     if (id !== CAR) return true;
     if (this.state === 'no_tanque' || this.state === 'abastecendo') { this.dica('Retire o bico do tanque e devolva à bomba antes de sair com a SW4.'); return false; }
     if (this.state === 'na_mao') this.devolver();
+    else if (this.state === 'autorizado') this.finalizar();   // foi embora sem abastecer: libera a reserva
     return true;
   }
   encaixar() {
