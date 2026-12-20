@@ -450,11 +450,20 @@ export function vitrine(d, ctx) {
   const g = group('vitrine');
   const al = M('aluminio');
   const prof = 0.06;
-  // montantes verticais, travessas e vidros fixos
-  for (const m of montantes) g.add(box(prof, h, 0.1, al, { x: m, y: h / 2 }));
-  g.add(box(w, prof, 0.1, al, { x: w / 2, y: h - prof / 2 }));
-  g.add(box(w, prof, 0.1, al, { x: w / 2, y: prof / 2 }));
+  // montantes verticais, travessas e vidros fixos — perfis de alumínio do Blender (blender/loja_d.py:
+  // núcleo com friso, canal do vidro de 16 mm com guarnições), esticados no comprimento de cada peça
+  const pv = assetPart('lojaD', 'perfil_montante', () => null), ph = assetPart('lojaD', 'perfil_travessa', () => null);
   const transom = 2.3;
+  if (pv && ph) {
+    for (const m of montantes) { const p = pv.clone(); p.position.set(m, 0, 0); p.scale.y = h; g.add(p); }
+    for (const [y, a, b, sy] of [[prof / 2, 0, w, 1], [h - prof / 2, 0, w, 1]]) { const p = ph.clone(); p.position.set(a, y, 0); p.scale.set(b - a, sy, 1); g.add(p); }
+    for (let i = 0; i < montantes.length - 1; i++) { const p = ph.clone(); p.position.set(montantes[i] + 0.03, transom, 0); p.scale.set(montantes[i + 1] - montantes[i] - 0.06, 0.05 / 0.06, 1); g.add(p); }
+  } else {
+    for (const m of montantes) g.add(box(prof, h, 0.1, al, { x: m, y: h / 2 }));
+    g.add(box(w, prof, 0.1, al, { x: w / 2, y: h - prof / 2 }));
+    g.add(box(w, prof, 0.1, al, { x: w / 2, y: prof / 2 }));
+  }
+  const vg = pv && ph ? 0.04 : prof;   // com os perfis, o vidro entra 1 cm no canal de cada lado
   // guarnição de borracha EPDM preta nas bordas de cada vidro (as duas faces)
   const gasM = new THREE.MeshStandardMaterial({ color: 0x111213, roughness: 0.85 });
   const gaskets = group('guarnicoes');
@@ -470,16 +479,16 @@ export function vitrine(d, ctx) {
   for (let i = 0; i < montantes.length - 1; i++) {
     const a = montantes[i], b = montantes[i + 1];
     const isDoor = porta && Math.abs(a - porta[0]) < 0.01 && Math.abs(b - porta[1]) < 0.01;
-    g.add(box(b - a, 0.05, 0.1, al, { x: (a + b) / 2, y: transom, z: 0 }));
+    if (!(pv && ph)) g.add(box(b - a, 0.05, 0.1, al, { x: (a + b) / 2, y: transom, z: 0 }));
     if (!isDoor) {
-      const gl = box(b - a - prof, transom - prof, 0.012, 'vidro', { x: (a + b) / 2, y: (transom + prof) / 2, shadow: false });
+      const gl = box(b - a - vg, transom - prof, 0.012, 'vidro', { x: (a + b) / 2, y: (transom + prof) / 2, shadow: false });
       gl.renderOrder = 3; g.add(gl);
       ctx.collide(gl, { walk: false });
-      gasket((a + b) / 2, (transom + prof) / 2, b - a - prof, transom - prof);
+      if (!(pv && ph)) gasket((a + b) / 2, (transom + prof) / 2, b - a - prof, transom - prof);
     }
-    const top = box(b - a - prof, h - transom - prof, 0.012, 'vidro', { x: (a + b) / 2, y: (transom + h - prof) / 2, shadow: false });
+    const top = box(b - a - vg, h - transom - prof, 0.012, 'vidro', { x: (a + b) / 2, y: (transom + h - prof) / 2, shadow: false });
     top.renderOrder = 3; g.add(top);
-    gasket((a + b) / 2, (transom + h - prof) / 2, b - a - prof, h - transom - prof);
+    if (!(pv && ph)) gasket((a + b) / 2, (transom + h - prof) / 2, b - a - prof, h - transom - prof);
   }
   mergeChildren(gaskets); g.add(gaskets);
   // vitrine acesa à noite: luz quente (≈3200 K) do salão derramando na calçada
@@ -738,18 +747,21 @@ export function letreiro_loja(d, ctx) {
   const tex = marca === 'shellselect' ? G.shellSelectTex() : G.pralevarTex();
   const fm = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.35, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.05 });
   fm.userData.nightGlow = 0.8;
-  g.add(box(2.3, 1.15, 0.3, 'acm_branco', { y: 3.55, z }));
-  g.add(plane(2.25, 1.1, fm, { y: 3.55, z: z + 0.151 }));
+  // Blender (blender/loja_d.py): caixa luminosa com moldura de alumínio, acrílico recuado e espaçadores;
+  // base vermelha com rebaixo — a arte fica 1,5 mm à frente de cada acrílico
+  const cx = assetPart('lojaD', 'letreiro_caixa', () => null), bx = assetPart('lojaD', 'letreiro_base', () => null);
+  if (cx && bx) g.add(cx, bx); else g.add(box(2.3, 1.15, 0.3, 'acm_branco', { y: 3.55, z }));
+  g.add(plane(2.25, 1.1, fm, { y: 3.55, z: cx ? 0.3015 : z + 0.151 }));
   // base curva vermelha
   const shape = new THREE.Shape();
   shape.moveTo(-1.18, 0); shape.lineTo(1.18, 0); shape.lineTo(1.18, -0.45); shape.quadraticCurveTo(1.18, -0.62, 0.95, -0.62); shape.lineTo(-1.18, -0.62); shape.closePath();
   const bm = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: 0.36, bevelEnabled: false }), M('acm_vermelho'));
-  bm.position.set(0, 2.97, z - 0.18); g.add(bm);
+  bm.position.set(0, 2.97, z - 0.18); if (!bx) g.add(bm);
   const bv = G.bemVindoTex();
   const bvm = new THREE.MeshStandardMaterial({ map: bv, roughness: 0.4, emissive: 0xffffff, emissiveMap: bv, emissiveIntensity: 0.05 });
   bvm.userData.nightGlow = 0.6;
-  g.add(plane(2.2, 0.55, bvm, { y: 2.68, z: z + 0.185 }));
+  g.add(plane(2.2, 0.55, bvm, { y: bx ? 2.685 : 2.68, z: bx ? 0.3315 : z + 0.185 }));
   g.userData.nightMaterials = [fm, bvm];
-  ctx.interact(g.children[1], { label: 'Letreiro da loja (marca configurável)', icon: '🏪', action: () => ctx.services.ui?.toast('Letreiro conforme foto 10. Altere a marca no painel de inspeção (dims.marca: "pralevar" ou "shellselect").') });
+  ctx.interact(g.children[cx && bx ? 2 : 1], { label: 'Letreiro da loja (marca configurável)', icon: '🏪', action: () => ctx.services.ui?.toast('Letreiro conforme foto 10. Altere a marca no painel de inspeção (dims.marca: "pralevar" ou "shellselect").') });
   return g;
 }
