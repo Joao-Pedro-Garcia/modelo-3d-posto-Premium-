@@ -892,26 +892,29 @@ export function totem(d, ctx) {
     body = boxB(w, h - base, dd, 'acm_branco', { y: base });
     g.add(ctx.collide(body));
   }
+  // Layout pelas fotos 06/09 e pela foto do proprietário (19/12): a caixa da concha ocupa ~45 %
+  // de cima; abaixo, Gasolina Comum (em cima) e Diesel S-10 (embaixo) — ordem e preços informados
+  // pelo proprietário —, faixa vermelha Shell V-Power e painel Shell Box. Alturas = blender/letreiros.py.
+  const Y = { concha: 5.85, nome: 4.45, linhas: [3.82, 3.08], vpower: 2.33, box: 1.52, juntas: [4.16, 3.45, 2.70, 1.93, 1.10] };
   // concha no topo (caixa luminosa): face branca + Pecten em RELEVO nos dois lados
   const pm = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.25, clearcoat: 0.5, emissive: 0xffffff, emissiveIntensity: 0.1 });
   pm.userData.nightGlow = 0.8;
-  const top = h - 1.0;
   for (const s of [-1, 1]) {
-    const p = plane(w * 0.92, w * 0.85, pm, { y: top, z: s * (dd / 2 + 0.003), ry: s > 0 ? 0 : Math.PI }); g.add(p);
-    const emb = pectenEmblem(w * 0.62);
-    emb.position.set(0, top, s * (dd / 2 + 0.004)); emb.rotation.y = s > 0 ? 0 : Math.PI;
+    const p = plane(w * 0.92, 2.3, pm, { y: 5.9, z: s * (dd / 2 + 0.003), ry: s > 0 ? 0 : Math.PI }); g.add(p);
+    const emb = pectenEmblem(w * 0.66);
+    emb.position.set(0, Y.concha, s * (dd / 2 + 0.004)); emb.rotation.y = s > 0 ? 0 : Math.PI;
     g.add(emb);
   }
   // painel com nome (desbotado na foto — estimado)
   const nameT = totemLabelTex(['Posto Premium'], '#b7b7b7');
   const rows = [
-    { y: h - 2.25, label: ['Diesel S-10', 'Aditivado'], fuel: 'diesel_s10' },
-    { y: h - 3.05, label: ['Gasolina', 'Comum'], fuel: 'gasolina_comum' },
+    { y: Y.linhas[0], label: ['Gasolina', 'Comum'], fuel: 'gasolina_comum' },
+    { y: Y.linhas[1], label: ['Diesel S-10', 'Aditivado'], fuel: 'diesel_s10' },
   ];
   const leds = [];
   for (const s of [-1, 1]) {
     const z = s * (dd / 2 + 0.004), ry = s > 0 ? 0 : Math.PI, sx = s;
-    g.add(decal(w * 0.9, 0.42, nameT, { y: h - 1.75, z, ry }));
+    g.add(decal(w * 0.9, 0.42, nameT, { y: Y.nome, z, ry }));
     for (const r of rows) {
       g.add(decal(w * 0.46, 0.62, totemLabelTex(r.label), { x: -sx * w * 0.24, y: r.y, z, ry }));
       const dt = dynamicTexture(256, 128);
@@ -923,16 +926,18 @@ export function totem(d, ctx) {
     }
     // faixa vermelha Shell V-Power
     const vp = signTexture('totem_vp', 512, 160, (c, W, H) => { c.fillStyle = G.SHELL_RED; c.fillRect(0, 0, W, H); c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `600 ${H * 0.28}px ${SIGN_FONT}`; c.fillText('Shell', W * 0.42, H * 0.32); c.font = `700 ${H * 0.42}px ${SIGN_FONT}`; c.fillText('V-Power', W * 0.48, H * 0.7); });
-    g.add(decal(w * 0.92, 0.55, vp, { y: h - 3.75, z, ry }));
-    const vpl = totemLabelTex(['Shell V-Power'], '#2b3e83');
-    g.add(decal(w * 0.92, 0.5, vpl, { y: h - 4.4, z, ry }));
-    const dt = dynamicTexture(256, 128);
-    const led = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.42, 0.42), new THREE.MeshStandardMaterial({ map: dt.texture, emissive: 0xffffff, emissiveMap: dt.texture, emissiveIntensity: 0.9 }));
-    led.position.set(sx * w * 0.24, h - 5.0, z); led.rotation.y = ry; g.add(led);
-    if (!glb) ledFrame(g, sx * w * 0.24, h - 5.0, z, s, w * 0.42, 0.42);
+    g.add(decal(w * 0.92, 0.55, vp, { y: Y.vpower, z, ry }));
+    // painel Shell Box (app de pagamento): fundo branco, letras azul-escuras
+    const sb = signTexture('totem_shellbox', 512, 160, (c, W, H) => {
+      c.fillStyle = '#fbfbf9'; c.fillRect(0, 0, W, H);
+      c.fillStyle = '#1b2f6b'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `700 ${H * 0.46}px ${SIGN_FONT}`;
+      c.fillText('Shell Box', W * 0.47, H * 0.55);
+      c.fillStyle = G.SHELL_RED; c.beginPath(); c.arc(W * 0.88, H * 0.3, H * 0.1, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#fff'; c.font = `700 ${H * 0.13}px ${SIGN_FONT}`; c.fillText('P', W * 0.88, H * 0.31);
+    });
+    g.add(decal(w * 0.92, 0.55, sb, { y: Y.box, z, ry }));
     // juntas de sombra entre os painéis de ACM (faixas horizontais escuras)
-    if (!glb) for (const yj of [h - 1.52, h - 1.98, h - 3.42, h - 4.68]) g.add(box(w - 0.02, 0.008, 0.004, new THREE.MeshStandardMaterial({ color: 0x8b8e90, roughness: 0.7 }), { y: yj, z: z - s * 0.0015, shadow: false }));
-    leds.push({ dt, fuel: 'vpower' });
+    if (!glb) for (const yj of Y.juntas) g.add(box(w - 0.02, 0.008, 0.004, new THREE.MeshStandardMaterial({ color: 0x8b8e90, roughness: 0.7 }), { y: yj, z: z - s * 0.0015, shadow: false }));
   }
   // frisos laterais cinza
   if (!glb) for (const sx of [-1, 1]) g.add(boxB(0.05, h - base, dd + 0.02, 'aluminio', { x: sx * (w / 2), y: base }));
@@ -942,12 +947,49 @@ export function totem(d, ctx) {
   // as faces luminosas iluminam o entorno (área do tamanho da face, só à noite)
   for (const s of [-1, 1]) {
     const al = new THREE.RectAreaLight(0xf4f6ff, 0, w * 0.9, 4.4);
-    al.position.set(0, h - 3.1, s * (dd / 2 + 0.05)); al.rotation.y = s > 0 ? Math.PI : 0; al.rotateX(-0.25);
+    al.position.set(0, 3.9, s * (dd / 2 + 0.05)); al.rotation.y = s > 0 ? Math.PI : 0; al.rotateX(-0.25);
     g.add(al);
     ctx.addRoomLight('totem', al).userData = { nightOnly: true, intensity: 1.6, dayFactor: 0 };
   }
   ctx.api[d.id] = { refresh };
   if (!glb) ctx.interact(body, { label: 'Totem — ver/editar preços', icon: '💲', action: () => ctx.services.ui?.openPrices() });
+  return g;
+}
+
+// Calibrador de pneus de coluna colado ao totem (foto do proprietário de 19/12). Blender:
+// blender/calibrador.py (coluna, porta, venezianas, cabeçote envidraçado, teclas, mangueira espiral).
+// Aqui: acrílico fumê transparente, LCD aceso com a pressão e adesivo "CALIBRADOR".
+export function calibrador_coluna(d, ctx) {
+  const g = group('calibrador_coluna');
+  const lcd = dynamicTexture(256, 96);
+  const drawLcd = (psi = 32) => {
+    const c = lcd.ctx; c.fillStyle = '#0b1f10'; c.fillRect(0, 0, 256, 96);
+    c.fillStyle = '#7dff9a'; c.textAlign = 'right'; c.textBaseline = 'middle'; c.font = `700 64px ${SIGN_FONT}`;
+    c.fillText(String(psi), 170, 52); c.font = `600 26px ${SIGN_FONT}`; c.textAlign = 'left'; c.fillText('PSI', 180, 62);
+    lcd.texture.needsUpdate = true;
+  };
+  drawLcd();
+  const mats = (n) => {
+    if (n === 'cal_vidro') return new THREE.MeshPhysicalMaterial({ color: 0x3a4650, roughness: 0.05, transparent: true, opacity: 0.35, depthWrite: false });
+    if (n === 'cal_lcd') return new THREE.MeshStandardMaterial({ map: lcd.texture, emissive: 0xffffff, emissiveMap: lcd.texture, emissiveIntensity: 0.8 });
+    return null;   // demais: materiais do próprio GLB
+  };
+  const glb = assetPart('calib', 'calibrador', mats);
+  const { w, h, d: dd } = d.dims;
+  if (glb) g.add(glb);
+  else {
+    g.add(rbox(0.38, 1.5, 0.26, 0.012, 'metal_branco', { y: 0.762 }));
+    g.add(rbox(w, 0.46, dd, 0.03, 'metal_branco', { y: 1.742 }));
+  }
+  const tex = signTexture('calibrador_adesivo', 256, 72, (c, W, H) => {
+    c.fillStyle = '#fbce07'; c.fillRect(0, 0, W, H); c.fillStyle = G.SHELL_RED; c.fillRect(0, H - 10, W, 10);
+    c.fillStyle = '#1a1a1a'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `700 ${H * 0.42}px ${SIGN_FONT}`; c.fillText('CALIBRADOR', W / 2, H * 0.45);
+  });
+  // adesivo na porta da coluna (acima da fechadura), com espessura de vinil
+  g.add(decal(0.26, 0.073, tex, { y: 1.22, z: 0.1309, plate: 0.0008, plateColor: 0xfbce07 }));
+  ctx.collider(g, w, h, dd, 0, h / 2, 0);
+  ctx.interact(glb || g.children[0], { label: 'Calibrador de pneus', icon: '🛞', action: () => ctx.services.ui?.toast('Calibrador: pressão ajustada para 32 PSI.') });
+  ctx.api[d.id] = { mostrar: drawLcd };
   return g;
 }
 

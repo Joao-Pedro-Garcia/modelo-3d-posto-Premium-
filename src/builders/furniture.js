@@ -3,6 +3,7 @@
 // (Escritório, Administração, Caixa, Troca de Óleo, Sanitários, WC, Depósito)
 // =============================================================================
 import * as THREE from 'three';
+import { assetPart } from '../core/Assets.js';
 import { cardTerminal } from './loja_equip.js';
 import { box, boxB, rbox, cyl, plane, decal, group, tube, sphere, mat, lathe, extrude, mergeChildren } from './helpers.js';
 import { M, Msized, emissiveFor } from '../core/Materials.js';
@@ -467,24 +468,38 @@ export function caixa(d, ctx) {
   // coordenadas locais relativas ao centro (elemento posicionado em pos)
   const L = (x, z) => [x - d.pos[0], z - d.pos[2]];
   const yTop = 0.95;
+  // peças do Blender (blender/caixa.py): granito e MDF com as texturas do projeto; vidro transparente
+  const vidroArm = new THREE.MeshPhysicalMaterial({ color: 0xdfe8ea, roughness: 0.05, transparent: true, opacity: 0.22, depthWrite: false });
+  const ledMat = (c) => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 1.4 });
+  const cp = (n) => assetPart('caixa', n, (m) => (m === 'granito_preto' || m === 'madeira_tabaco' ? Msized(m, 1, 1, 1.2)
+    : m === 'vidro_armario' ? vidroArm : m === 'led_verde' ? ledMat(0x3cff6e) : m === 'led_laranja' ? ledMat(0xffa23c) : null));
+  const at = (o, x, y, z, ry = 0) => { o.position.set(x, y, z); o.rotation.y = ry; g.add(o); return o; };
   // bancada de granito sob os guichês (face sul) e retorno na parede leste
   const [bx, bz] = L((x0 + x1) / 2 + 0.2, z1 - 0.38);
-  g.add(box(x1 - x0 - 0.55, 0.04, 0.62, 'granito_preto', { x: bx, y: yTop, z: bz }));
-  g.add(boxB(x1 - x0 - 0.55, yTop - 0.02, 0.05, 'madeira_tabaco', { x: bx, z: bz - 0.28 }));
   const [rx, rz] = L(x1 - 0.38, z1 - 1.4);
-  g.add(box(0.62, 0.04, 1.5, 'granito_preto', { x: rx, y: yTop - 0.2, z: rz }));
-  g.add(boxB(0.6, yTop - 0.24, 1.45, 'madeira_tabaco', { x: rx, z: rz }));
+  const banc = cp('bancada'), ret = cp('retorno');
+  if (banc && ret) { at(banc, bx, 0, bz); at(ret, rx, 0, rz); } else {
+    g.add(box(x1 - x0 - 0.55, 0.04, 0.62, 'granito_preto', { x: bx, y: yTop, z: bz }));
+    g.add(boxB(x1 - x0 - 0.55, yTop - 0.02, 0.05, 'madeira_tabaco', { x: bx, z: bz - 0.28 }));
+    g.add(box(0.62, 0.04, 1.5, 'granito_preto', { x: rx, y: yTop - 0.2, z: rz }));
+    g.add(boxB(0.6, yTop - 0.24, 1.45, 'madeira_tabaco', { x: rx, z: rz }));
+  }
   ctx.collider(g, x1 - x0 - 0.55, yTop, 0.62, bx, yTop / 2, bz);
   ctx.collider(g, 0.62, yTop, 1.5, rx, yTop / 2, rz);
   // mesa em madeira (parede oeste) com armário aéreo de vidro (fotos 08/11)
   const [wx, wz] = L(x0 + 0.33, cz - 0.3);
-  g.add(boxB(0.6, 0.03, 2.0, Msized('madeira_tabaco', 0.6, 2, 1.2), { x: wx, y: 0.74, z: wz }));
-  g.add(boxB(0.58, 0.72, 1.0, 'madeira_tabaco', { x: wx, z: wz - 0.45 }));
+  const mesa = cp('mesa');
+  if (mesa) at(mesa, wx, 0, wz); else {
+    g.add(boxB(0.6, 0.03, 2.0, Msized('madeira_tabaco', 0.6, 2, 1.2), { x: wx, y: 0.74, z: wz }));
+    g.add(boxB(0.58, 0.72, 1.0, 'madeira_tabaco', { x: wx, z: wz - 0.45 }));
+  }
   ctx.collider(g, 0.6, 0.77, 2.0, wx, 0.38, wz);
   // armário superior com portas de vidro em moldura marrom
   const cab = group('armario_vidro');
-  cab.add(box(0.4, 0.75, 2.4, 'madeira_tabaco', { y: 0 }));
-  for (let i = 0; i < 4; i++) {
+  const armGlb = cp('armario');
+  if (armGlb) cab.add(armGlb);
+  else cab.add(box(0.4, 0.75, 2.4, 'madeira_tabaco', { y: 0 }));
+  if (!armGlb) for (let i = 0; i < 4; i++) {
     cab.add(box(0.02, 0.68, 0.58, 'vidro', { x: 0.21, z: -0.9 + i * 0.6 }));
     for (const [y, hh, zz, dd2] of [[0.34, 0.03, 0, 0.6], [-0.34, 0.03, 0, 0.6], [0, 0.7, 0.29, 0.03], [0, 0.7, -0.29, 0.03]]) cab.add(box(0.03, hh, dd2, new THREE.MeshStandardMaterial({ color: 0xa57a45, roughness: 0.5 }), { x: 0.22, y, z: -0.9 + i * 0.6 + zz }));
     for (let k = 0; k < 3; k++) cab.add(boxB(0.25, 0.18, 0.12, 'plastico_branco', { x: 0, y: -0.33, z: -1.0 + i * 0.6 + k * 0.15 }));
@@ -493,31 +508,56 @@ export function caixa(d, ctx) {
   g.add(cab);
   // equipamentos: impressora multifuncional, monitor CFTV pequeno, maquininhas
   const imp = group('mf');
-  imp.add(rbox(0.42, 0.3, 0.38, 0.02, 'plastico_preto', { y: 0.15 }));
-  imp.add(box(0.4, 0.04, 0.3, new THREE.MeshStandardMaterial({ color: 0x2b2b2b }), { y: 0.32 }));
+  const mfGlb = escPart('escB', 'impressora');   // a mesma multifuncional do escritório (Blender), instância
+  if (mfGlb) {
+    imp.add(mfGlb);
+    imp.add(box(0.42 * 0.6, 0.0015, 0.16, new THREE.MeshStandardMaterial({ color: 0xf8f8f8, roughness: 0.9 }), { y: 0.36 * 0.42 + 0.0048, z: 0.4 / 2 + 0.06 }));   // folha impressa na bandeja (mesma posição do escritório, com espessura)
+  } else {
+    imp.add(rbox(0.42, 0.3, 0.38, 0.02, 'plastico_preto', { y: 0.15 }));
+    imp.add(box(0.4, 0.04, 0.3, new THREE.MeshStandardMaterial({ color: 0x2b2b2b }), { y: 0.32 }));
+  }
   imp.position.set(...L(x0 + 0.33, cz + 0.4).flatMap((v, i) => (i === 0 ? [v, 0.77] : [v]))); imp.rotation.y = Math.PI / 2;
   g.add(imp);
   const cftv = monitor(0.3, 0.2, { screenTex: signTexture('cftv_mini', 128, 96, (c, W, Hh) => { c.fillStyle = '#111'; c.fillRect(0, 0, W, Hh); for (let i = 0; i < 4; i++) { c.fillStyle = ['#8fa3c7', '#c5d0e6', '#a5b6d6', '#d9e1ef'][i]; c.fillRect((i % 2) * 64 + 2, Math.floor(i / 2) * 48 + 2, 60, 44); } }) });
   cftv.position.set(...L(x0 + 0.25, cz - 0.6).flatMap((v, i) => (i === 0 ? [v, 1.15] : [v]))); cftv.rotation.y = Math.PI / 2;
   g.add(cftv);
+  // prateleira de aço sob o monitor do CFTV (antes ele ficava no ar a 1,15 m); encosta na parede oeste
+  const pcf = cp('prateleira_cftv'); if (pcf) at(pcf, L(x0 + 0.075 + 0.15, 0)[0], 1.15, L(0, cz - 0.6)[1]);
   for (let i = 0; i < 4; i++) { const cm = cardMachine([0x1f2a36, 0x2b2b2b, 0xd2691e, 0x111111][i]); cm.position.set(...L(x0 + 1.0 + i * 0.22, z1 - 0.32).flatMap((v, k) => (k === 0 ? [v, yTop + 0.02] : [v]))); cm.rotation.y = 0.3 * i; g.add(cm); }
   // PCs e monitor na bancada leste (foto 08)
-  for (let i = 0; i < 2; i++) { const t = pcTower(); t.position.set(...L(x1 - 0.3, z1 - 0.95 - i * 0.25).flatMap((v, k) => (k === 0 ? [v, yTop - 0.18] : [v]))); t.rotation.y = -Math.PI / 2; g.add(t); }
+  const torres = [];
+  for (let i = 0; i < 2; i++) { const t = pcTower(); t.position.set(...L(x1 - 0.3, z1 - 0.95 - i * 0.25).flatMap((v, k) => (k === 0 ? [v, yTop - 0.18] : [v]))); t.rotation.y = -Math.PI / 2; g.add(t); torres.push(t); }
+  // roteador Wi-Fi em cima do primeiro gabinete (foto 08)
+  const rot = cp('roteador');
+  if (rot) { g.updateMatrixWorld(true); const tb = new THREE.Box3().setFromObject(torres[0]); at(rot, torres[0].position.x, tb.max.y - g.position.y + 0.001, torres[0].position.z, -Math.PI / 2); }
   const mon = monitor(0.5, 0.3); mon.position.set(...L(x1 - 0.5, z1 - 1.6).flatMap((v, k) => (k === 0 ? [v, yTop - 0.18] : [v]))); mon.rotation.y = -Math.PI / 2 + 0.4; g.add(mon);
   const kb = keyboard(); kb.position.set(...L(x1 - 0.55, z1 - 1.2).flatMap((v, k) => (k === 0 ? [v, yTop - 0.18] : [v]))); kb.rotation.y = -Math.PI / 2 + 0.3; g.add(kb);
   const ms = mouse(); ms.position.set(...L(x1 - 0.55, z1 - 1.55).flatMap((v, k) => (k === 0 ? [v, yTop - 0.18] : [v]))); g.add(ms);
   // impressora térmica e bobinas
-  const term = rbox(0.15, 0.13, 0.2, 0.02, 'plastico_preto', {}); term.position.set(...L(x1 - 0.35, z1 - 0.5).flatMap((v, k) => (k === 0 ? [v, yTop + 0.085] : [v]))); g.add(term);
-  for (let i = 0; i < 10; i++) { const r = cyl(0.04, 0.04, 0.08, 'plastico_branco', {}); r.position.set(...L(x1 - 0.12, z0 + 0.3 + (i % 5) * 0.09).flatMap((v, k) => (k === 0 ? [v, 1.3 + Math.floor(i / 5) * 0.09] : [v]))); g.add(r); }
+  const termG = cp('termica');
+  if (termG) at(termG, ...L(x1 - 0.35, z1 - 0.5).flatMap((v, k) => (k === 0 ? [v, yTop + 0.02 + 0.0015] : [v])), Math.PI);   // frente para o operador
+  else { const term = rbox(0.15, 0.13, 0.2, 0.02, 'plastico_preto', {}); term.position.set(...L(x1 - 0.35, z1 - 0.5).flatMap((v, k) => (k === 0 ? [v, yTop + 0.085] : [v]))); g.add(term); }
+  // bobinas na prateleira de aço da parede leste (2 fileiras; a de cima apoiada na de baixo)
+  const prB = cp('prateleira_bobinas');
+  if (prB) at(prB, L(x1 - 0.075 - 0.105, 0)[0], 1.26, L(0, z0 + 0.48)[1]);
+  for (let i = 0; i < 10; i++) {
+    const r = cp('bobina') || cyl(0.04, 0.04, 0.08, 'plastico_branco', {});
+    r.position.set(...L(x1 - 0.12, z0 + 0.3 + (i % 5) * 0.09).flatMap((v, k) => (k === 0 ? [v, 1.3 + Math.floor(i / 5) * 0.08] : [v]))); r.rotation.y = i * 0.7; g.add(r);
+  }
   // bloco de notas "Posto Premium" (foto 08)
   const note = signTexture('bloco_premium', 128, 180, (c, W, Hh) => { c.fillStyle = '#fff'; c.fillRect(0, 0, W, Hh); c.fillStyle = '#c8102e'; c.font = '700 13px sans-serif'; c.fillText('Posto', 30, 20); c.font = '800 22px serif'; c.fillText('Premium', 20, 44); c.strokeStyle = '#e4a0a0'; for (let y = 60; y < Hh - 10; y += 10) { c.beginPath(); c.moveTo(8, y); c.lineTo(W - 8, y); c.stroke(); } });
+  // bloco com espessura (50 folhas + papelão) apoiado no granito do retorno (antes: folha solta 2,5 cm no ar)
+  const [nx, nz] = L(x1 - 0.5, z1 - 1.95);
+  g.add(box(0.14, 0.012, 0.2, new THREE.MeshStandardMaterial({ color: 0xf3f1ea, roughness: 0.9 }), { x: nx, y: yTop - 0.18 + 0.006, z: nz }));
   const notep = plane(0.14, 0.2, new THREE.MeshStandardMaterial({ map: note }), { rx: -Math.PI / 2 });
-  notep.position.set(...L(x1 - 0.5, z1 - 1.95).flatMap((v, k) => (k === 0 ? [v, yTop - 0.155] : [v]))); g.add(notep);
+  notep.position.set(nx, yTop - 0.18 + 0.0122, nz); g.add(notep);
   // cadeira
   const ch = officeChair({ arms: false }); ch.position.set(...L(cx - 0.2, cz + 0.2).flatMap((v, k) => (k === 0 ? [v, 0] : [v]))); ch.rotation.y = Math.PI; g.add(ch);
   sitOn(ctx, ch.userData.seat, ch.userData.seatH, 0);
   // avisos colados no vidro/parede (fotos 08/11)
-  for (let i = 0; i < 5; i++) g.add(decal(0.2, 0.28, G.paperTex(40 + i), { x: L(x1 - 0.08, 0)[0], y: 1.4 + (i % 2) * 0.32, z: L(0, z0 + 0.5 + i * 0.25)[1], ry: -Math.PI / 2 }));
+  for (let i = 0; i < 5; i++) g.add(decal(0.2, 0.28, G.paperTex(40 + i), { x: L(x1 - 0.0752, 0)[0], y: 1.4 + (i % 2) * 0.32, z: L(0, z0 + 0.5 + i * 0.25)[1], ry: -Math.PI / 2, plate: 0.0004, plateColor: 0xf7f6f0 }));
+  // câmera dome no alto da parede leste, olhando para o caixa (fotos 08/11)
+  const cam = cp('camera'); if (cam) at(cam, L(x1 - 0.075, 0)[0], 2.45, L(0, z1 - 0.45)[1], Math.PI);
   // posto de trabalho interativo: PDV
   ctx.interact(mon.userData.screen, { label: 'Sistema do caixa (histórico de vendas)', icon: '🧾', action: () => ctx.services.ui?.openHistory() });
   return g;
@@ -539,22 +579,27 @@ export function troca_oleo(d, ctx) {
   const g = group('troca_oleo');
   const L = (x, z) => [x - d.pos[0], z - d.pos[2]];
   // armários de aço (roupeiros) — 4 colunas x 3 portas (foto 01)
-  const lk = group('roupeiro');
-  const doorM = new THREE.MeshPhysicalMaterial({ color: 0x9ea3a8, metalness: 0.45, roughness: 0.42, clearcoat: 0.3, clearcoatRoughness: 0.4 });
-  const slitM = new THREE.MeshStandardMaterial({ color: 0x1c1d1f, roughness: 0.9 });
-  for (let c = 0; c < 3; c++) for (let r = 0; r < 4; r++) {
-    const x = c * 0.4, y = 0.25 + r * 0.48;
-    lk.add(rbox(0.38, 0.46, 0.02, 0.006, doorM, { x, y, z: 0.25 }));
-    // venezianas estampadas (rasgos com aba) e porta-etiqueta
-    for (let v = 0; v < 4; v++) { lk.add(box(0.12, 0.008, 0.004, slitM, { x, y: y + 0.15 - v * 0.02, z: 0.2615 })); lk.add(box(0.12, 0.004, 0.006, doorM, { x, y: y + 0.155 - v * 0.02, z: 0.264 })); }
-    lk.add(box(0.07, 0.03, 0.003, 'aluminio', { x, y: y + 0.19, z: 0.2615 }));
-    // puxador tipo concha + porta-cadeado
-    lk.add(rbox(0.024, 0.07, 0.02, 0.006, 'metal_preto', { x: x + 0.14, y: y - 0.05, z: 0.27 }));
-    lk.add(box(0.012, 0.03, 0.025, 'inox', { x: x + 0.14, y: y - 0.1, z: 0.272 }));
-    // dobradiças
-    for (const dy of [-0.17, 0.17]) lk.add(cyl(0.006, 0.006, 0.05, 'inox', { x: x - 0.188, y: y + dy, z: 0.262, seg: 8 }));
+  // peças do Blender (blender/troca_oleo.py): armário, tambores, galões e coletor no mesmo volume
+  const tp = (n) => assetPart('troca', n, (m) => (m === 'visor' ? new THREE.MeshPhysicalMaterial({ color: 0xe8eef2, roughness: 0.05, transparent: true, opacity: 0.55 }) : null));   // demais: materiais do próprio GLB
+  let lk = tp('roupeiro');
+  if (!lk) {
+    lk = group('roupeiro');
+    const doorM = new THREE.MeshPhysicalMaterial({ color: 0x9ea3a8, metalness: 0.45, roughness: 0.42, clearcoat: 0.3, clearcoatRoughness: 0.4 });
+    const slitM = new THREE.MeshStandardMaterial({ color: 0x1c1d1f, roughness: 0.9 });
+    for (let c = 0; c < 3; c++) for (let r = 0; r < 4; r++) {
+      const x = c * 0.4, y = 0.25 + r * 0.48;
+      lk.add(rbox(0.38, 0.46, 0.02, 0.006, doorM, { x, y, z: 0.25 }));
+      // venezianas estampadas (rasgos com aba) e porta-etiqueta
+      for (let v = 0; v < 4; v++) { lk.add(box(0.12, 0.008, 0.004, slitM, { x, y: y + 0.15 - v * 0.02, z: 0.2615 })); lk.add(box(0.12, 0.004, 0.006, doorM, { x, y: y + 0.155 - v * 0.02, z: 0.264 })); }
+      lk.add(box(0.07, 0.03, 0.003, 'aluminio', { x, y: y + 0.19, z: 0.2615 }));
+      // puxador tipo concha + porta-cadeado
+      lk.add(rbox(0.024, 0.07, 0.02, 0.006, 'metal_preto', { x: x + 0.14, y: y - 0.05, z: 0.27 }));
+      lk.add(box(0.012, 0.03, 0.025, 'inox', { x: x + 0.14, y: y - 0.1, z: 0.272 }));
+      // dobradiças
+      for (const dy of [-0.17, 0.17]) lk.add(cyl(0.006, 0.006, 0.05, 'inox', { x: x - 0.188, y: y + dy, z: 0.262, seg: 8 }));
+    }
+    lk.add(box(1.22, 1.98, 0.48, new THREE.MeshStandardMaterial({ color: 0x8f949a, metalness: 0.5, roughness: 0.5 }), { x: 0.4, y: 0.99, z: 0 }));
   }
-  lk.add(box(1.22, 1.98, 0.48, new THREE.MeshStandardMaterial({ color: 0x8f949a, metalness: 0.5, roughness: 0.5 }), { x: 0.4, y: 0.99, z: 0 }));
   const [lx, lz] = L(x0 + 2.1, z0 + 0.3);
   lk.position.set(lx, 0, lz); g.add(lk);
   ctx.collider(g, 1.22, 2, 0.5, lx + 0.4, 1, lz);
@@ -574,8 +619,11 @@ export function troca_oleo(d, ctx) {
   // tambores, galões e bombonas (foto 01)
   const drumM = new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.45, metalness: 0.4 });
   for (const [x, z] of [[x1 - 1.6, z0 + 0.5], [x1 - 0.95, z0 + 0.5]]) {
+    const [a, b] = L(x, z);
+    const tb = tp('tambor');
+    if (tb) { tb.position.set(a, 0, b); g.add(tb); ctx.collider(g, 0.6, 0.9, 0.6, a, 0.45, b); continue; }
     const dr = cyl(0.29, 0.29, 0.88, drumM, { y: 0.44 });
-    const [a, b] = L(x, z); dr.position.x = a; dr.position.z = b; g.add(dr);
+    dr.position.x = a; dr.position.z = b; g.add(dr);
     for (const y of [0.3, 0.6]) { const ring = cyl(0.295, 0.295, 0.02, drumM, { x: a, y, z: b }); g.add(ring); }
     // bordas enroladas (frisos toroidais) no topo e na base, tampa com dois bujões
     for (const y of [0.012, 0.872]) { const t = new THREE.Mesh(new THREE.TorusGeometry(0.284, 0.008, 6, 40), drumM); t.rotation.x = Math.PI / 2; t.position.set(a, y, b); g.add(t); }
@@ -587,6 +635,13 @@ export function troca_oleo(d, ctx) {
   const blueM = new THREE.MeshStandardMaterial({ color: 0x1d5fb8, roughness: 0.4 });
   for (let i = 0; i < 5; i++) {
     const m = i === 4 ? blueM : galM, [a, b] = L(x0 + 3.4 + i * 0.3, z0 + 0.22), y0 = i > 2 ? 0.4 : 0;
+    const gp = tp('galao');
+    if (gp) {
+      if (i === 4) gp.traverse((o) => { if (o.isMesh && /amarelo/.test(o.material.name)) o.material = blueM; });
+      gp.position.set(a, y0, b); g.add(gp);
+      g.add(decal(0.16, 0.12, G.noticeTex('rotulo_oleo', 'ÓLEO', ['LUBRIFICANTE', '1 L'], { bg: '#ffffff', accent: '#c8102e', w: 128, h: 96 }), { x: a, y: y0 + 0.17, z: b + 0.0895 }));
+      continue;
+    }
     const gl = rbox(0.28, 0.34, 0.18, 0.03, m, {}); gl.position.set(a, y0 + 0.17, b); g.add(gl);
     // alça vazada no ombro + bocal com tampa rosqueada (tudo dentro dos 0,40 m de altura)
     const hd = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.012, 8, 20, Math.PI), m); hd.position.set(a - 0.05, y0 + 0.34, b); g.add(hd);
@@ -595,11 +650,14 @@ export function troca_oleo(d, ctx) {
     g.add(decal(0.16, 0.12, G.noticeTex('rotulo_oleo', 'ÓLEO', ['LUBRIFICANTE', '1 L'], { bg: '#ffffff', accent: '#c8102e', w: 128, h: 96 }), { x: a, y: y0 + 0.17, z: b + 0.091 }));
   }
   // coletor de óleo usado (funil sobre rodas com tubo)
-  const col = group('coletor');
+  const colGlb = tp('coletor');   // Blender: tanque com visor, funil com grelha, haste, alça, dreno e rodízios
+  const col = colGlb || group('coletor');
+  if (!colGlb) {
   col.add(cyl(0.3, 0.25, 0.7, new THREE.MeshStandardMaterial({ color: 0xd7a31a, roughness: 0.4, metalness: 0.3 }), { y: 0.55 }));
   col.add(cyl(0.45, 0.06, 0.25, new THREE.MeshStandardMaterial({ color: 0xd7a31a, roughness: 0.4, metalness: 0.3 }), { y: 1.75 }));
   col.add(cyl(0.025, 0.025, 1.0, 'metal_cinza', { y: 1.25 }));
   for (let i = 0; i < 3; i++) { const a = i * 2.1; col.add(sphere(0.05, 'borracha', { x: Math.cos(a) * 0.25, y: 0.05, z: Math.sin(a) * 0.25, seg: 10 })); }
+  }
   const [cxx, czz] = L(x1 - 1.6, z1 - 2.0); col.position.set(cxx, 0, czz); g.add(col);
   ctx.collider(g, 0.6, 1.9, 0.6, cxx, 0.95, czz);
   // pôster de lubrificantes Shell Helix (foto 01)

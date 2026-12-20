@@ -8,7 +8,11 @@ globalThis.localStorage = {
   clear: () => mem.clear(),
 };
 const ctx2d = new Proxy({}, {
-  get: (t, p) => (p in t ? t[p] : (p === 'createLinearGradient' || p === 'createRadialGradient' ? () => ({ addColorStop() {} }) : p === 'measureText' ? () => ({ width: 10 }) : () => {})),
+  get: (t, p) => (p in t ? t[p]
+    : p === 'createLinearGradient' || p === 'createRadialGradient' || p === 'createPattern' ? () => ({ addColorStop() {} })
+      : p === 'measureText' ? () => ({ width: 10 })
+        : p === 'createImageData' || p === 'getImageData' ? (...a) => { const w = a.length >= 4 ? a[2] : a[0]?.width ?? a[0], h = a.length >= 4 ? a[3] : a[0]?.height ?? a[1]; return { width: w, height: h, data: new Uint8ClampedArray(Math.max(1, w * h * 4)) }; }
+          : () => {}),
   set: (t, p, v) => { t[p] = v; return true; },
 });
 globalThis.document = {
