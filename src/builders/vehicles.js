@@ -599,8 +599,17 @@ function veiculoPronto(d, ctx, spec, model) {
     o.castShadow = true; o.receiveShadow = true;
     // pintura (material com verniz): metal puro virava espelho cromado (Mercedes prata)
     const m = o.material;
-    if (m && m.clearcoat > 0 && m.metalness > 0.6 && !m.userData.pinturaOk) { m.metalness = 0.6; m.roughness = Math.max(m.roughness, 0.35); m.userData.pinturaOk = true; }
+    // (o mapa de metal/rugosidade da paleta deixava a pintura 100 % metal e lisa: troca por valores
+    // de pintura automotiva — metal 0,5, rugosidade 0,28 sob o verniz)
+    if (m && m.clearcoat > 0 && !m.userData.pinturaOk) { m.metalnessMap = null; m.roughnessMap = null; m.metalness = Math.min(m.metalness, 0.5); m.roughness = 0.28; m.needsUpdate = true; m.userData.pinturaOk = true; }
   });
+  // a lataria é o material metálico com mais vértices: se vier 100 % metal e lisa (espelho cromado,
+  // caso da Mercedes prata), vira pintura automotiva — metal 0,5 e rugosidade 0,3
+  { const cont = new Map();
+    model.traverse((o) => { if (o.isMesh && o.material && !Array.isArray(o.material)) cont.set(o.material, (cont.get(o.material) || 0) + o.geometry.attributes.position.count); });
+    let best = null, bn = 0;
+    for (const [m, n] of cont) if (m.metalness > 0.5 && n > bn && !m.transparent) { best = m; bn = n; }
+    if (best && !best.userData.pinturaOk && (best.metalnessMap || best.metalness > 0.85)) { best.metalnessMap = null; best.roughnessMap = null; best.metalness = 0.5; best.roughness = 0.3; best.needsUpdate = true; best.userData.pinturaOk = true; } }
   model.userData.noMerge = true;   // geometria quantizada: não entra na mescla estática
   g.add(model); g.updateMatrixWorld(true);
   const box3 = new THREE.Box3().setFromObject(model);

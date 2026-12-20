@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { box, boxB, rbox, cyl, plane, decal, group, tube, sphere, lathe } from './helpers.js';
 import { M, Msized, emissiveFor } from '../core/Materials.js';
-import { signTexture, dynamicTexture, BOLD_FONT, SIGN_FONT, rand } from '../core/Textures.js';
+import { signTexture, dynamicTexture, BOLD_FONT, SIGN_FONT, rand, drawPecten } from '../core/Textures.js';
 import * as G from './graphics.js';
 import { PRODUTOS, GELADEIRAS, CAFE, SALGADOS, SNACKS } from '../config/shop.config.js';
 import { monitor } from './furniture.js';
@@ -564,25 +564,82 @@ export function gondola(d, ctx) {
     c.fillStyle = '#d9a650'; for (let i = 0; i < 7; i++) { c.beginPath(); c.ellipse(W / 2 - 22 + (i % 4) * 14, 110 + Math.floor(i / 4) * 18, 9, 6, i, 0, 7); c.fill(); }
     c.fillStyle = '#ffd84d'; c.beginPath(); c.arc(W - 22, Hh - 40, 14, 0, 7); c.fill();
   });
-  const im = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ map: bagTex, roughness: 0.3, metalness: 0.35 }), per * n * 3);
+  // embalagens modeladas no Blender (blender/loja_c.py: corpo inflado, selagens serrilhadas,
+  // vincos) com 6 artes diferentes de marcas inventadas — uma malha instanciada por arte
+  const glbBag = assetPart('lojaC', 'pacote_snack', () => null);
+  const bagGeo = glbBag ? glbBag.children[0].geometry : geo;
+  const designs = glbBag ? SNACK_ARTES.map((a, i) => { const t = snackArt(a, i); t.flipY = false; t.needsUpdate = true; return t; }) : null;   // UV de GLB: origem no alto (flipY falso)
+  const ims = designs
+    ? designs.map((tex) => new THREE.InstancedMesh(bagGeo, new THREE.MeshPhysicalMaterial({ map: tex, roughness: 0.32, metalness: 0.45, clearcoat: 0.6, clearcoatRoughness: 0.25 }), per * n * 3))
+    : [new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ map: bagTex, roughness: 0.3, metalness: 0.35 }), per * n * 3)];
+  const cnt = ims.map(() => 0);
   const m4 = new THREE.Matrix4(), c = new THREE.Color(), q = new THREE.Quaternion();
-  let k = 0;
   for (let s = 0; s < n; s++) {
     const y = 0.12 + s * ((h - 0.2) / n);
     if (!gd) g.add(box(w - 0.08, 0.02, dd - 0.05, 'metal_branco', { y, z: 0.01 }));
     // régua de preços: no modelo do Blender vai colada na frente da aba
     g.add(box(w - 0.08, 0.035, gd ? 0.002 : 0.01, priceStripM(w - 0.08), { y: y + 0.01, z: gd ? dd / 2 - 0.0225 : dd / 2 - 0.02 }));
     for (let i = 0; i < per; i++) for (let r = 0; r < 3; r++) {
-      q.setFromEuler(new THREE.Euler(-0.08, 0, 0));
+      // cada coluna de uma arte (como no mercado); pacotes de trás um pouco mais inclinados
+      const k = designs ? Math.floor((i + s * 2) % ims.length) : 0;
+      q.setFromEuler(new THREE.Euler(-0.08 - r * 0.04, (r - 1) * 0.04, 0));
       m4.compose(new THREE.Vector3(-w / 2 + 0.1 + i * 0.15, y + 0.012, dd / 2 - 0.08 - r * 0.1), q, new THREE.Vector3(1, s === 0 ? 1.3 : 1, 1));
-      im.setMatrixAt(k, m4); im.setColorAt(k, c.set(colors[(i + s * 3) % colors.length])); k++;
+      ims[k].setMatrixAt(cnt[k], m4);
+      if (!designs) ims[k].setColorAt(cnt[k], c.set(colors[(i + s * 3) % colors.length]));
+      cnt[k]++;
     }
   }
-  g.add(im);
+  ims.forEach((m, i) => { m.count = cnt[i]; m.castShadow = true; m.instanceMatrix.needsUpdate = true; g.add(m); });
+  const im = ims[0];
+  for (const m of ims.slice(1)) ctx.interact(m, { label: 'Gôndola de snacks — escolher', icon: '🍫', action: () => ctx.services.shop?.openMenu('snacks') });
   ctx.collider(g, w, h, dd, 0, h / 2, 0);
   ctx.interact(im, { label: 'Gôndola de snacks — escolher', icon: '🍫', action: () => ctx.services.shop?.openMenu('snacks') });
   return g;
 }
+
+// artes das embalagens de snack (marcas e produtos INVENTADOS, sem marca real)
+const SNACK_ARTES = [
+  { marca: 'ONDULÊ', prod: 'Batata ondulada', sabor: 'Churrasco', c1: '#c8102e', c2: '#ffd34d', item: 'batata' },
+  { marca: 'CROC', prod: 'Amendoim', sabor: 'Japonês', c1: '#7a3b12', c2: '#ffb347', item: 'amendoim' },
+  { marca: 'MILHÃO', prod: 'Salgadinho de milho', sabor: 'Queijo', c1: '#ff7a00', c2: '#fff1d6', item: 'milho' },
+  { marca: 'POP+', prod: 'Pipoca doce', sabor: 'Caramelo', c1: '#e0387a', c2: '#ffe3f0', item: 'pipoca' },
+  { marca: 'COOKITO', prod: 'Cookies', sabor: 'Chocolate', c1: '#16336b', c2: '#9ec5ff', item: 'cookie' },
+  { marca: 'PALHITA', prod: 'Batata palha', sabor: 'Tradicional', c1: '#1d7a3a', c2: '#e8ffe0', item: 'palha' },
+];
+function snackArt(a, i) {
+  return signTexture('snack_' + i, 256, 394, (c, W, Hh) => {
+    const g = c.createLinearGradient(0, 0, W, Hh); g.addColorStop(0, a.c1); g.addColorStop(1, shade(a.c1, -0.25));
+    c.fillStyle = g; c.fillRect(0, 0, W, Hh);
+    // selagens serrilhadas (prata) em cima e embaixo
+    c.fillStyle = '#c9ccd0'; c.fillRect(0, 0, W, 26); c.fillRect(0, Hh - 26, W, 26);
+    c.fillStyle = 'rgba(0,0,0,0.25)'; for (let x = 0; x < W; x += 8) { c.fillRect(x, 0, 3, 26); c.fillRect(x, Hh - 26, 3, 26); }
+    // faixa diagonal e logotipo
+    c.save(); c.translate(W / 2, 92); c.rotate(-0.12);
+    c.fillStyle = a.c2; c.beginPath(); c.ellipse(0, 0, 118, 40, 0, 0, 7); c.fill();
+    c.fillStyle = a.c1; c.font = `900 ${a.marca.length > 6 ? 38 : 46}px ${BOLD_FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(a.marca, 0, 3);
+    c.restore();
+    c.fillStyle = '#fff'; c.font = `700 19px ${BOLD_FONT}`; c.textAlign = 'center'; c.fillText(a.prod, W / 2, 158);
+    // ilustração do produto
+    const cx = W / 2, cy = 250;
+    c.fillStyle = 'rgba(255,255,255,0.18)'; c.beginPath(); c.arc(cx, cy, 78, 0, 7); c.fill();
+    const tone = { batata: '#f2c14e', amendoim: '#c98a4b', milho: '#ffb21e', pipoca: '#fff4dc', cookie: '#8a5a2b', palha: '#f6d36b' }[a.item];
+    for (let k = 0; k < 9; k++) {
+      const ang = k * 0.7, rr = 18 + (k % 3) * 20, x = cx + Math.cos(ang) * rr, y = cy + Math.sin(ang) * rr * 0.7;
+      c.fillStyle = tone; c.strokeStyle = 'rgba(0,0,0,0.25)'; c.lineWidth = 2;
+      c.beginPath();
+      if (a.item === 'palha') c.rect(x - 22, y - 3, 44, 6);
+      else if (a.item === 'cookie') { c.arc(x, y, 18, 0, 7); }
+      else c.ellipse(x, y, 22, 15, ang, 0, 7);
+      c.fill(); c.stroke();
+      if (a.item === 'cookie') { c.fillStyle = '#3b2210'; for (let d = 0; d < 4; d++) c.fillRect(x - 8 + d * 5, y - 6 + (d % 2) * 8, 4, 4); }
+    }
+    // selo de sabor e peso
+    c.fillStyle = '#ffd400'; c.beginPath(); c.arc(W - 46, 210, 32, 0, 7); c.fill();
+    c.fillStyle = '#111'; c.font = `800 13px ${BOLD_FONT}`; c.fillText('SABOR', W - 46, 204); c.font = `800 11px ${BOLD_FONT}`; c.fillText(a.sabor.toUpperCase().slice(0, 11), W - 46, 220);
+    c.fillStyle = '#fff'; c.font = `700 16px ${BOLD_FONT}`; c.textAlign = 'left'; c.fillText('PESO LÍQ. 45 g', 18, Hh - 40);
+  });
+}
+function shade(hex, f) { const n = parseInt(hex.slice(1), 16); const ch = (v) => Math.max(0, Math.min(255, Math.round(v * (1 + f)))); return `rgb(${ch(n >> 16)},${ch((n >> 8) & 255)},${ch(n & 255)})`; }
 
 // ============================================================= MESA LOJA =====
 export function mesa_loja(d, ctx) {
@@ -644,6 +701,24 @@ export function loja_decor(d, ctx) {
     c.strokeStyle = '#2b2b2b'; c.lineWidth = 3; c.beginPath(); c.arc(420, 90, 40, 0, Math.PI); c.stroke(); c.beginPath(); c.moveTo(400, 40); c.bezierCurveTo(390, 20, 415, 15, 405, -5); c.stroke();
   });
   g.add(decal(2.0, 1.0, art, { x: x0 + 0.085, y: P + 1.8, z: -13.6, ry: Math.PI / 2 }));
+  // testeira de ripas de madeira com a placa "Shell Select" sobre as geladeiras (blender/loja_c.py)
+  const ps = assetPart('lojaC', 'painel_select', (n) => (n === 'madeira_ripas' ? Msized('madeira_carvalho', 1, 1, 1.0, Math.PI / 2) : null));
+  if (ps) {
+    const face = assetPart('lojaC', 'painel_select_face', () => {
+      const t = signTexture('placa_shell_select', 1024, 256, (c, W, Hh) => {
+        c.fillStyle = '#151515'; c.fillRect(0, 0, W, Hh);
+        G.drawPectenSign ? G.drawPectenSign(c, 150, Hh / 2, 170) : drawPecten(c, 150, Hh / 2, 170);
+        c.fillStyle = '#ffffff'; c.font = `800 118px ${BOLD_FONT}`; c.textBaseline = 'middle'; c.fillText('Shell Select', 290, Hh / 2 + 6);
+      });
+      t.flipY = false; t.needsUpdate = true;   // UV de GLB
+      const m = new THREE.MeshStandardMaterial({ map: t, roughness: 0.35, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.25 });
+      m.userData.nightGlow = 0.9;
+      return m;
+    });
+    const hp = group('testeira_select'); hp.add(ps); if (face) hp.add(face);
+    hp.position.set(-12.6, P + 2.12, z0 + 0.09);
+    g.add(hp);
+  }
   // pendentes sobre as mesas
   for (const [x, z] of [[-14.2, -15.5], [-11.8, -15.5], [-14.2, -13.95], [-11.8, -13.95]]) {
     const pe = lbPart('pendente');   // Blender: cabo, canopla, cúpula com interior claro, soquete
