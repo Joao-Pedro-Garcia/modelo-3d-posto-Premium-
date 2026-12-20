@@ -21,18 +21,29 @@ export class Wallet {
     this.cartao = { ...PADRAO, extrato: [] };   // extrato próprio (não o array do PADRAO)
     try { Object.assign(this.cartao, JSON.parse(localStorage.getItem(LS) || '{}')); } catch { /* ignore */ }
     this.reservas = new Map();   // pré-autorizações (abastecimento): id → { valor, modo }
+    // pré-autorizações que ficaram abertas (página recarregada com a bomba liberada): o banco desfaz
+    for (const [, r] of Object.entries(this.cartao.pendentes || {})) this.devolver(r.valor, r.modo);
+    this.cartao.pendentes = {};
+    this.save();
   }
-  save() { localStorage.setItem(LS, JSON.stringify(this.cartao)); }
+  save() {
+    this.cartao.pendentes = Object.fromEntries(this.reservas);
+    localStorage.setItem(LS, JSON.stringify(this.cartao));
+  }
+  // dinheiro sempre em centavos exatos
+  static cent(v) { return Math.round(v * 100) / 100; }
+  debitar(valor, modo) { if (modo === 'debito') this.cartao.saldoDebito = Wallet.cent(this.cartao.saldoDebito - valor); else this.cartao.usadoCredito = Wallet.cent(this.cartao.usadoCredito + valor); }
+  devolver(valor, modo) { this.debitar(-valor, modo); }
   get mascarado() { return '•••• •••• •••• ' + this.cartao.numero.slice(-4); }
-  disponivel(modo) { return modo === 'debito' ? this.cartao.saldoDebito : this.cartao.limiteCredito - this.cartao.usadoCredito; }
+  disponivel(modo) { return Wallet.cent(modo === 'debito' ? this.cartao.saldoDebito : this.cartao.limiteCredito - this.cartao.usadoCredito); }
   confereSenha(pin) { return pin === this.cartao.senha; }
   // reserva (pré-autorização) — devolve um id ou um erro
   reservar(valor, modo) {
-    if (valor <= 0) return { erro: 'VALOR INVÁLIDO' };
+    if (!(valor > 0)) return { erro: 'VALOR INVÁLIDO' };
     if (valor > this.disponivel(modo) + 1e-6) return { erro: modo === 'debito' ? 'SALDO INSUFICIENTE' : 'LIMITE INSUFICIENTE' };
-    const id = 'R' + Date.now().toString(36);
+    const id = 'R' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     this.reservas.set(id, { valor, modo });
-    if (modo === 'debito') this.cartao.saldoDebito -= valor; else this.cartao.usadoCredito += valor;
+    this.debitar(valor, modo);
     this.save();
     return { id };
   }
@@ -41,14 +52,15 @@ export class Wallet {
     const r = this.reservas.get(id); if (!r) return;
     this.reservas.delete(id);
     const devolve = Math.max(0, r.valor - valorFinal);
-    if (r.modo === 'debito') this.cartao.saldoDebito += devolve; else this.cartao.usadoCredito -= devolve;
+    this.devolver(devolve, r.modo);
     this.lancar(valorFinal, r.modo, descricao);
   }
   cancelar(id) { const r = this.reservas.get(id); if (r) this.capturar(id, 0, null); }
   // cobrança direta (loja)
   cobrar(valor, modo, descricao) {
+    if (!(valor > 0)) return { erro: 'VALOR INVÁLIDO' };
     if (valor > this.disponivel(modo) + 1e-6) return { erro: modo === 'debito' ? 'SALDO INSUFICIENTE' : 'LIMITE INSUFICIENTE' };
-    if (modo === 'debito') this.cartao.saldoDebito -= valor; else this.cartao.usadoCredito += valor;
+    this.debitar(valor, modo);
     this.lancar(valor, modo, descricao);
     return { ok: true };
   }

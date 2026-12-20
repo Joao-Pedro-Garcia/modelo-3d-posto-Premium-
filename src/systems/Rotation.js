@@ -101,7 +101,7 @@ export class Rotation {
     const fu = this.app.fueling, drv = this.app.driving;
     for (const v of this.vagas) {
       // jogador dirigindo este carro: a vaga espera; ao sair longe da vaga, o carro "vai embora"
-      if (drv?.active === v.id) { v.fase = 'dirigido'; continue; }
+      if (drv?.active === v.id) { if (this.movendo === v.id) this.movendo = null; v.fase = 'dirigido'; continue; }   // jogador pegou o carro (até andando)
       if (v.fase === 'dirigido') {
         const o = this.reg.objects.get(v.id);
         const longe = o && new THREE.Vector2(o.position.x, o.position.z).distanceTo(v.home) > 1.5;
@@ -142,13 +142,22 @@ export class Rotation {
     }
   }
   // jogador (a pé) na frente do carro: espera
+  // jogador (a pé ou no carro que dirige) na frente: espera
   livreFrente(v, parado) {
-    const o = this.reg.objects.get(v.id), pl = this.app.player;
-    if (!o || this.app.driving?.active) return true;
+    const o = this.reg.objects.get(v.id), drv = this.app.driving;
+    if (!o) return true;
+    const alvo = drv?.active ? (drv.active === v.id ? null : drv.g?.position) : this.app.player.pos;
+    if (!alvo) return true;
     const fwd = new THREE.Vector3(1, 0, 0).applyQuaternion(o.quaternion);
-    const rel = new THREE.Vector3(pl.pos.x - o.position.x, 0, pl.pos.z - o.position.z);
+    const rel = new THREE.Vector3(alvo.x - o.position.x, 0, alvo.z - o.position.z);
     const ahead = rel.dot(fwd), side = Math.abs(rel.cross(fwd).y);
-    return !(ahead > 0 && ahead < (parado ? 4.5 : 5.5) && side < 1.4);
+    const largura = drv?.active ? 2.2 : 1.4;   // um carro ocupa mais que uma pessoa
+    return !(ahead > 0 && ahead < (parado ? 4.5 : 5.5) + (drv?.active ? 2.3 : 0) && side < largura);
+  }
+  // pedido manual de abastecimento só com o cliente estacionado na vaga
+  podeAbastecer(pos) {
+    const v = this.vagas.find((x) => x.pos === pos);
+    return !v || v.fase === 'parado' || v.fase === 'abastecendo';
   }
   andar(v, dt) {
     const api = this.ctx.api[v.id];

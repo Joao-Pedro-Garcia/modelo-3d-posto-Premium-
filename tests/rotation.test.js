@@ -82,3 +82,47 @@ describe('rotatividade — trajetos', () => {
   });
   void ilhaPonto;
 });
+
+describe('rotatividade — jogador no meio', () => {
+  function montar2() {
+    localStorage.clear();
+    const base = new Map(ELEMENTS.map((d) => [d.id, structuredClone(d)]));
+    const objects = new Map();
+    for (const d of base.values()) if (d.id.startsWith('VEICULO_')) { const o = new THREE.Group(); o.position.set(d.pos[0], 0, d.pos[2]); objects.set(d.id, o); }
+    const app = {
+      ctx: { api: {}, elementMoved() {}, collision: { entries: [] } },
+      registry: { baseDef: (id) => base.get(id), def: (id) => base.get(id), objects, applyTransform() {} },
+      fueling: { findPump: () => 'BOMBA_001', sessions: {}, start() {} },
+      driving: { active: null, g: null }, player: { pos: new THREE.Vector3(-40, 0, -40) },
+      ui: { toast() {} }, audio: {}, time: {},
+    };
+    return { r: new Rotation(app), app, objects };
+  }
+  it('se o jogador entra num carro que estava chegando, a rotatividade não trava (outro carro pode andar)', () => {
+    const { r, app } = montar2();
+    const v = r.vagas[0];
+    r.iniciarMovimento(v, true); v.fase = 'chegando';
+    expect(r.movendo).toBe(v.id);
+    app.driving.active = v.id;
+    r.update(0.05);
+    expect(r.movendo).toBe(null);
+  });
+  it('carro da rotatividade espera se o carro que o jogador dirige está na frente', () => {
+    const { r, app, objects } = montar2();
+    const v = r.vagas.find((x) => !x.norte);
+    r.iniciarMovimento(v, false);            // saindo da vaga, de frente para o sul
+    const meu = objects.get('VEICULO_001');  // a SW4 do jogador, parada 3 m à frente
+    const o = objects.get(v.id);
+    meu.position.set(o.position.x, 0, o.position.z + 3);
+    app.driving.active = 'VEICULO_001'; app.driving.g = meu;
+    expect(r.livreFrente(v, false)).toBe(false);
+  });
+  it('não deixa pedir abastecimento numa vaga com o carro indo embora ou vazia', () => {
+    const { r } = montar2();
+    const v = r.vagas[0];
+    expect(r.podeAbastecer(v.pos)).toBe(true);
+    v.fase = 'saindo'; expect(r.podeAbastecer(v.pos)).toBe(false);
+    v.fase = 'vazio'; expect(r.podeAbastecer(v.pos)).toBe(false);
+    expect(r.podeAbastecer(1)).toBe(true);   // posição 1 não é da rotatividade
+  });
+});

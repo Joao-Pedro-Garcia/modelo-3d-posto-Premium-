@@ -199,7 +199,9 @@ export class Driving {
       if (Math.abs(this.v) > 1.5) this.audio?.click?.();
       this.v = -this.v * 0.15;   // batida: recua um pouco e para
     } else {
+      const ds = Math.hypot(nx - this.g.position.x, nz - this.g.position.z);
       this.yaw = ny; this.g.position.x = nx; this.g.position.z = nz; this.g.rotation.y = ny;
+      if (this.active === 'VEICULO_001') this.ctx.services?.fueling?.selfService?.consumir?.(ds);   // a SW4 gasta o tanque dela
       this.g.updateMatrixWorld(true);
       this.ctx.collision.refreshElement(this.active);
     }

@@ -49,6 +49,7 @@ export class Fueling {
 
   open(pumpId, posNum, fuelId) {
     if (this.selfService?.owns(posNum)) { this.selfService.onPump(pumpId, fuelId); return; }
+    if (this.rotation && !this.rotation.podeAbastecer(posNum)) { this.ui.toast('Esta vaga está sem cliente agora: o carro foi embora ou está chegando.'); return; }
     const s = this.sessions[posNum];
     if (s && s.state !== 'fim') { this.ui.fuelStatus(s); return; }
     this.ui.fuelDialog({

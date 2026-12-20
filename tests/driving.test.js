@@ -56,4 +56,12 @@ describe('direção — câmbio e freio de mão', () => {
     acelera(d, 1);
     expect(d.v).toBeGreaterThan(1);
   });
+  it('dirigir a SW4 gasta o combustível dela pelo caminho percorrido', () => {
+    let gasto = 0;
+    d.ctx.services = { fueling: { selfService: { consumir: (m) => (gasto += m) } } };
+    d.shiftTo(G[1]); d.maoChega(); acelera(d, 3);
+    const andou = Math.hypot(d.g.position.x, d.g.position.z);
+    expect(andou).toBeGreaterThan(1);
+    expect(gasto).toBeCloseTo(andou, 1);
+  });
 });

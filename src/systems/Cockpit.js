@@ -131,8 +131,7 @@ export class Cockpit {
   // ---------------------------------------------------------------- quadro a quadro
   update(dt, steer, visivel) {
     if (!this.g) return;
-    this.g.visible = visivel;
-    if (!visivel) return;
+    this.g.visible = visivel;   // escondida (câmera de fora): a mão continua o movimento, senão o câmbio trava
     // volante: segue a direção com um pouco de atraso (inércia das mãos)
     this.steerVis += (steer - this.steerVis) * Math.min(1, dt * 10);
     const ang = this.steerVis * RATIO;
@@ -161,7 +160,7 @@ export class Cockpit {
     this.cambio.rotation.set(this.gearPos.x * 5, 0, -this.gearPos.y * 5);
     this.freio.rotation.set(0, Math.PI, this.freioAng);   // alavanca para trás (punho perto do motorista)
     this.g.updateMatrixWorld(true);
-    if (this.arms) this.solveArms(rTarget, rGrip);
+    if (this.arms && visivel) this.solveArms(rTarget, rGrip);
   }
   // para onde e quanto a câmera olha durante a troca de marcha / freio de mão
   glance() {

@@ -70,7 +70,17 @@ export class CardTerminal {
     this.cx = this.canvas.getContext('2d');
     this.tex = new THREE.CanvasTexture(this.canvas); this.tex.colorSpace = THREE.SRGBColorSpace;
     this.st = { tela: 'ocioso' };
+    this.tx = 0;   // número da transação (os temporizadores só valem para a transação em que nasceram)
     this.draw();
+    // um único ouvinte de teclado, para sempre: só age com a janela da maquininha aberta e
+    // uma operação em curso; nunca rouba teclas de campos de texto nem de outras janelas
+    this._kb = (e) => {
+      if (!this.op || !this.ui.isModalOpen?.() || !String(this.ui.modal?.className || '').includes('m-pos')) return;
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || '')) return;
+      const m = { Backspace: '<', Escape: 'X', Enter: 'O', NumpadEnter: 'O', Delete: '<' }[e.key] || (/^[0-9]$/.test(e.key) ? e.key : null);
+      if (m) { e.preventDefault(); e.stopPropagation(); this.key(m); }
+    };
+    addEventListener('keydown', this._kb, true);
   }
 
   // ----------------------------------------------------------------- 3D
@@ -176,7 +186,8 @@ export class CardTerminal {
   }
   key(k) {
     const s = this.st; this.audio?.click?.();
-    if (k === 'X') { this.cancelar(); return; }
+    // depois de enviada ao banco, a transação não se cancela pela tecla (como na maquininha real)
+    if (k === 'X') { if (s.tela !== 'processando' && s.tela !== 'aprovado') this.cancelar(); return; }
     switch (s.tela) {
       case 'ocioso': if (k === 'O' && this.op) { s.tela = 'modo'; } break;
       case 'modo':
@@ -221,13 +232,16 @@ export class CardTerminal {
     }
     s.tela = 'processando'; this.draw(); this.refreshUI();
     const anim = setInterval(() => this.draw(), 200);
+    const tx = ++this.tx, op0 = this.op;
     setTimeout(() => {
       clearInterval(anim);
+      if (tx !== this.tx || this.op !== op0 || !op0) return;   // operação trocada/cancelada no meio
       const r = this.op?.reserva === false ? this.wallet.cobrar(s.valor, s.modo, this.op.titulo) : this.wallet.reservar(s.valor, s.modo);
       if (r.erro) { s.tela = 'negado'; s.msg = r.erro; this.audio?.beep?.(); this.draw(); this.refreshUI(); return; }
       s.tela = 'aprovado'; s.reservaId = r.id; this.draw(); this.refreshUI();
       this.audio?.printer?.();
       const fim = () => {
+        if (tx !== this.tx || this.op !== op0) return;
         this.showCard(null);
         const info = { valor: s.valor, modo: s.modo, forma: s.forma, reserva: s.reservaId, cheio: !!s.cheio, pagamento: (s.modo === 'debito' ? 'Cartão de débito' : 'Cartão de crédito') + (s.forma === 'nfc' ? ' (aproximação)' : ' (chip)') };
         const op = this.op; this.op = null;
@@ -244,7 +258,8 @@ export class CardTerminal {
     this.showCard(null);
     this.st = { tela: 'cancelado' }; this.draw();
     setTimeout(() => { if (this.st.tela === 'cancelado') { this.st = { tela: 'ocioso' }; this.draw(); } }, 1500);
-    this.ui.closeModal();
+    this.tx++;   // invalida temporizadores pendentes
+    if (String(this.ui.modal?.className || '').includes('m-pos')) this.ui.closeModal();
     op?.onCancelar?.();
   }
 
@@ -273,12 +288,6 @@ export class CardTerminal {
     cv.onclick = () => { verso = !verso; drawC(); }; drawC();
     b.querySelector('#pc-chip').onclick = () => this.usarCartao('chip');
     b.querySelector('#pc-nfc').onclick = () => this.usarCartao('nfc');
-    this._kb = (e) => {
-      if (!b.isConnected) { removeEventListener('keydown', this._kb); return; }
-      const m = { Backspace: '<', Escape: 'X', Enter: 'O', NumpadEnter: 'O', Delete: '<' }[e.key] || (/^[0-9]$/.test(e.key) ? e.key : null);
-      if (m) { e.preventDefault(); e.stopPropagation(); this.key(m); }
-    };
-    addEventListener('keydown', this._kb, true);
     this.refreshUI();
   }
   refreshUI(printSlip = false) {
@@ -297,7 +306,9 @@ export class CardTerminal {
       const paper = b.querySelector('.pos-paper');
       paper.innerHTML = `<b>POSTO PREMIUM</b><br>VIA DO CLIENTE<br>${p.quando.toLocaleString('pt-BR')}<br>${p.modo === 'debito' ? 'DÉBITO' : 'CRÉDITO'} ${p.forma === 'nfc' ? 'APROX.' : 'CHIP'}<br>${w.mascarado}<br><b>${p.cheio ? 'PRÉ-AUT. ' : ''}${brl(p.valor)}</b><br>AUT ${String(Math.floor(Math.random() * 1e6)).padStart(6, '0')}<br>TRANSAÇÃO APROVADA`;
       paper.classList.add('out');
-      setTimeout(() => this.ui.closeModal(), 2600);
+      clearTimeout(this._fecha);
+      // fecha só a janela da própria maquininha (o cupom ou outra janela pode ter aberto depois)
+      this._fecha = setTimeout(() => { if (String(this.ui.modal?.className || '').includes('m-pos')) this.ui.closeModal(); }, 2600);
     }
   }
 }

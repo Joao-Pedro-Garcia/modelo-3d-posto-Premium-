@@ -49,4 +49,17 @@ describe('carteira', () => {
   it('o número aparece mascarado com os 4 últimos dígitos', () => {
     expect(w.mascarado).toBe('•••• •••• •••• 4821');
   });
+  it('recarregar a página com a bomba liberada não perde o dinheiro reservado', () => {
+    w.reservar(400, 'debito');
+    expect(new Wallet().disponivel('debito')).toBe(1500);
+  });
+  it('cobrança de valor zero ou negativo é recusada', () => {
+    expect(w.cobrar(0, 'debito', 'x').erro).toBeTruthy();
+    expect(w.cobrar(-5, 'debito', 'x').erro).toBeTruthy();
+    expect(w.disponivel('debito')).toBe(1500);
+  });
+  it('centavos exatos: três cobranças de R$ 0,10 deixam R$ 1.499,70', () => {
+    for (let k = 0; k < 3; k++) w.cobrar(0.1, 'debito', 'bala');
+    expect(w.disponivel('debito')).toBe(1499.7);
+  });
 });

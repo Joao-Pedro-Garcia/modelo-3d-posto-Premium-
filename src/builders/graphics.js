@@ -45,13 +45,19 @@ export function bandTex(redFrac = 0.3) {
 
 // Textura da testeira da cobertura (projeto): amarelo + faixa vermelha + filete branco
 export function canopyFasciaTex() {
-  return signTexture('testeira_cob', 64, 512, (ctx, w, h) => {
+  return signTexture('testeira_cob', 128, 512, (ctx, w, h) => {
     // proporções medidas na foto rua02 (de cima para baixo): branco 32 %,
     // amarelo 47 %, vermelho 17 %, filete branco 4 %
     ctx.fillStyle = '#f4f4f2'; ctx.fillRect(0, 0, w, h);
     ctx.fillStyle = SHELL_YELLOW; ctx.fillRect(0, h * 0.32, w, h * 0.47);
     ctx.fillStyle = SHELL_RED; ctx.fillRect(0, h * 0.79, w, h * 0.17);
     ctx.fillStyle = '#f0f0ee'; ctx.fillRect(0, h * 0.96, w, h * 0.04);
+    // junta entre painéis de ACM (a textura cobre um painel de 1,25 m): sombra + filete claro
+    ctx.fillStyle = 'rgba(0,0,0,0.38)'; ctx.fillRect(0, 0, 1.4, h);
+    ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(1.4, 0, 1, h);
+    // leve sujeira escorrida sob a pingadeira, no branco de cima
+    const gr = ctx.createLinearGradient(0, 0, 0, h * 0.06); gr.addColorStop(0, 'rgba(90,85,75,0.18)'); gr.addColorStop(1, 'rgba(90,85,75,0)');
+    ctx.fillStyle = gr; ctx.fillRect(0, 0, w, h * 0.06);
   });
 }
 

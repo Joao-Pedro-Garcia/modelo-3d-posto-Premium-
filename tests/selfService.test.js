@@ -105,3 +105,23 @@ describe('autoatendimento — abastecer', () => {
   });
 });
 
+
+describe('autoatendimento — tanque da SW4', () => {
+  it('rodar com a SW4 gasta combustível (≈ 10 km/L) e fica guardado', () => {
+    const t = montar({ tanque: 40 });
+    t.ss.consumir(20000);                 // 20 km
+    expect(t.ss.litrosTanque).toBeCloseTo(38, 5);
+    expect(parseFloat(localStorage.getItem('posto3d.sw4.tanque'))).toBeCloseTo(38, 5);
+  });
+  it('o tanque não fica negativo', () => {
+    const t = montar({ tanque: 1 });
+    t.ss.consumir(50000);
+    expect(t.ss.litrosTanque).toBe(0);
+  });
+  it('tanque cheio: apertar o gatilho avisa que o tanque está cheio (não "valor já abastecido")', () => {
+    const t = montar({ tanque: 80 });
+    liberar(t.ss, t.wallet, 50);
+    t.ss.pegarBico('gasolina_comum'); t.ss.encaixar(); t.ss.gatilho();
+    expect(t.toasts.at(-1)).toMatch(/tanque.*cheio/i);
+  });
+});

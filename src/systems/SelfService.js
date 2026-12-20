@@ -29,6 +29,11 @@ export class SelfService {
     this._q = new THREE.Quaternion(); this._v = new THREE.Vector3();
   }
   owns(posNum) { return posNum === POS; }
+  // consumo ao dirigir a SW4 (≈ 10 km/L, cidade): metros rodados → litros a menos no tanque
+  consumir(metros) {
+    this.litrosTanque = Math.max(0, this.litrosTanque - metros / 10000);
+    localStorage.setItem(LS_TANQUE, String(this.litrosTanque));
+  }
   get pump() { return this.ctx.api[this.pumpId]; }
   get car() { return this.ctx.api[CAR]; }
 
@@ -161,7 +166,11 @@ export class SelfService {
   }
   gatilho() {
     if (this.state === 'no_tanque') {
-      if (this.litros >= this.alvo - 1e-3) { this.dica('O valor autorizado já foi abastecido. Retire o bico e devolva à bomba.'); return; }
+      if (this.litros >= this.alvo - 1e-3) {
+        const cheio = this.litrosTanque + this.litros >= TANQUE - 0.05;
+        this.dica(cheio ? 'O tanque está cheio. Retire o bico e devolva à bomba.' : 'O valor autorizado já foi abastecido. Retire o bico e devolva à bomba.');
+        return;
+      }
       this.state = 'abastecendo'; this.audio.pumpStart(this.n.nozzle.getWorldPosition(this._v));
     } else if (this.state === 'abastecendo') { this.soltar(); return; }
     this.ui.fuelStatus(this.status());

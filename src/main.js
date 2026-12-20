@@ -89,6 +89,7 @@ class App {
     this.selfService.init();
     // rotatividade de clientes nas posições 2–6
     this.rotation = new Rotation(this);
+    this.fueling.rotation = this.rotation;
     this.player.teleport([-1, 1.7, 7.5], [-4, 1.5, 0]);
     this.player.setMode('orbit');
     if (localStorage.getItem('posto3d.fps') !== '1') document.getElementById('fps').style.display = 'none';

@@ -3,6 +3,7 @@
 // placas, totem e painel de preços.
 // =============================================================================
 import * as THREE from 'three';
+import { sweepRing } from './sweep.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { box, boxB, rbox, cyl, plane, decal, group, tube, extrude, sphere, mat, loft, mergeChildren } from './helpers.js';
 import { M, Msized, emissiveFor } from '../core/Materials.js';
@@ -164,38 +165,29 @@ export function testeira(d) {
     return [nx, nz];
   });
   const P = raw.map(([x, z], i) => { const a = segN[(i - 1 + N) % N], b = segN[i]; let nx = a[0] + b[0], nz = a[1] + b[1]; const l = Math.hypot(nx, nz) || 1; nx /= l; nz /= l; return [x + nx * off, z + nz * off, nx, nz]; });
-  P.push(P[0]);
-  const pos = [], uv = [], idx = [];
-  let u = 0;
-  for (let i = 0; i < P.length; i++) {
-    if (i > 0) u += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]);
-    pos.push(P[i][0], y0, P[i][1], P[i][0], y1, P[i][1]);
-    uv.push(u, 0, u, 1);
-    if (i > 0) { const a = (i - 1) * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  geo.setIndex(idx); geo.computeVertexNormals();
-  // garante normais para fora (face frontal = externa)
-  const nrm = geo.attributes.normal;
-  if (nrm.getX(0) * P[0][2] + nrm.getZ(0) * P[0][3] < 0) {
-    for (let i = 0; i < idx.length; i += 3) { const t = idx[i + 1]; idx[i + 1] = idx[i + 2]; idx[i + 2] = t; }
-    geo.setIndex(idx); geo.computeVertexNormals();
-  }
-  const tex = G.canopyFasciaTex(); tex.wrapS = THREE.RepeatWrapping; // faixa contínua, como nas fotos da rua
+  // Testeira em ACM com espessura real (seção varrida ao longo do contorno, src/builders/sweep.js):
+  // face externa com as faixas (painéis de 1,25 m com juntas), retorno inferior de 14 cm, face
+  // interna, e no topo um rufo com pingadeira (aba de 2,5 cm que avança sobre a face).
+  const tex = G.canopyFasciaTex(); tex.wrapS = THREE.RepeatWrapping; tex.repeat.x = 1 / 1.25;   // u em metros → painel de 1,25 m
   const fasciaM = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.38, metalness: 0.05, side: THREE.FrontSide, envMapIntensity: 0.8, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0 });
   fasciaM.userData.nightGlow = 0.35;
   fasciaM.name = 'acm_testeira';
-  const band = new THREE.Mesh(geo, fasciaM);
+  const R = 0.14;   // profundidade do caixote de ACM
+  const band = new THREE.Mesh(sweepRing(P, [[off, y0], [off, y1]]), fasciaM);
   band.castShadow = true; band.receiveShadow = true;
   band.userData.nightMaterial = fasciaM;
   g.add(band);
-  const innerM = new THREE.MeshStandardMaterial({ color: 0xf1f1ee, roughness: 0.5, side: THREE.BackSide });
-  g.add(new THREE.Mesh(geo, innerM));
+  const innerM = new THREE.MeshStandardMaterial({ color: 0xf1f1ee, roughness: 0.5 });
+  const fundo = new THREE.Mesh(sweepRing(P, [[off, y0], [off - R, y0]]), innerM);            // retorno inferior (olha para baixo)
+  const interna = new THREE.Mesh(sweepRing(P, [[off - R, y1], [off - R, y0]]), innerM);     // face interna (olha para dentro)
+  const rufoM = new THREE.MeshStandardMaterial({ color: 0xe6e7e8, roughness: 0.42, metalness: 0.35 });
+  const rufo = new THREE.Mesh(sweepRing(P, [[off + 0.025, y1 - 0.04], [off + 0.025, y1 + 0.015], [off - R - 0.05, y1 + 0.045]]), rufoM);
+  const pingadeira = new THREE.Mesh(sweepRing(P, [[off + 0.025, y1 - 0.04], [off + 0.004, y1 - 0.04]]), rufoM);   // aba (olha para baixo)
+  for (const m of [fundo, interna, rufo, pingadeira]) { m.castShadow = true; m.receiveShadow = true; g.add(m); }
+  P.push(P[0]);
   // rufo superior
   const capShape = new THREE.Shape(P.slice(0, -1).map(([x, z]) => new THREE.Vector2(x, -z)));
-  const cap = new THREE.Mesh(new THREE.ShapeGeometry(capShape, 24).rotateX(-Math.PI / 2).translate(0, y1, 0), M('metal_branco'));
+  const cap = new THREE.Mesh(new THREE.ShapeGeometry(capShape, 24).rotateX(-Math.PI / 2).translate(0, y1 + 0.03, 0), M('metal_branco'));
   cap.receiveShadow = true; g.add(cap);
   // Caixote do Pecten: apoiado sobre a faixa, na quina NO, voltado para a diagonal
   // (fotos rua01/rua03). Altura ≈ 1,5 × altura da faixa; base no nível do filete
@@ -234,7 +226,8 @@ export function testeira(d) {
   g.userData.nightMaterials = [fasciaM, lbM];
   // friso LED inferior (só acende à noite)
   const ledM = emissiveFor('testeira_led', 0xffffff, 0.0);
-  const ledGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P.map(([x, z]) => new THREE.Vector3(x, y0 + 0.02, z)), true), 240, 0.015, 4, true);
+  // embutido no retorno inferior, 4 cm para dentro da face
+  const ledGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P.map(([x, z, nx, nz]) => new THREE.Vector3(x - nx * 0.04, y0 - 0.008, z - nz * 0.04)), true), 240, 0.012, 4, true);
   g.add(new THREE.Mesh(ledGeo, ledM));
   return g;
 }

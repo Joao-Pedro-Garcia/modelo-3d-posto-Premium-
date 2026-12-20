@@ -14,5 +14,10 @@ const ctx2d = new Proxy({}, {
 globalThis.document = {
   createElement: () => ({ width: 0, height: 0, getContext: () => ctx2d, style: {} }),
 };
-globalThis.addEventListener = () => {}; globalThis.removeEventListener = () => {};
+// eventos de janela de verdade (os testes disparam teclas com globalThis.__tecla)
+const ouvintes = [];
+globalThis.addEventListener = (tipo, fn, opt) => ouvintes.push({ tipo, fn, cap: !!(opt === true || opt?.capture) });
+globalThis.removeEventListener = (tipo, fn, opt) => { const cap = !!(opt === true || opt?.capture); const i = ouvintes.findIndex((o) => o.tipo === tipo && o.fn === fn && o.cap === cap); if (i >= 0) ouvintes.splice(i, 1); };
+globalThis.__ouvintes = ouvintes;
+globalThis.__tecla = (key, target = {}) => { const e = { key, code: key, target, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; }, stopPropagation() {} }; for (const o of [...ouvintes]) if (o.tipo === 'keydown') o.fn(e); return e; };
 globalThis.Path2D = class { moveTo() {} lineTo() {} closePath() {} };
