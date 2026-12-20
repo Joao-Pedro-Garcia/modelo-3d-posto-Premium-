@@ -25,8 +25,9 @@ import trocaUrl from '../assets/modelos/troca_oleo.glb?url';
 import calibUrl from '../assets/modelos/calibrador.glb?url';
 import caixaUrl from '../assets/modelos/caixa.glb?url';
 import pistaUrl from '../assets/modelos/pista.glb?url';
+import lanchUrl from '../assets/modelos/lanchonete.glb?url';
 
-const FILES = { bomba: bombaUrl, ilha: ilhaUrl, cobertura: coberturaUrl, letreiros: letreirosUrl, escA: escAUrl, escB: escBUrl, escC: escCUrl, escD: escDUrl, escE: escEUrl, lojaA: lojaAUrl, lojaB: lojaBUrl, escF: escFUrl, escG: escGUrl, auto: autoUrl, cabine: cabineUrl, lojaC: lojaCUrl, troca: trocaUrl, calib: calibUrl, caixa: caixaUrl, pista: pistaUrl };
+const FILES = { bomba: bombaUrl, ilha: ilhaUrl, cobertura: coberturaUrl, letreiros: letreirosUrl, escA: escAUrl, escB: escBUrl, escC: escCUrl, escD: escDUrl, escE: escEUrl, lojaA: lojaAUrl, lojaB: lojaBUrl, escF: escFUrl, escG: escGUrl, auto: autoUrl, cabine: cabineUrl, lojaC: lojaCUrl, troca: trocaUrl, calib: calibUrl, caixa: caixaUrl, pista: pistaUrl, lanch: lanchUrl };
 // Modelos prontos (Sketchfab, ver CREDITOS.md): cena inteira com materiais e texturas originais.
 // carro_N.glb substitui o carro da posição N; frentista.glb, os frentistas.
 const SCENE_FILES = import.meta.glob('../assets/sketchfab/*.glb', { query: '?url', import: 'default', eager: true });
@@ -39,7 +40,7 @@ const parts = new Map(); // 'arquivo/peça' → Object3D (geometria em float, tr
 function bake(mesh, rootInv) {
   const g = new THREE.BufferGeometry();
   for (const [k, a] of Object.entries(mesh.geometry.attributes)) {
-    if (k !== 'position' && k !== 'normal' && k !== 'uv') continue;   // uv em metros (madeira, escovado)
+    if (k !== 'position' && k !== 'normal' && k !== 'uv' && k !== 'color') continue;   // uv em metros (madeira, escovado); cor por vértice (comidas)
     const arr = new Float32Array(a.count * a.itemSize);
     for (let i = 0; i < a.count; i++) for (let c = 0; c < a.itemSize; c++) arr[i * a.itemSize + c] = a.getComponent(i, c);
     g.setAttribute(k, new THREE.BufferAttribute(arr, a.itemSize));

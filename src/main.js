@@ -23,6 +23,7 @@ import { Wallet } from './systems/Wallet.js';
 import { CardTerminal } from './systems/CardTerminal.js';
 import { SelfService } from './systems/SelfService.js';
 import { Rotation } from './systems/Rotation.js';
+import { Lanchonete } from './systems/Lanchonete.js';
 import { UI } from './ui/UI.js';
 import { Inspector } from './ui/Inspector.js';
 import { Compare } from './ui/Compare.js';
@@ -30,9 +31,9 @@ import { Checklist } from './ui/Checklist.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 // tipos com partes animadas (não congelar matrizes)
-const DYNAMIC = new Set(['porta', 'porta_enrolar', 'veiculo', 'frentista', 'bomba', 'geladeira', 'maquina_cafe', 'persiana', 'sanitario', 'iluminacao', 'ruas', 'entorno']);
+const DYNAMIC = new Set(['atendente', 'balcao_atendimento', 'porta', 'porta_enrolar', 'veiculo', 'frentista', 'bomba', 'geladeira', 'maquina_cafe', 'persiana', 'sanitario', 'iluminacao', 'ruas', 'entorno']);
 // tipos que não podem ter malhas mescladas (articulados/animados por inteiro)
-const NO_MERGE = new Set(['frentista', 'iluminacao', 'porta_enrolar']);
+const NO_MERGE = new Set(['atendente', 'frentista', 'iluminacao', 'porta_enrolar']);
 
 class App {
   async start() {
@@ -89,6 +90,9 @@ class App {
     this.selfService.init();
     // rotatividade de clientes nas posições 2–6
     this.rotation = new Rotation(this);
+    // lanchonete: atendente que prepara à vista e serve no balcão
+    this.lanchonete = new Lanchonete(this);
+    this.lanchonete.init(this.engine.scene);
     this.fueling.rotation = this.rotation;
     this.player.teleport([-1, 1.7, 7.5], [-4, 1.5, 0]);
     this.player.setMode('orbit');
@@ -165,6 +169,7 @@ class App {
     this.fueling.update(dt);
     this.selfService.update(dt);
     this.rotation.update(dt);
+    this.lanchonete.update(dt);
     this.time.update(dt);
     this.updateInterior(dt);
     this.audio.update(dt, this.time.state?.night);

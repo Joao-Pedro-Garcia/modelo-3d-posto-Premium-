@@ -23,19 +23,19 @@ export const GELADEIRAS = {
   energetico: ['energetico', 'energetico2', 'energetico', 'energetico2', 'energetico'],
   mix: ['isotonico', 'cerveja_zero', 'isotonico', 'refri_lata', 'agua'],
 };
+// Lanchonete: pedidos feitos à atendente, preparados à vista e servidos no balcão.
+// modelo = peça de blender/lanchonete.py; mordidas = estados até acabar (último = some)
 export const CAFE = [
-  { id: 'espresso', nome: 'Café espresso', preco: 6.5, tempo: 8 },
-  { id: 'cappuccino', nome: 'Cappuccino', preco: 9.9, tempo: 12 },
-  { id: 'latte', nome: 'Café latte', preco: 10.5, tempo: 12 },
-  { id: 'coado', nome: 'Café coado 200 ml', preco: 5.0, tempo: 5 },
+  { id: 'espresso', nome: 'Café espresso', preco: 6.5, tempo: 7, recipiente: 'xicara_espresso', pires: 'pires_p', liquido: 'liq_espresso', leite: false, nivel: 0.042, raio: 0.026 },
+  { id: 'cappuccino', nome: 'Cappuccino', preco: 9.9, tempo: 7, recipiente: 'xicara_cappuccino', pires: 'pires_g', liquido: 'liq_cappuccino', leite: true, nivel: 0.064, raio: 0.041 },
+  { id: 'cafe_leite', nome: 'Café com leite (copo americano)', preco: 7.5, tempo: 6, recipiente: 'copo_americano', pires: null, liquido: 'liq_cafe_leite', leite: true, nivel: 0.078, raio: 0.033 },
 ];
 export const SALGADOS = [
-  { id: 'pao_queijo', nome: 'Pão de queijo (porção 4 un.)', preco: 9.0 },
-  { id: 'coxinha', nome: 'Coxinha', preco: 8.5 },
-  { id: 'esfiha', nome: 'Esfiha de carne', preco: 8.0 },
-  { id: 'croissant', nome: 'Croissant presunto e queijo', preco: 12.9 },
-  { id: 'pao_frances', nome: 'Misto quente', preco: 11.0 },
-  { id: 'bolo', nome: 'Fatia de bolo', preco: 8.9 },
+  { id: 'pao_queijo', nome: 'Pão de queijo (porção 4 un.)', preco: 9.0, modelo: 'pao_queijo', qtd: 4, mordidas: ['_m1', null] },
+  { id: 'coxinha', nome: 'Coxinha de frango com requeijão', preco: 8.5, modelo: 'coxinha', qtd: 1, mordidas: ['_m1', '_m2', null] },
+  { id: 'pastel', nome: 'Pastel de carne', preco: 9.5, modelo: 'pastel', qtd: 1, mordidas: ['_m1', '_m2', null] },
+  { id: 'esfiha', nome: 'Esfiha aberta de carne', preco: 8.0, modelo: 'esfiha', qtd: 1, mordidas: ['_m1', '_m2', null] },
+  { id: 'croissant', nome: 'Croissant', preco: 12.9, modelo: 'croissant', qtd: 1, mordidas: ['_m1', '_m2', null] },
 ];
 export const SNACKS = [
   { id: 'chips', nome: 'Batata chips 80 g', preco: 9.9 },

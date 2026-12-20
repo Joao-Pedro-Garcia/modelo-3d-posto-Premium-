@@ -266,6 +266,7 @@ loja({ id: 'LOJA_SINAL_001', nome: 'Letreiro da fachada da loja (conforme foto: 
 loja({ id: 'CAFE_BALCAO_001', nome: 'Balcão de apoio do café (parede, com máquina e utensílios)', tipo: 'balcao_cafe', pos: [-7.9, P, -15.6], rot: [0, -90, 0], dims: { w: 3.2, h: 0.92, d: 0.6 }, material: 'madeira_balcao' });
 loja({ id: 'CAFE_MAQUINA_001', nome: 'Máquina de café espresso profissional (2 grupos)', tipo: 'maquina_cafe', pos: [-7.95, P + 0.92, -16.3], rot: [0, -90, 0], dims: {}, material: 'inox' });
 loja({ id: 'CAFE_ATEND_001', nome: 'Balcão de atendimento com vitrine de salgados e pão de queijo', tipo: 'balcao_atendimento', pos: [-9.45, P, -15.6], rot: [0, -90, 0], dims: { w: 2.4, h: 1.0, d: 0.62 }, material: 'madeira_balcao' });
+loja({ id: 'ATENDENTE_001', nome: 'Atendente da lanchonete (prepara os pedidos à vista)', tipo: 'atendente', pos: [-8.70, P, -16.05], rot: [0, -90, 0], dims: {}, material: 'tecido_preto', status: 'criado', fonte: ['proprietário'] });
 loja({ id: 'LOJA_CAIXA_001', nome: 'Caixa da loja (PDV) com expositor de balas', tipo: 'caixa_loja', pos: [-9.45, P, -13.95], rot: [0, -90, 0], dims: { w: 0.9, h: 1.0, d: 0.62 }, material: 'madeira_balcao' });
 loja({ id: 'CAFE_CARDAPIO_001', nome: 'Cardápio luminoso', tipo: 'cardapio', pos: [-7.6, P + 2.05, -15.6], rot: [0, -90, 0], dims: { w: 2.6, h: 0.7 }, material: 'mdf_preto' });
 loja({ id: 'GELADEIRA_001', nome: 'Refrigerador comercial 1 (águas)', tipo: 'geladeira', pos: [-14.2, P, -17.55], dims: { w: 0.78, h: 2.05, d: 0.75, bebida: 'agua' }, material: 'metal_preto' });

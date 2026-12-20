@@ -175,8 +175,15 @@ Ressalvas honestas:
 - ✅ Pista (2ª passada, `blender/pista.py`): cones ocos com faixas refletivas e corrente de elos
   amarelos/pretos, extintor 50 kg sobre carreta (válvula, manômetro, mangueira, rodas), tampas dos
   tanques em ferro fundido com relevo, moldura de cantoneira do fosso com tampa de concreto.
-- Em andamento (20/12): atendente da lanchonete (`blender/atendente.py`, Sophia CC BY + avental
-  Shell Select + caminhada retargetada) — falta modelar as comidas e programar o pedido/preparo/comer.
+- Em andamento (20/12, lanchonete — pedido "funcionária que prepara à vista e dá para comer", com /blender3d):
+  - ✅ `blender/atendente.py` → `src/assets/sketchfab/atendente.glb` (Sophia CC BY + avental + caminhada).
+  - 🔄 `blender/lanchonete.py` → `src/assets/modelos/lanchonete.glb` (salgados com 3 estados de mordida,
+    louça, pegador, jarra, líquidos). Corte da mordida com booleano exato tolerante (lento).
+  - 🔄 Código: `src/builders/atendente.js` (IK 2 ossos, mão, dedos, segurar), `src/systems/Lanchonete.js`
+    (roteiros salgado/café/recolher, comer/beber em 1ª pessoa), cardápio em `shop.config.js`.
+  - Falta: registrar ATENDENTE_001 no config + builder no index + `lanch` no Assets (com cor por vértice no
+    bake) + API da estufa (porta traseira, tirar unidade, salgados do Blender) + brew sem xícara na máquina +
+    ligar no main.js (init/update) + testes + render no navegador + commit + relatório.
 - Testes: `npm test` (vitest, 89 testes: + troca de óleo, caixa, totem/calibrador, pista) — carteira, maquininha, autoatendimento, rotatividade,
   câmbio/cabine e varredura da testeira. A revisão de código achou 2 defeitos graves e 6 importantes;
   todos corrigidos com teste antes (ver commit 9a64d45).

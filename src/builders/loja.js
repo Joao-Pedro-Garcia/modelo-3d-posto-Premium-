@@ -171,13 +171,13 @@ export function maquina_cafe(d, ctx) {
     stream.visible = k > 0.1 && k < 0.95;
     steam.forEach((s, i) => { s.visible = true; const ph = (state.t * 0.6 + i / 8) % 1; s.position.set(state.head + Math.sin(i * 7 + state.t) * 0.02, 0.24 + ph * 0.35, ESPRESSO.headZ + 0.04); s.scale.setScalar(0.6 + ph * 2); });
     steamMat.opacity = 0.25 * (1 - Math.abs(k - 0.5));
-    if (k >= 1) { state.busy = false; stream.visible = false; steam.forEach((s) => (s.visible = false)); const cb = state.onDone; state.onDone = null; cb && cb(); setTimeout(() => (cupG.visible = false), 6000); }
+    if (k >= 1) { state.busy = false; stream.visible = false; steam.forEach((s) => (s.visible = false)); const cb = state.onDone; state.onDone = null; cb && cb(); if (cupG.visible) setTimeout(() => (cupG.visible = false), 6000); }
   });
   ctx.api[d.id] = {
-    brew(seconds, onDone) {
+    brew(seconds, onDone, opts = {}) {
       if (state.busy) return false;
-      state.head = heads[Math.random() < 0.5 ? 0 : 1];
-      cupG.position.set(state.head, ESPRESSO.trayY, ESPRESSO.headZ); cupG.visible = true;
+      state.head = heads[opts.cabeca ?? (Math.random() < 0.5 ? 0 : 1)];
+      cupG.position.set(state.head, ESPRESSO.trayY, ESPRESSO.headZ); cupG.visible = !opts.semXicara;
       stream.position.set(state.head, 0.205, ESPRESSO.headZ);
       state.t = 0; state.dur = seconds; state.busy = true; state.onDone = onDone;
       ctx.services.audio?.coffee(seconds);
@@ -185,7 +185,7 @@ export function maquina_cafe(d, ctx) {
     },
     get busy() { return state.busy; },
   };
-  ctx.interact(body, { label: 'Máquina de café — pedir', icon: '☕', action: () => ctx.services.shop?.openCoffee(d.id) });
+  ctx.interact(body, { label: 'Máquina de café — pedir à atendente', icon: '☕', action: () => (ctx.services.lanchonete ? ctx.services.lanchonete.abrirCardapio() : ctx.services.shop?.openCoffee(d.id)) });
   return g;
 }
 
@@ -220,8 +220,32 @@ export function balcao_atendimento(d, ctx) {
   vit.add(box(vw, 0.02, 0.02, emissiveFor('estufa', 0xffd9a0, 2.5), { y: 0.405, z: -0.05 }));
   const heat = new THREE.PointLight(0xffb070, 0.6, 1.2, 2); heat.position.set(0, 0.35, 0); vit.add(heat);
   ctx.addRoomLight(vit, heat);
-  // salgados: pão de queijo (esferas achatadas), coxinhas (gotas), esfihas, croissants
-  // pão de queijo: bola estufada irregular, base achatada, crosta com variação de cor
+  // salgados modelados no Blender (blender/lanchonete.py), em instâncias; a atendente tira um a um
+  const unidades = {};   // modelo → [{ meshes, i, pos(local da estufa) }]
+  const m4 = new THREE.Matrix4(), qq = new THREE.Quaternion(), ee = new THREE.Euler(), vv = new THREE.Vector3(), ss = new THREE.Vector3();
+  const zero = new THREE.Matrix4().makeScale(0, 0, 0);
+  const SALG = [
+    ['pao_queijo', 24, (i) => [-vw / 2 + 0.09 + (i % 6) * 0.06 + ((i * 13) % 7) * 0.002, 0.04, -0.16 + Math.floor(i / 6) * 0.065, i * 1.7]],
+    ['coxinha', 12, (i) => [0.06 + (i % 4) * 0.08, 0.04, -0.15 + Math.floor(i / 4) * 0.08, i]],
+    ['esfiha', 8, (i) => [-vw / 2 + 0.12 + (i % 4) * 0.11, 0.206, -0.12 + Math.floor(i / 4) * 0.1, i]],
+    ['pastel', 2, (i) => [-0.14 + i * 0.105, 0.206, -0.07, Math.PI / 2]],
+    ['croissant', 6, (i) => [0.12 + (i % 3) * 0.12, 0.206, -0.11 + Math.floor(i / 3) * 0.1, i * 0.6]],
+  ];
+  let glbOk = true;
+  for (const [nome, n, f] of SALG) {
+    const pc = assetPart('lanch', nome, () => null);
+    if (!pc) { glbOk = false; break; }
+    const ims = pc.children.map((c) => { const im = new THREE.InstancedMesh(c.geometry, c.material, n); im.castShadow = true; im.receiveShadow = true; vit.add(im); return im; });
+    unidades[nome] = [];
+    for (let i = 0; i < n; i++) {
+      const [x, y, z, r] = f(i);
+      m4.compose(vv.set(x, y, z), qq.setFromEuler(ee.set(0, r, 0)), ss.set(1, 1, 1));
+      ims.forEach((im) => im.setMatrixAt(i, m4));
+      unidades[nome].push({ ims, i, m: m4.clone(), pos: new THREE.Vector3(x, y, z), fora: false });
+    }
+  }
+  if (!glbOk) {
+  // (reserva, sem o GLB) pão de queijo: bola estufada irregular, base achatada, crosta com variação de cor
   const pqGeo = (() => {
     const g2 = new THREE.IcosahedronGeometry(0.027, 3); const p = g2.attributes.position;
     for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); const n = 1 + 0.07 * Math.sin(x * 260 + z * 170) * Math.cos(y * 210); let yy = y * n * 0.88; if (yy < -0.012) yy = -0.012 - (yy + 0.012) * 0.15; p.setXYZ(i, x * n, yy, z * n); }
@@ -229,7 +253,6 @@ export function balcao_atendimento(d, ctx) {
   })();
   const pqM = new THREE.MeshStandardMaterial({ color: 0xe6b05c, roughness: 0.72 });
   const pq = new THREE.InstancedMesh(pqGeo, pqM, 24);
-  const m4 = new THREE.Matrix4(), qq = new THREE.Quaternion(), ee = new THREE.Euler(), vv = new THREE.Vector3(), ss = new THREE.Vector3();
   for (let i = 0; i < 24; i++) { const k2 = 0.9 + ((i * 37) % 10) / 45; m4.compose(vv.set(-vw / 2 + 0.09 + (i % 6) * 0.06 + ((i * 13) % 7) * 0.002, 0.042, -0.16 + Math.floor(i / 6) * 0.065), qq.setFromEuler(ee.set(0, i * 1.7, 0)), ss.set(k2, k2, k2)); pq.setMatrixAt(i, m4); pq.setColorAt(i, new THREE.Color().setHSL(0.1, 0.62, 0.55 + ((i * 7) % 5) * 0.02)); }
   pq.castShadow = true; vit.add(pq);
   // coxinha: gota com base plana (perfil torneado) e empanado irregular
@@ -258,6 +281,35 @@ export function balcao_atendimento(d, ctx) {
   const cr = new THREE.InstancedMesh(crGeo, new THREE.MeshStandardMaterial({ color: 0xc98a3a, roughness: 0.55 }), 6);
   for (let i = 0; i < 6; i++) { m4.compose(vv.set(0.12 + (i % 3) * 0.12, 0.222, -0.11 + Math.floor(i / 3) * 0.1), qq.setFromEuler(ee.set(0, i * 0.6, 0)), ss.set(1, 1, 1)); cr.setMatrixAt(i, m4); }
   cr.castShadow = true; vit.add(cr);
+  }
+  // porta traseira de correr (lado da atendente): 2 folhas de vidro temperado em perfis de alumínio
+  const ptz = -(dd - 0.06) / 2, ph = 0.36, pw = vw / 2 + 0.01;
+  const folhas = [0, 1].map((k) => {
+    const f = group('folha_' + k);
+    f.add(box(pw - 0.02, ph - 0.02, 0.005, 'vidro', { y: ph / 2 + 0.03 }));
+    for (const [x, y, w2, h2] of [[0, 0.04, pw, 0.02], [0, ph + 0.02, pw, 0.02], [-pw / 2 + 0.01, ph / 2 + 0.03, 0.02, ph], [pw / 2 - 0.01, ph / 2 + 0.03, 0.02, ph]]) f.add(box(w2, h2, 0.012, 'aluminio', { x, y }));
+    f.add(box(0.012, 0.1, 0.02, 'aluminio', { x: (k ? 1 : -1) * (pw / 2 - 0.05), y: ph / 2 + 0.03, z: -0.012 }));   // puxador
+    f.position.set((k ? 1 : -1) * (pw / 2 - 0.005), 0, ptz - 0.004 - k * 0.016);
+    f.traverse((o) => { o.userData.noMerge = true; });
+    vit.add(f); return f;
+  });
+  vit.add(box(vw, 0.012, 0.04, 'aluminio', { y: 0.034, z: ptz - 0.012 }), box(vw, 0.012, 0.04, 'aluminio', { y: ph + 0.042, z: ptz - 0.012 }));   // trilhos
+  const portaSt = { aberta: 0, alvo: 0 };
+  const xFolha0 = folhas[0].position.x;
+  ctx.onUpdate((dt) => { portaSt.aberta += (portaSt.alvo - portaSt.aberta) * Math.min(1, dt * 3.5); folhas[0].position.x = xFolha0 + portaSt.aberta * (pw - 0.06); });
+  ctx.api[d.id] = {
+    porta(abrir) { portaSt.alvo = abrir ? 1 : 0; },
+    portaMundo() { vit.updateMatrixWorld(true); return vit.localToWorld(new THREE.Vector3(folhas[0].position.x - pw / 2 + 0.05, ph / 2 + 0.03, ptz - 0.03)); },
+    // tira uma unidade (some da estufa) e devolve a posição dela no mundo; repõe em 90 s
+    tirar(nome) {
+      const l = unidades[nome]; if (!l) return null;
+      const u = [...l].reverse().find((x) => !x.fora) || l[l.length - 1];
+      u.fora = true; u.ims.forEach((im) => { im.setMatrixAt(u.i, zero); im.instanceMatrix.needsUpdate = true; });
+      setTimeout(() => { u.fora = false; u.ims.forEach((im) => { im.setMatrixAt(u.i, u.m); im.instanceMatrix.needsUpdate = true; }); }, 90000);
+      vit.updateMatrixWorld(true);
+      return vit.localToWorld(u.pos.clone());
+    },
+  };
   // etiquetas de preço
   SALGADOS.slice(0, 4).forEach((s, i) => {
     const t = signTexture('etq_' + s.id, 128, 48, (c, W, Hh) => { c.fillStyle = '#fff'; c.fillRect(0, 0, W, Hh); c.fillStyle = '#c8102e'; c.fillRect(0, 0, 6, Hh); c.fillStyle = '#111'; c.font = '600 13px sans-serif'; c.fillText(s.nome.slice(0, 16), 10, 18); c.font = '800 16px sans-serif'; c.fillText(brl(s.preco), 10, 40); });
@@ -272,7 +324,7 @@ export function balcao_atendimento(d, ctx) {
   // canudos e mexedores
   if (!ag) g.add(cyl(0.035, 0.035, 0.12, 'vidro', { x: w / 2 - 0.15, y: h + 0.06, z: -0.1 }));
   for (let i = 0; i < 8; i++) g.add(cyl(0.003, 0.003, 0.2, new THREE.MeshStandardMaterial({ color: i % 2 ? 0xffffff : 0x111111 }), { x: w / 2 - 0.15 + Math.sin(i) * 0.02, y: h + 0.12, z: -0.1 + Math.cos(i) * 0.02 }));
-  ctx.interact(glass, { label: 'Vitrine de salgados — escolher', icon: '🥐', action: () => ctx.services.shop?.openMenu('salgados') });
+  ctx.interact(glass, { label: 'Vitrine de salgados — pedir à atendente', icon: '🥐', action: () => (ctx.services.lanchonete ? ctx.services.lanchonete.abrirCardapio() : ctx.services.shop?.openMenu('salgados')) });
   return g;
 }
 

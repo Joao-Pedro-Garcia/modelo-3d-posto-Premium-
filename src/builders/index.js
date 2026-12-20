@@ -9,7 +9,8 @@ import * as officeDetail from './office_detail.js';
 import { veiculo } from './vehicles.js';
 import { frentista } from './people.js';
 import { iluminacao } from './lighting.js';
+import { atendente } from './atendente.js';
 
 export const BUILDERS = {
-  ...site, ...forecourt, ...building, ...furniture, ...office, ...officeDetail, ...loja, veiculo, frentista, iluminacao,
+  ...site, ...forecourt, ...building, ...furniture, ...office, ...officeDetail, ...loja, veiculo, frentista, iluminacao, atendente,
 };
