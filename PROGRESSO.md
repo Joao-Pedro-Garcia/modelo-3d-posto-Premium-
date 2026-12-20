@@ -154,4 +154,11 @@ Ressalvas honestas:
   - ✅ Pista (1ª passada): manchas de óleo sob as vagas, respingos junto aos bicos, marcas de pneu e
     áreas úmidas da lavagem (`piso_detalhes` em `site.js`). Ressalva: as poças não refletem o
     ambiente de verdade (só escurecem o concreto e têm brilho leve); ficaram sutis.
-  - Próximo: testeira → troca de óleo → caixa.
+  - ✅ Testeira (1ª passada): faixa agora com espessura real — face com as faixas, retorno
+    inferior de 14 cm, face interna e rufo com pingadeira (seção varrida, `src/builders/sweep.js`,
+    com teste), juntas de painéis de ACM a cada 1,25 m e leve sujeira sob a pingadeira; friso de LED
+    embutido no retorno. De longe (rua02) a diferença é pequena; de perto aparecem juntas e espessura.
+  - Próximo: troca de óleo → caixa.
+- Testes: `npm test` (vitest, 76 testes) — carteira, maquininha, autoatendimento, rotatividade,
+  câmbio/cabine e varredura da testeira. A revisão de código achou 2 defeitos graves e 6 importantes;
+  todos corrigidos com teste antes (ver commit 9a64d45).
