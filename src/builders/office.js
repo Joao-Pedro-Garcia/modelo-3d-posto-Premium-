@@ -144,7 +144,7 @@ export function deskMonitor(w = 0.54, h = 0.32, { screenTex = null, on = true } 
   });
   const sw = w - 0.014, sh = h - 0.023;
   const scr = new THREE.Mesh(new THREE.PlaneGeometry(sw, sh), new THREE.MeshStandardMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: on ? 0.75 : 0, roughness: 0.18 }));
-  scr.position.set(0, yc + 0.0045, 0.0005);
+  scr.position.set(0, yc + 0.0045, 0.0016);   // 1,1 mm à frente do painel do Blender (z = +0,45 mm): antes 0,05 mm e a tela piscava
   g.add(scr);
   g.add(box(0.006, 0.003, 0.002, emissiveFor('led_monitor', 0xffffff, 1.6), { x: w / 2 - 0.03, y: yc - h / 2 + 0.006, z: 0.0005, shadow: false }));
   mergeChildren(g);

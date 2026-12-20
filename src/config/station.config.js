@@ -141,6 +141,7 @@ parede('PAREDE_017', 'Divisa Escritório/Sala de apoio | Diretoria', 'Administra
 parede('PAREDE_018', 'Divisa Escritório | Sala de apoio (porta de vidro fumê com quadros acima)', 'Escritório', [11.8, -9.8], [11.8, -15.2], { aberturas: [{ em: 0.45, larg: 0.9, y0: 0, y1: 2.1, ref: 'PORTA_ESC_002' }], fonte: ['video01', 'video06'] });
 parede('PAREDE_019', 'Corredor de fundos — Escritório | WC / Rack', 'Escritório', [B.x1, -15.2], [B.x0, -15.2], { aberturas: [{ em: 3.6, larg: 0.8, y0: 0, y1: 2.1, ref: 'PORTA_WCESC_001' }, { em: 1.2, larg: 0.8, y0: 0, y1: 2.1, ref: 'PORTA_RACK_001' }], fonte: ['video01', 'video06'] });
 parede('PAREDE_020', 'Divisa WC funcionários | Arquivo', 'Escritório', [11.8, -15.2], [11.8, A.zFundo], { status: 'estimado' });
+parede('PAREDE_023', 'Parede de fundos Ala B — WC funcionários e Arquivo (faltava: via-se o muro e a grama por baixo)', 'Escritório', [B.x1, B.z0], [B.x0, B.z0], { h: SITE.alturaFachada - P, ext: 'pintura_branca', int: 'pintura_branca', status: 'estimado' });
 parede('PAREDE_021', 'WC da Diretoria (parede oeste — armário, frigobar e planta encostados)', 'Administração', [12.9, -9.8], [12.9, -7.4], { int: 'pintura_bege', ext: 'pintura_bege', status: 'parcial', fonte: ['video07'] });
 parede('PAREDE_022', 'WC da Diretoria (frente, porta marrom ao lado do sofá)', 'Administração', [12.9, -7.4], [B.x1, -7.4], { int: 'pintura_bege', ext: 'pintura_bege', status: 'parcial', aberturas: [{ em: 0.5, larg: 0.8, y0: 0, y1: 2.1, ref: 'PORTA_WCDIR_001' }], fonte: ['video07'] });
 

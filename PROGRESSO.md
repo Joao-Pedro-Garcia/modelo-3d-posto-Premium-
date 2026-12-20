@@ -199,6 +199,10 @@ Ressalvas honestas:
   novo da lanchonete (clicar abre o pedido); placas da fachada com espessura; placa do pão de queijo em pé
   na calçada (antes sobrepunha o painel da cervejaria no mesmo plano) e arte redesenhada.
   Conferido e mantido: divisórias do WC em porcelanato texturizado (confere com a foto 12).
+  Escritório (inspeção em render): telas dos monitores piscavam preto (imagem a 0,05 mm do painel do Blender,
+  agora 1,1 mm — vale para todos os monitores do posto); faltava a parede de fundos da Ala B (WC dos
+  funcionários e Arquivo, x 8–15, z −18): via-se o muro e uma faixa de grama no rodapé — parede acrescentada.
+  Entrega: `docs/entregas/escritorio_correcoes_antes_depois.jpg`.
   Entrega: `docs/entregas/loja_detalhes_antes_depois.jpg`.
 - Testes: `npm test` (vitest, 95 testes: + troca de óleo, caixa, totem/calibrador, pista, lanchonete) — carteira, maquininha, autoatendimento, rotatividade,
   câmbio/cabine e varredura da testeira. A revisão de código achou 2 defeitos graves e 6 importantes;
