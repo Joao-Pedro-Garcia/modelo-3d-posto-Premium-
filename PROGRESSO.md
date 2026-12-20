@@ -191,6 +191,15 @@ Ressalvas honestas:
   - Ressalvas: a mão segura objetos pela palma (sem encaixe dedo a dedo); moer/compactar o café não é
     mostrado (a máquina tem os porta-filtros fixos no modelo); o leite já está na jarra; a saia do avental é
     um pano rígido que segue o quadril (sem simulação de tecido); o jogador come sem braços visíveis.
+- 20/12 (pedido "continue detalhando o escritório e a loja"): levantamento refeito na ordem real dos
+  construtores (office_detail.js sobrepõe furniture.js) — o escritório inteiro já usa peças do Blender
+  (etapas A–G); uma etapa H feita por engano sobre versões já detalhadas foi descartada (código morto).
+  Loja: relógio de parede corrigido (o mostrador ficava no plano do fundo escuro do aro e piscava preto) e
+  refeito com números, ponteiros 3D andando com a hora do jogo e vidro; cardápio luminoso com o cardápio
+  novo da lanchonete (clicar abre o pedido); placas da fachada com espessura; placa do pão de queijo em pé
+  na calçada (antes sobrepunha o painel da cervejaria no mesmo plano) e arte redesenhada.
+  Conferido e mantido: divisórias do WC em porcelanato texturizado (confere com a foto 12).
+  Entrega: `docs/entregas/loja_detalhes_antes_depois.jpg`.
 - Testes: `npm test` (vitest, 95 testes: + troca de óleo, caixa, totem/calibrador, pista, lanchonete) — carteira, maquininha, autoatendimento, rotatividade,
   câmbio/cabine e varredura da testeira. A revisão de código achou 2 defeitos graves e 6 importantes;
   todos corrigidos com teste antes (ver commit 9a64d45).

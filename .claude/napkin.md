@@ -87,3 +87,5 @@
 18. **[2026-12-20] Retarget Mixamo (A-pose) → Renderpeople (T-pose): diferença de rotação em mundo + alinhamento da direção de cada osso até o filho**
    Do instead: q_t = q_s · q_s_rest⁻¹ · A · q_t_rest (A leva a direção de repouso do alvo à da origem); conferir em render de lado.
 19. **[2026-12-20] Testes no navegador: `pkill`/`rm -rf` param em pedido de aprovação; servir cópia nova em outra porta (www_x, 417x)**
+20. **[2026-12-20] Ordem dos construtores: em builders/index.js os módulos posteriores sobrepõem (office_detail > office > furniture)**
+   Do instead: antes de detalhar um tipo, achar o construtor EFETIVO (último módulo que exporta o nome) e conferir no render se a mudança aparece.

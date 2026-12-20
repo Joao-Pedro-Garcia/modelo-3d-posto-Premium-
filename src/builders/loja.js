@@ -384,13 +384,13 @@ export function caixa_loja(d, ctx) {
 export function cardapio(d, ctx) {
   const { w, h } = d.dims;
   const g = group('cardapio');
-  const draw = () => signTexture('cardapio_' + CAFE.map((c) => c.preco).join('_'), 1024, 280, (c, W, Hh) => {
+  const draw = () => signTexture('cardapio_' + [...CAFE, ...SALGADOS].map((c) => c.preco).join('_'), 1024, 280, (c, W, Hh) => {
     c.fillStyle = '#141414'; c.fillRect(0, 0, W, Hh);
     c.fillStyle = G.SHELL_YELLOW; c.fillRect(0, 0, W, 8);
     c.fillStyle = '#fff'; c.font = `800 34px ${BOLD_FONT}`; c.fillText('CAFÉS', 30, 56); c.fillText('SALGADOS', W / 2 + 20, 56);
     c.font = `500 24px ${SIGN_FONT}`;
     CAFE.forEach((p, i) => { c.fillStyle = '#eee'; c.fillText(p.nome, 30, 100 + i * 42); c.fillStyle = G.SHELL_YELLOW; c.textAlign = 'right'; c.fillText(brl(p.preco), W / 2 - 30, 100 + i * 42); c.textAlign = 'left'; });
-    SALGADOS.slice(0, 4).forEach((p, i) => { c.fillStyle = '#eee'; c.fillText(p.nome.slice(0, 24), W / 2 + 20, 100 + i * 42); c.fillStyle = G.SHELL_YELLOW; c.textAlign = 'right'; c.fillText(brl(p.preco), W - 30, 100 + i * 42); c.textAlign = 'left'; });
+    SALGADOS.forEach((p, i) => { c.fillStyle = '#eee'; c.fillText(p.nome.replace(/ \(.*\)| de frango com requeijão/, '').slice(0, 24), W / 2 + 20, 96 + i * 38); c.fillStyle = G.SHELL_YELLOW; c.textAlign = 'right'; c.fillText(brl(p.preco), W - 30, 96 + i * 38); c.textAlign = 'left'; });
     c.strokeStyle = '#444'; c.beginPath(); c.moveTo(W / 2, 30); c.lineTo(W / 2, Hh - 20); c.stroke();
   });
   const fg = w === 2.6 && h === 0.7 && lbPart('cardapio');   // Blender: moldura com rebaixo da tela
@@ -398,7 +398,7 @@ export function cardapio(d, ctx) {
   const t = draw();
   const m = new THREE.MeshStandardMaterial({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.55, roughness: 0.3 });
   g.add(plane(w, h, m, { y: h / 2, z: 0.021 }));
-  ctx.interact(g.children[1], { label: 'Cardápio', icon: '📋', action: () => ctx.services.shop?.openCoffee('CAFE_MAQUINA_001') });
+  ctx.interact(g.children[1], { label: 'Cardápio — fazer pedido à atendente', icon: '📋', action: () => (ctx.services.lanchonete ? ctx.services.lanchonete.abrirCardapio() : ctx.services.shop?.openCoffee('CAFE_MAQUINA_001')) });
   return g;
 }
 
@@ -781,14 +781,37 @@ export function loja_decor(d, ctx) {
     }
     g.add(sphere(0.05, emissiveFor('loja_pendente', 0xffd9a8, 3), { x, y: P + 1.97, z, seg: 10 }));
   }
-  // relógio de parede
-  const clk = dynamicTexture(128, 128);
-  const drawClk = () => { const c = clk.ctx; c.fillStyle = '#fff'; c.beginPath(); c.arc(64, 64, 62, 0, 7); c.fill(); c.strokeStyle = '#111'; c.lineWidth = 4; c.stroke(); for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; c.fillStyle = '#111'; c.fillRect(64 + Math.sin(a) * 52 - 2, 64 - Math.cos(a) * 52 - 2, 4, 4); } const t = ctx.services.time?.clock?.() || new Date(); const hh = (t.getHours() % 12) + t.getMinutes() / 60, mm = t.getMinutes(); c.lineWidth = 5; c.beginPath(); c.moveTo(64, 64); c.lineTo(64 + Math.sin(hh / 12 * Math.PI * 2) * 30, 64 - Math.cos(hh / 12 * Math.PI * 2) * 30); c.stroke(); c.lineWidth = 3; c.beginPath(); c.moveTo(64, 64); c.lineTo(64 + Math.sin(mm / 60 * Math.PI * 2) * 46, 64 - Math.cos(mm / 60 * Math.PI * 2) * 46); c.stroke(); clk.texture.needsUpdate = true; };
-  drawClk();
-  const ck = new THREE.Mesh(new THREE.CircleGeometry(0.17, 32), new THREE.MeshStandardMaterial({ map: clk.texture, roughness: 0.3 }));
-  ck.position.set(x0 + 0.09, P + 2.25, -16.6); ck.rotation.y = Math.PI / 2; g.add(ck);
-  const rk = lbPart('relogio'); if (rk) { rk.position.copy(ck.position); rk.rotation.y = Math.PI / 2; g.add(rk); }
-  let acc = 0; ctx.onUpdate((dt) => { acc += dt; if (acc > 5) { acc = 0; drawClk(); } });
+  // relógio de parede: aro do Blender (loja_b, com cavidade escura), mostrador com números 2 mm à frente
+  // do fundo da cavidade (antes ficava no mesmo plano e piscava preto), ponteiros 3D e vidro
+  const clk = dynamicTexture(256, 256);
+  {
+    const c = clk.ctx; c.fillStyle = '#fbfbf8'; c.beginPath(); c.arc(128, 128, 126, 0, 7); c.fill();
+    c.fillStyle = '#151515';
+    for (let i = 0; i < 60; i++) { const a = (i / 60) * Math.PI * 2, r0 = i % 5 ? 112 : 104; c.save(); c.translate(128, 128); c.rotate(a); c.fillRect(-(i % 5 ? 1 : 2.5), -118, i % 5 ? 2 : 5, 118 - r0); c.restore(); }
+    c.font = `700 26px ${SIGN_FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+    for (let h = 1; h <= 12; h++) { const a = (h / 12) * Math.PI * 2; c.fillText(String(h), 128 + Math.sin(a) * 84, 128 - Math.cos(a) * 84); }
+    c.font = `600 11px ${SIGN_FONT}`; c.fillStyle = '#c8102e'; c.fillText('Shell Select', 128, 170);
+    clk.texture.needsUpdate = true;
+  }
+  const relogio = group('relogio_parede');
+  relogio.position.set(x0 + 0.09, P + 2.25, -16.6); relogio.rotation.y = Math.PI / 2;
+  const rk = lbPart('relogio'); if (rk) relogio.add(rk);
+  relogio.add(plane(0.34, 0.34, new THREE.MeshStandardMaterial({ map: clk.texture, roughness: 0.35, transparent: true, alphaTest: 0.5 }), { z: 0.002 }));
+  const ponteiro = (comp, larg, esp, cor, z) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(larg, comp, esp).translate(0, comp / 2 - 0.018, 0), new THREE.MeshStandardMaterial({ color: cor, roughness: 0.4, metalness: 0.3 }));
+    m.position.z = z; m.userData.noMerge = true; relogio.add(m); return m;
+  };
+  const pH = ponteiro(0.1, 0.009, 0.0015, 0x151515, 0.0045), pM = ponteiro(0.145, 0.006, 0.0015, 0x151515, 0.0062), pS = ponteiro(0.15, 0.002, 0.001, 0xc8102e, 0.0078);
+  relogio.add(cyl(0.007, 0.007, 0.006, 'metal_preto', { z: 0.006, seg: 16 }).rotateX(Math.PI / 2));
+  const vidroRel = new THREE.Mesh(new THREE.CircleGeometry(0.17, 48), new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.02, transparent: true, opacity: 0.12, depthWrite: false }));
+  vidroRel.position.z = 0.0095; relogio.add(vidroRel);
+  g.add(relogio);
+  ctx.onUpdate(() => {
+    const t = ctx.services.time?.clock?.() || new Date();
+    const sec = t.getSeconds(), min = t.getMinutes() + sec / 60, hr = (t.getHours() % 12) + min / 60;
+    pH.rotation.z = -hr / 12 * Math.PI * 2; pM.rotation.z = -min / 60 * Math.PI * 2; pS.rotation.z = -sec / 60 * Math.PI * 2;
+    for (const p of [pH, pM, pS]) { p.matrixAutoUpdate = true; p.matrixWorldAutoUpdate = true; }   // o loja_decor é congelado; só os ponteiros andam
+  });
   // lixeiras de coleta seletiva
   const bins = group('lixeiras');
   const lx = lbPart('lixeiras');   // Blender: corpo com boca basculante vazada, aba e tampa

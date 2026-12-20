@@ -490,14 +490,32 @@ export function vitrine(d, ctx) {
   ctx.addRoomLight('vitrine', spill).userData = { nightOnly: true, intensity: 2.4, dayFactor: 0 };
   // adesivos/painéis de parceiros vistos na vitrine (foto 10) — sem marcas de terceiros
   const ad = signTexture('vitrine_cerveja', 256, 300, (c, W, Hh) => { c.fillStyle = '#1b140f'; c.fillRect(0, 0, W, Hh); c.strokeStyle = '#c9a44c'; c.lineWidth = 6; c.strokeRect(12, 12, W - 24, Hh - 24); c.fillStyle = '#c9a44c'; c.font = `700 40px serif`; c.textAlign = 'center'; c.fillText('CERVEJARIA', W / 2, Hh / 2 + 10); c.font = `400 20px serif`; c.fillText('artesanal', W / 2, Hh / 2 + 44); });
-  g.add(decal(1.05, 1.25, ad, { x: 6.0, y: 1.6, z: -0.03, ry: Math.PI }));
-  g.add(decal(1.05, 1.25, ad, { x: 6.0, y: 1.6, z: 0.012 }));
+  // placa de PVC 5 mm encostada no vidro (frente) e o mesmo painel por dentro
+  g.add(decal(1.05, 1.25, ad, { x: 6.0, y: 1.6, z: -0.03, ry: Math.PI, plate: 0.005, plateColor: 0x1b140f }));
+  g.add(decal(1.05, 1.25, ad, { x: 6.0, y: 1.6, z: 0.012, plate: 0.005, plateColor: 0x1b140f }));
   const pq = signTexture('vitrine_paoqueijo', 300, 420, (c, W, Hh) => {
     c.fillStyle = '#1c8a3c'; c.fillRect(0, 0, W, Hh);
-    c.fillStyle = '#f2c84b'; c.beginPath(); c.arc(W / 2, Hh * 0.38, 90, 0, 7); c.fill();
+    // tigela de barro com pães de queijo (sombreados), vapor — arte genérica, sem marca de terceiros
+    c.fillStyle = 'rgba(255,255,255,0.10)'; c.beginPath(); c.arc(W / 2, Hh * 0.4, 128, 0, 7); c.fill();
+    const by = Hh * 0.46;
+    c.fillStyle = '#6b3a1e'; c.beginPath(); c.ellipse(W / 2, by, 118, 34, 0, 0, Math.PI); c.lineTo(W / 2 - 118, by); c.fill();
+    c.fillStyle = '#8a4d27'; c.beginPath(); c.ellipse(W / 2, by, 118, 22, 0, 0, 7); c.fill();
+    const bolas = [[-70, -8], [-30, -14], [12, -12], [52, -8], [-50, -40], [-8, -44], [34, -40], [-28, -70], [16, -72]];
+    for (const [dx, dy] of bolas) {
+      const x = W / 2 + dx, y = by + dy, r = 27;
+      const gr = c.createRadialGradient(x - 9, y - 10, 3, x, y, r);
+      gr.addColorStop(0, '#ffe7a8'); gr.addColorStop(0.55, '#e8b45c'); gr.addColorStop(1, '#a8682a');
+      c.fillStyle = gr; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
+      c.strokeStyle = 'rgba(255,240,200,0.5)'; c.lineWidth = 2; c.beginPath(); c.arc(x - 4, y - 6, r * 0.55, 3.6, 4.8); c.stroke();
+    }
+    c.strokeStyle = 'rgba(255,255,255,0.55)'; c.lineWidth = 4;
+    for (const dx of [-30, 0, 30]) { c.beginPath(); c.moveTo(W / 2 + dx, by - 110); c.bezierCurveTo(W / 2 + dx - 14, by - 125, W / 2 + dx + 14, by - 140, W / 2 + dx, by - 158); c.stroke(); }
     c.fillStyle = '#fff'; c.font = `700 40px ${SIGN_FONT}`; c.textAlign = 'center'; c.fillText('Pão de Queijo', W / 2, Hh * 0.78); c.font = `500 26px ${SIGN_FONT}`; c.fillText('quentinho', W / 2, Hh * 0.88);
   });
-  g.add(decal(1.0, 1.4, pq, { x: 4.4 + 1.4, y: 0.75, z: 0.012 }));
+  // placa rígida em pé na calçada, 6 cm à frente do vidro (foto 10), com dois pés de apoio — antes era
+  // um adesivo no mesmo plano do painel da cervejaria e os dois piscavam onde se sobrepunham
+  g.add(decal(1.0, 1.4, pq, { x: 4.4 + 1.4, y: 0.75 + 0.02, z: 0.066, plate: 0.006, plateColor: 0x1c8a3c }));
+  for (const sx of [-0.38, 0.38]) g.add(box(0.05, 0.02, 0.22, 'metal_preto', { x: 4.4 + 1.4 + sx, y: 0.01, z: 0.1 }), box(0.03, 0.12, 0.012, 'metal_preto', { x: 4.4 + 1.4 + sx, y: 0.08, z: 0.069 }));
   return g;
 }
 
