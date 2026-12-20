@@ -601,6 +601,8 @@ function veiculoPronto(d, ctx, spec, model) {
     const m = o.material;
     // (o mapa de metal/rugosidade da paleta deixava a pintura 100 % metal e lisa: troca por valores
     // de pintura automotiva — metal 0,5, rugosidade 0,28 sob o verniz)
+    // verniz espelhado (rugosidade 0) refletia o céu branco inteiro: verniz realista
+    if (m && m.clearcoat > 0 && !m.userData.vernizOk) { m.clearcoat = Math.min(m.clearcoat, 0.6); m.clearcoatRoughness = Math.max(m.clearcoatRoughness, 0.12); m.envMapIntensity = Math.min(m.envMapIntensity ?? 1, 0.85); m.userData.vernizOk = true; }
     if (m && m.clearcoat > 0 && !m.userData.pinturaOk) { m.metalnessMap = null; m.roughnessMap = null; m.metalness = Math.min(m.metalness, 0.5); m.roughness = 0.28; m.needsUpdate = true; m.userData.pinturaOk = true; }
   });
   // a lataria é o material metálico com mais vértices: se vier 100 % metal e lisa (espelho cromado,

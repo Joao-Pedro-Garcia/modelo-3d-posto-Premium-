@@ -464,3 +464,80 @@ export function entorno(d, ctx) {
   });
   return g;
 }
+
+// ------------------------------------------------- MANCHAS E POÇAS DO PÁTIO --
+// Desgaste do concreto como nas fotos 02/03/05: manchas de óleo sob as vagas e respingos de
+// combustível junto aos bicos, marcas de pneu nas faixas de entrada das vagas e poças rasas da
+// lavagem do piso (reflexo do céu e das bombas). Duas camadas finas sobre o piso (1 e 2 mm),
+// sem colisão; gerador pseudoaleatório próprio (não altera o sorteio global do projeto).
+export function piso_detalhes(d) {
+  const { x0, x1, z0, z1 } = d.dims;
+  const W = x1 - x0, D = z1 - z0, PX = 2048, PZ = Math.round(2048 * D / W);
+  let seed = 917;
+  const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+  const toPx = (x, z) => [((x - x0) / W) * PX, ((z - z0) / D) * PZ];
+  const s = PX / W;   // px por metro
+  const blot = (c, x, z, r, a, irr = 0.35) => {   // mancha irregular (soma de discos com borda suave)
+    const [px, pz] = toPx(x, z);
+    for (let k = 0; k < 9; k++) {
+      const ang = rnd() * 6.28, dd = rnd() * r * 0.6 * s, rr = r * s * (1 - irr + rnd() * irr);
+      const cx = px + Math.cos(ang) * dd, cz = pz + Math.sin(ang) * dd;
+      const gr = c.createRadialGradient(cx, cz, 0, cx, cz, rr);
+      gr.addColorStop(0, `rgba(0,0,0,${a})`); gr.addColorStop(0.6, `rgba(0,0,0,${a * 0.6})`); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = gr; c.beginPath(); c.arc(cx, cz, rr, 0, 7); c.fill();
+    }
+  };
+  // vagas: ilhas giradas (eixo N–S); carros a ±2,6 m do eixo da ilha
+  const vagas = [];
+  for (const [ix, iz] of SITE.ilhas.pontos) for (const lado of [-1, 1]) vagas.push([ix + lado * 2.6, iz - 0.2]);
+  const stains = signTexture(null, PX, PZ, (c) => {
+    c.clearRect(0, 0, PX, PZ);
+    for (const [vx, vz] of vagas) {
+      // óleo sob o motor (frente e meio do carro) e gotejamento do câmbio
+      for (const dz of [-1.3, 1.3]) blot(c, vx + (rnd() - 0.5) * 0.4, vz + dz + (rnd() - 0.5) * 0.3, 0.35 + rnd() * 0.3, 0.42);
+      blot(c, vx + (rnd() - 0.5) * 0.3, vz + (rnd() - 0.5) * 0.5, 0.25, 0.18);
+      // marcas de pneu: faixas longas e suaves na direção da vaga (N–S), passando pelas rodas
+      for (const wx of [-0.78, 0.78]) {
+        const [px, pz] = toPx(vx + wx, vz - 5.5);
+        const [, pz2] = toPx(vx + wx, vz + 5.5);
+        const gr = c.createLinearGradient(0, pz, 0, pz2);
+        gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(0.3, 'rgba(0,0,0,0.14)'); gr.addColorStop(0.5, 'rgba(0,0,0,0.2)'); gr.addColorStop(0.7, 'rgba(0,0,0,0.14)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+        c.fillStyle = gr; c.fillRect(px - 0.11 * s, pz, 0.22 * s, pz2 - pz);
+      }
+    }
+    // respingos de combustível perto dos bicos (lados das ilhas)
+    for (const [ix, iz] of SITE.ilhas.pontos) for (const lado of [-1, 1]) for (let k = 0; k < 4; k++) blot(c, ix + lado * (0.85 + rnd() * 0.4), iz - 1.2 + rnd() * 2.4, 0.08 + rnd() * 0.12, 0.3, 0.5);
+    // manchas difusas de uso no corredor e na entrada
+    for (let k = 0; k < 40; k++) blot(c, x0 + rnd() * W, z0 + rnd() * D, 0.4 + rnd() * 1.2, 0.05, 0.6);
+  });
+  const puddles = signTexture(null, PX / 2, Math.round(PZ / 2), (c, w, h) => {
+    c.fillStyle = '#000'; c.fillRect(0, 0, w, h);   // máscara em tons de cinza (alphaMap lê o verde)
+    const sc = 0.5;
+    const poça = (x, z, rx, rz) => {
+      const [px, pz] = toPx(x, z);
+      for (let k = 0; k < 7; k++) {
+        const cx = (px + (rnd() - 0.5) * rx * s) * sc, cz = (pz + (rnd() - 0.5) * rz * s) * sc, r = (0.3 + rnd() * 0.5) * Math.max(rx, rz) * s * sc;
+        const gr = c.createRadialGradient(cx, cz, r * 0.6, cx, cz, r);
+        gr.addColorStop(0, 'rgba(255,255,255,0.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+        c.fillStyle = gr; c.beginPath(); c.ellipse(cx, cz, r, r * (rz / rx), rnd(), 0, 7); c.fill();
+      }
+    };
+    // água da lavagem: ao redor das bases das ilhas e escorrendo para a canaleta (sul)
+    for (const [ix, iz] of SITE.ilhas.pontos) { poça(ix + 1.6, iz + 2.6, 1.2, 0.6); poça(ix - 1.4, iz - 2.2, 0.9, 0.5); poça(ix + 0.2, iz + 3.4, 1.6, 0.4); }
+    for (let k = 0; k < 10; k++) poça(x0 + rnd() * W, 2.6 + rnd() * 1.6, 0.6 + rnd() * 1.0, 0.25 + rnd() * 0.3);
+    // piso ainda úmido da lavagem sob a cobertura (fotos 02/05/06): grandes áreas brilhantes
+    for (let k = 0; k < 26; k++) poça(-16 + rnd() * 24, -6 + rnd() * 10.5, 1.5 + rnd() * 2.5, 0.8 + rnd() * 1.6);
+  });
+  const g = group('piso_detalhes');
+  const geo = new THREE.PlaneGeometry(W, D); geo.rotateX(-Math.PI / 2);
+  const mSt = new THREE.MeshStandardMaterial({ color: 0x14120f, alphaMap: stains, transparent: true, opacity: 1, roughness: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 });
+  // canal alfa: a textura de manchas é preta com alfa; alphaMap lê o verde → usar a própria map
+  mSt.alphaMap = null; mSt.map = stains;
+  const st = new THREE.Mesh(geo, mSt); st.position.set((x0 + x1) / 2, 0.001, (z0 + z1) / 2); st.renderOrder = 1;
+  // (sob a cobertura o reflexo é do forro branco, não do céu azul: reflexo fraco e concreto escurecido)
+  const mPd = new THREE.MeshStandardMaterial({ color: 0x353638, alphaMap: puddles, transparent: true, opacity: 0.42, roughness: 0.22, metalness: 0.0, envMapIntensity: 0.12, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 });
+  const pd = new THREE.Mesh(geo, mPd); pd.position.set((x0 + x1) / 2, 0.002, (z0 + z1) / 2); pd.renderOrder = 2;
+  for (const m of [st, pd]) { m.receiveShadow = true; m.userData.noPick = true; m.userData.noMerge = true; }
+  g.add(st, pd);
+  return g;
+}

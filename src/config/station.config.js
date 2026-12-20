@@ -71,6 +71,7 @@ const A = SITE.alaA, B = SITE.alaB, P = SITE.pisoEdificio, H = SITE.peDireito;
 
 // =============================================================== TERRENO ====
 add({ id: 'TERRENO_001', nome: 'Piso do pátio (concreto)', tipo: 'piso_patio', ambiente: 'Pátio', pos: [0, 0, 0], dims: { x0: SITE.lote.x0, x1: SITE.lote.x1, z0: -10.6, z1: SITE.lote.z1 }, material: 'concreto_patio', status: 'parcial', fonte: ['foto02', 'foto06', 'foto09'] });
+add({ id: 'PISO_DETALHES_001', nome: 'Manchas de óleo, marcas de pneu e poças da lavagem (pátio)', tipo: 'piso_detalhes', ambiente: 'Pátio', pos: [0, 0, 0], dims: { x0: SITE.lote.x0, x1: SITE.lote.x1, z0: -10.6, z1: SITE.lote.z1 }, material: 'concreto_patio', status: 'estimado', fonte: ['foto02', 'foto03', 'foto05'] });
 add({ id: 'CALCADA_FACHADA_001', nome: 'Passeio elevado em frente à Ala A', tipo: 'passeio', ambiente: 'Pátio', pos: [0, 0, 0], dims: { x0: A.x0, x1: A.x1, z0: A.zFachada, z1: -10.6, h: P }, material: 'concreto_patio', status: 'parcial', fonte: ['foto04', 'foto07'] });
 add({ id: 'CANALETA_001', nome: 'Canaleta de drenagem com grelha', tipo: 'canaleta', ambiente: 'Pátio', pos: [9.2, 0, 0.15], dims: { w: 0.25, d: 8.3 }, material: 'metal_cinza', status: 'parcial', fonte: ['foto02', 'foto09'] });
 add({ id: 'CANALETA_002', nome: 'Canaleta de drenagem frontal', tipo: 'canaleta', ambiente: 'Pátio', pos: [-4, 0, -9.9], rot: [0, 90, 0], dims: { w: 0.25, d: 26 }, material: 'metal_cinza', status: 'estimado', fonte: ['foto07'] });

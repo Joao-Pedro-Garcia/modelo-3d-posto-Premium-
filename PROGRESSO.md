@@ -148,4 +148,10 @@ Ressalvas honestas:
 
 ## Em andamento / próximo passo exato
 
-- Ordem pedida em 19/12: conveniência (loja) → pista → testeira → troca de óleo → caixa. Em andamento: conveniência.
+- Ordem pedida em 19/12: conveniência (loja) → pista → testeira → troca de óleo → caixa.
+  - ✅ Conveniência: pacotes de snack modelados (6 artes de marcas inventadas) e testeira de ripas
+    com a placa Shell Select sobre as geladeiras (`blender/loja_c.py`).
+  - ✅ Pista (1ª passada): manchas de óleo sob as vagas, respingos junto aos bicos, marcas de pneu e
+    áreas úmidas da lavagem (`piso_detalhes` em `site.js`). Ressalva: as poças não refletem o
+    ambiente de verdade (só escurecem o concreto e têm brilho leve); ficaram sutis.
+  - Próximo: testeira → troca de óleo → caixa.
