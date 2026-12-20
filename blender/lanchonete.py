@@ -61,7 +61,7 @@ def colorir(ob, casca_fn, miolo_fn):
         for li in p.loop_indices:
             c = me.vertices[me.loops[li].vertex_index].co
             r, g, b = fn(c.x, c.z, -c.y)
-            ca.data[li].color = (r, g, b, 1.0)
+            ca.data[li].color_srgb = (r, g, b, 1.0)   # valores pensados em sRGB (cor de foto)
 
 
 def malha(ob):
@@ -72,19 +72,56 @@ def malha(ob):
 
 
 def corte(ob, cutter):
-    """como comum.cut, mas tolerante a malhas com autointerseção (relevo de casca)."""
+    """subtrai o cortador; tenta o solver rápido (FLOAT) e, se a malha sair quebrada, refaz com o
+    EXACT tolerante (autointerseção da casca com relevo)."""
     cutter.data.materials.clear(); cutter.data.materials.append(mat('miolo'))
     if 'miolo' not in [m.name for m in ob.data.materials]:
         ob.data.materials.append(mat('miolo'))
-    md = ob.modifiers.new('cut', 'BOOLEAN'); md.operation = 'DIFFERENCE'; md.solver = 'EXACT'
-    md.use_self = True; md.use_hole_tolerant = True; md.material_mode = 'TRANSFER'; md.object = cutter
-    bpy.context.view_layer.objects.active = ob
-    bpy.ops.object.modifier_apply(modifier='cut')
+    backup = ob.data.copy()
+    n0 = len(ob.data.polygons)
+    def caixa(me):
+        xs = [v.co for v in me.vertices]
+        return [min(c[i] for c in xs) for i in range(3)], [max(c[i] for c in xs) for i in range(3)]
+    b0 = caixa(ob.data)
+    for solver in ('FLOAT', 'EXACT'):
+        md = ob.modifiers.new('cut', 'BOOLEAN'); md.operation = 'DIFFERENCE'; md.solver = solver
+        if solver == 'EXACT':
+            md.use_self = True; md.use_hole_tolerant = True
+        md.material_mode = 'TRANSFER'; md.object = cutter
+        bpy.context.view_layer.objects.active = ob
+        bpy.ops.object.modifier_apply(modifier='cut')
+        me = ob.data
+        ok = len(me.polygons) > n0 * 0.5 and any(me.materials[p.material_index].name == 'miolo' for p in me.polygons)
+        if ok:   # nada pode sair da caixa do salgado original (sobras do cortador = erro do solver)
+            b1 = caixa(me)
+            ok = all(b1[0][i] >= b0[0][i] - 0.0005 and b1[1][i] <= b0[1][i] + 0.0005 for i in range(3))
+        if ok:
+            break
+        ob.data = backup.copy()
     bpy.data.objects.remove(cutter, do_unlink=True)
+    bm = bmesh.new(); bm.from_mesh(ob.data)
+    im = [i for i, m in enumerate(ob.data.materials) if m.name == 'miolo']
+    vistas = set()
+    for f in bm.faces:
+        if f.index in vistas:
+            continue
+        ilha, pilha = [], [f]
+        while pilha:
+            g = pilha.pop()
+            if g.index in vistas:
+                continue
+            vistas.add(g.index); ilha.append(g)
+            for e in g.edges:
+                for h in e.link_faces:
+                    if h.index not in vistas:
+                        pilha.append(h)
+        if all(g.material_index in im for g in ilha):
+            bmesh.ops.delete(bm, geom=ilha, context='FACES')
+    bm.to_mesh(ob.data); bm.free()
     assert len(ob.data.polygons) > 50, 'corte apagou a malha de ' + ob.name
 
 
-def mordida(ob, centro, direcao, r=0.026, n_dentes=7):
+def mordida(ob, centro, direcao, r=0.026, n_dentes=5):
     """corte de arcada: elipsoide achatado no plano da mordida + marcas de dentes no contorno.
     centro/direcao no referencial Three; direcao = de onde vem a boca (horizontal)."""
     d = Vector(direcao).normalized()
@@ -97,7 +134,7 @@ def mordida(ob, centro, direcao, r=0.026, n_dentes=7):
     for k in range(n_dentes):                    # dentes: pequenos sulcos na borda da arcada
         a = math.pi * (k / (n_dentes - 1) - 0.5) * 0.9
         p = Vector(centro) + (-d * math.cos(a) + lado * math.sin(a)) * (r * 1.12)
-        for dy in (-0.006, 0.006):
+        for dy in (0.0,):
             bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=6, radius=0.0042, location=t2b(p.x, p.y + dy, p.z))
             corte(ob, bpy.context.active_object)
     return ob
@@ -107,6 +144,7 @@ def tres_estados(construir, mord1, mord2, nome, casca_fn, miolo_fn):
     """constrói o inteiro e as versões mordidas (cada uma do zero, mesmo sorteio)."""
     for suf, ms in (('', []), ('_m1', [mord1]), ('_m2', [mord1, mord2])):
         ob = construir()
+        ob.name = nome + suf + '_tmp'
         if 'miolo' not in [m.name for m in ob.data.materials]:
             ob.data.materials.append(mat('miolo'))
         for (c, dr, r) in ms:
@@ -199,8 +237,8 @@ def pa_build():
                 h += 0.0012 * max(0, fbm((x, 0, z), 160, 2)) ** 2 * 3   # bolhas de fritura
             else:
                 h = 0.0012 + 0.0007 * math.sin((math.atan2(v, u)) * 70) ** 2   # marcas do garfo
-            top.append(bm.verts.new(t2b(x, 0.0128 + h, z)))
-            bot.append(bm.verts.new(t2b(x, 0.0128 - h * 0.92, z)))
+            top.append(bm.verts.new(t2b(x, 0.0145 + h, z)))
+            bot.append(bm.verts.new(t2b(x, 0.0145 - h * 0.92, z)))
     for i in range(N):
         for j in range(M):
             a, b, c, d = i * (M + 1) + j, (i + 1) * (M + 1) + j, (i + 1) * (M + 1) + j + 1, i * (M + 1) + j + 1
@@ -228,25 +266,25 @@ def pa_build():
 
 def pa_casca(x, y, z):
     b = max(0, fbm((x, 0, z), 160, 2))
-    return lerp3((0.95, 0.80, 0.48), (0.80, 0.56, 0.24), b * 2.2 + 0.15 * fbm((x, y, z), 400, 1))
+    return lerp3((0.93, 0.74, 0.42), (0.76, 0.50, 0.20), 0.15 + b * 2.0 + 0.12 * fbm((x, y, z), 400, 1))
 
 
 def pa_miolo(x, y, z):
     u, w = x / PA, z / PB
     s = (abs(u) ** 4 + abs(w) ** 4) ** 0.25
-    if s > 0.8 or abs(y - 0.0128) > 0.0085:
+    if s > 0.8 or abs(y - 0.0145) > 0.0085:
         return (0.96, 0.88, 0.62)                        # massa
     f = fbm((x, y, z), 500, 2)
     return lerp3((0.42, 0.25, 0.13), (0.60, 0.38, 0.20), 0.5 + f)   # carne moída
 
 
-tres_estados(pa_build, ((PA + 0.004, 0.013, 0.0), (1, 0, 0), 0.026), ((PA - 0.018, 0.013, 0.004), (1, 0, 0), 0.03), 'pastel', pa_casca, pa_miolo)
+tres_estados(pa_build, ((PA + 0.004, 0.0147, 0.0), (1, 0, 0), 0.026), ((PA - 0.018, 0.0147, 0.004), (1, 0, 0), 0.03), 'pastel', pa_casca, pa_miolo)
 
 # ============================================================ ESFIHA ABERTA (Ø 10 cm)
 def es_build():
-    ob = lathe([(0, 0), (0.042, 0), (0.05, 0.006), (0.051, 0.013), (0.047, 0.018), (0.041, 0.0145), (0.02, 0.016), (0, 0.0165)], 'casca', n=56, name='esfiha')
+    ob = lathe([(0, 0), (0.042, 0), (0.05, 0.006), (0.051, 0.013), (0.047, 0.018), (0.041, 0.0145)] + [(0.041 - k * 0.0034, 0.0148 + k * 0.00014) for k in range(1, 12)] + [(0, 0.0165)], 'casca', n=48, name='esfiha')
     bpy.context.view_layer.objects.active = ob
-    sd = ob.modifiers.new('sub', 'SUBSURF'); sd.levels = 2
+    sd = ob.modifiers.new('sub', 'SUBSURF'); sd.levels = 1
     malha(ob)
     deslocar(ob, lambda x, y, z: (0.0022 * max(0, fbm((x, y, z), 220, 2)) if math.hypot(x, z) < 0.04 and y > 0.012 else 0.0005 * fbm((x, y, z), 120, 2)))
     return ob
@@ -254,10 +292,10 @@ def es_build():
 
 def es_casca(x, y, z):
     if math.hypot(x, z) < 0.041 and y > 0.012:           # cobertura: carne, tomate e salsinha
-        f = fbm((x, y, z), 400, 2)
-        if f > 0.32:
+        f = fbm((x, y, z), 140, 2)
+        if f > 0.5:
             return (0.78, 0.16, 0.10)
-        if f < -0.42:
+        if f < -0.55:
             return (0.22, 0.45, 0.14)
         return lerp3((0.36, 0.20, 0.10), (0.55, 0.30, 0.15), 0.5 + f)
     return lerp3((0.90, 0.68, 0.36), (0.72, 0.46, 0.20), max(0, (y - 0.006) / 0.012))

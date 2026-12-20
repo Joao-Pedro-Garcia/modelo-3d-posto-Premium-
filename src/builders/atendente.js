@@ -157,12 +157,18 @@ export function atendente(d, ctx) {
     mixer.update(dt);
     root.updateMatrixWorld(true);
     // olhar (cabeça) para um ponto
-    st.olharW += ((st.olhar ? 1 : 0) - st.olharW) * Math.min(1, dt * 3);
+    // (desligado enquanto anda; limitado a ±65° para o lado e ±35° para cima/baixo, como um pescoço)
+    st.olharW += ((st.olhar && !andando ? 1 : 0) - st.olharW) * Math.min(1, dt * 3);
     if (st.olharW > 0.01 && cabeca && st.olhar) {
       const hp = wpos(cabeca, new THREE.Vector3());
-      const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(root.getWorldQuaternion(_qp)).multiplyScalar(0.5).add(hp);
-      girarOsso(pescoco || cabeca, fwd, fwd.clone().lerp(st.olhar, 0.5), st.olharW * 0.5);
-      girarOsso(cabeca, fwd, st.olhar, st.olharW * 0.5);
+      const qr = root.getWorldQuaternion(new THREE.Quaternion());
+      const loc = st.olhar.clone().sub(hp).applyQuaternion(qr.clone().invert());
+      const az = THREE.MathUtils.clamp(Math.atan2(loc.x, loc.z), -1.13, 1.13);
+      const el = THREE.MathUtils.clamp(Math.atan2(loc.y, Math.hypot(loc.x, loc.z)), -0.6, 0.45);
+      const alvo = new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).applyQuaternion(qr).multiplyScalar(0.5).add(hp);
+      const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(qr).multiplyScalar(0.5).add(hp);
+      girarOsso(pescoco || cabeca, fwd, fwd.clone().lerp(alvo, 0.5), st.olharW * 0.5);
+      girarOsso(cabeca, fwd, alvo, st.olharW * 0.5);
     }
     // braços: IK + mão + dedos, por cima da animação
     for (const s of ['r', 'l']) {
@@ -198,7 +204,7 @@ export function atendente(d, ctx) {
       if (polo) E.polo.copy(polo);
       else {
         const lateral = new THREE.Vector3(s === 'r' ? -1 : 1, 0, 0).applyQuaternion(root.getWorldQuaternion(_qp));
-        E.polo.copy(alvo).addScaledVector(lateral, 0.6).add(new THREE.Vector3(0, -0.8, 0));
+        E.polo.copy(alvo).addScaledVector(lateral, 0.25).add(new THREE.Vector3(0, -1.0, 0));   // cotovelo para baixo e pouco para fora
       }
       if (garra != null) E.garraAlvo = garra;
     },
