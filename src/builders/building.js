@@ -643,6 +643,13 @@ export function vaso_planta(d, ctx) {
 
 export function extintor_carreta(d, ctx) {
   const g = group('extintor_carreta');
+  const eg = assetPart('pista', 'extintor', () => null);   // Blender: cilindro, válvula, manômetro, mangueira, carreta, rodas
+  if (eg) {
+    g.add(eg, box(0.5, 0.01, 0.5, 'pintura_amarela', { y: 0.005 }));
+    eg.position.y = 0.01;   // apoiado sobre a demarcação pintada
+    ctx.collider(g, 0.5, 1.4, 0.5, 0, 0.7, -0.1);
+    return g;
+  }
   g.add(new THREE.Mesh(new THREE.LatheGeometry([[0, 0], [0.16, 0], [0.17, 0.03], [0.17, 0.85], [0.12, 0.95], [0.04, 1.0], [0, 1.0]].map(([a, b]) => new THREE.Vector2(a, b)), 24), M('pintura_vermelha')));
   g.children[0].position.y = 0.18; g.children[0].castShadow = true;
   g.add(tube([[0, 1.2, -0.05], [0, 1.25, -0.2], [0, 1.0, -0.28]], 0.012, 'metal_preto', { seg: 10, radial: 5 }));
@@ -668,6 +675,35 @@ export function cones(d, ctx) {
     return c;
   };
   const pts = [[0, 0.4], [1.1, 0.4], [2.2, 0.35]];
+  const coneGlb = assetPart('pista', 'cone', () => null);
+  if (coneGlb) {
+    // Blender: corpo oco, faixas refletivas em relevo, base de borracha, argola no topo
+    pts.forEach(([x, z], i) => { const c = i ? coneGlb.clone() : coneGlb; c.position.set(x, 0, z); g.add(c); });
+    // corrente plástica de elos amarelos/pretos alternados, em catenária entre as argolas (y 0,755)
+    const elo = assetPart('pista', 'elo', () => null);
+    if (elo) {
+      const geo = elo.children[0].geometry;
+      const cores = [new THREE.MeshStandardMaterial({ color: 0xe2b400, roughness: 0.45 }), new THREE.MeshStandardMaterial({ color: 0x151515, roughness: 0.5 })];
+      const inst = cores.map((m) => new THREE.InstancedMesh(geo, m, 80));
+      const cnt = [0, 0], m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), qa = new THREE.Quaternion(), e = new THREE.Vector3(1, 1, 1);
+      let k = 0;
+      for (let s = 0; s < pts.length - 1; s++) {
+        const a = new THREE.Vector3(pts[s][0], 0.75, pts[s][1]), b = new THREE.Vector3(pts[s + 1][0], 0.75, pts[s + 1][1]);
+        const L = a.distanceTo(b), n = Math.round(L / 0.046);
+        for (let j = 0; j < n; j++) {
+          const t0 = (j + 0.5) / n, t1 = (j + 0.6) / n;
+          const p0 = a.clone().lerp(b, t0); p0.y -= Math.sin(t0 * Math.PI) * 0.17;
+          const p1 = a.clone().lerp(b, t1); p1.y -= Math.sin(t1 * Math.PI) * 0.17;
+          q.setFromUnitVectors(new THREE.Vector3(1, 0, 0), p1.sub(p0).normalize());
+          qa.setFromAxisAngle(new THREE.Vector3(1, 0, 0), (k % 2) * Math.PI / 2);   // elos cruzados
+          m4.compose(p0, q.clone().multiply(qa), e);
+          const c = k % 2; inst[c].setMatrixAt(cnt[c]++, m4); k++;
+        }
+      }
+      inst.forEach((im, i) => { im.count = cnt[i]; im.castShadow = true; g.add(im); });
+      return g;
+    }
+  }
   pts.forEach(([x, z]) => g.add(cone(x, z)));
   // corrente amarela/preta entre os cones (foto 07)
   const chainPts = [];

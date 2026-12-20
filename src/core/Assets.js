@@ -24,8 +24,9 @@ import lojaCUrl from '../assets/modelos/loja_c.glb?url';
 import trocaUrl from '../assets/modelos/troca_oleo.glb?url';
 import calibUrl from '../assets/modelos/calibrador.glb?url';
 import caixaUrl from '../assets/modelos/caixa.glb?url';
+import pistaUrl from '../assets/modelos/pista.glb?url';
 
-const FILES = { bomba: bombaUrl, ilha: ilhaUrl, cobertura: coberturaUrl, letreiros: letreirosUrl, escA: escAUrl, escB: escBUrl, escC: escCUrl, escD: escDUrl, escE: escEUrl, lojaA: lojaAUrl, lojaB: lojaBUrl, escF: escFUrl, escG: escGUrl, auto: autoUrl, cabine: cabineUrl, lojaC: lojaCUrl, troca: trocaUrl, calib: calibUrl, caixa: caixaUrl };
+const FILES = { bomba: bombaUrl, ilha: ilhaUrl, cobertura: coberturaUrl, letreiros: letreirosUrl, escA: escAUrl, escB: escBUrl, escC: escCUrl, escD: escDUrl, escE: escEUrl, lojaA: lojaAUrl, lojaB: lojaBUrl, escF: escFUrl, escG: escGUrl, auto: autoUrl, cabine: cabineUrl, lojaC: lojaCUrl, troca: trocaUrl, calib: calibUrl, caixa: caixaUrl, pista: pistaUrl };
 // Modelos prontos (Sketchfab, ver CREDITOS.md): cena inteira com materiais e texturas originais.
 // carro_N.glb substitui o carro da posição N; frentista.glb, os frentistas.
 const SCENE_FILES = import.meta.glob('../assets/sketchfab/*.glb', { query: '?url', import: 'default', eager: true });

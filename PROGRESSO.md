@@ -172,6 +172,11 @@ Ressalvas honestas:
   (`blender/calibrador.py`) colado ao totem, 3 cm de folga, recuado atrás da placa de saída.
   Estimado: medidas do calibrador e alturas exatas dos painéis (lidas em proporção pela foto).
   O preço S-10 6,68 também vale para as bombas e para o painel de preços (linha Diesel).
-- Testes: `npm test` (vitest, 85 testes: + troca de óleo, caixa, totem/calibrador) — carteira, maquininha, autoatendimento, rotatividade,
+- ✅ Pista (2ª passada, `blender/pista.py`): cones ocos com faixas refletivas e corrente de elos
+  amarelos/pretos, extintor 50 kg sobre carreta (válvula, manômetro, mangueira, rodas), tampas dos
+  tanques em ferro fundido com relevo, moldura de cantoneira do fosso com tampa de concreto.
+- Em andamento (20/12): atendente da lanchonete (`blender/atendente.py`, Sophia CC BY + avental
+  Shell Select + caminhada retargetada) — falta modelar as comidas e programar o pedido/preparo/comer.
+- Testes: `npm test` (vitest, 89 testes: + troca de óleo, caixa, totem/calibrador, pista) — carteira, maquininha, autoatendimento, rotatividade,
   câmbio/cabine e varredura da testeira. A revisão de código achou 2 defeitos graves e 6 importantes;
   todos corrigidos com teste antes (ver commit 9a64d45).

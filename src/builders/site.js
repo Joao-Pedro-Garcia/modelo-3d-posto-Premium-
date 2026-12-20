@@ -8,6 +8,8 @@ import { rand, signTexture, BOLD_FONT, wornPaint } from '../core/Textures.js';
 import { treesInstanced, palm, shrub } from './vegetation.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { SITE } from '../config/station.config.js';
+import { assetPart } from '../core/Assets.js';
+const pistaPart = (n) => assetPart('pista', n, () => null);   // blender/pista.py (materiais do próprio GLB)
 
 // ------------------------------------------------------------- PISO PÁTIO ---
 export function piso_patio(d, ctx) {
@@ -94,6 +96,13 @@ export function tampas_tanque(d) {
   const cores = [0xc8102e, 0xf2c200, 0x1f4fa8, 0xe8e8e8, 0x2b8a3e];
   for (let i = 0; i < n; i++) {
     const x = (i - (n - 1) / 2) * passo;
+    // Blender: ferro fundido com relevo em losangos, faixa lisa, rasgos de içamento, aro (r = 0,34)
+    const tg = r === 0.34 && pistaPart('tampa_tanque');
+    if (tg) {
+      tg.position.x = x; tg.rotation.y = i * 0.9; g.add(tg);
+      g.add(plane(0.12, 0.05, new THREE.MeshStandardMaterial({ color: cores[i % cores.length], roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -2 }), { x, y: 0.0082, z: -(r + 0.035), rx: -Math.PI / 2 }));
+      continue;
+    }
     g.add(cyl(r + 0.07, r + 0.07, 0.012, ring, { x, y: 0.006, seg: 32 }));
     g.add(cyl(r, r, 0.016, iron, { x, y: 0.01, seg: 32 }));
     // relevo antiderrapante (anéis concêntricos + nervuras radiais)
@@ -113,6 +122,12 @@ export function tampas_tanque(d) {
 export function tampa_piso(d) {
   const { w, d: dd } = d.dims;
   const g = group('tampa');
+  const fr = w === 1.4 && dd === 3.2 && pistaPart('moldura_fosso');
+  if (fr) {
+    // foto 07: tampa de concreto (mesma textura do piso) em moldura de cantoneira, duas folhas
+    g.add(box(w - 0.03, 0.005, dd - 0.03, Msized('concreto_patio', w, dd, 4), { y: 0.0025, shadow: false }), fr);
+    return g;
+  }
   const steel = new THREE.MeshStandardMaterial({ color: 0x6d6f70, metalness: 0.85, roughness: 0.45 });
   g.add(box(w, 0.012, dd, steel, { y: 0.006, shadow: false }));
   for (const [x, z, a, b] of [[0, -dd / 2, w + 0.06, 0.04], [0, dd / 2, w + 0.06, 0.04], [-w / 2, 0, 0.04, dd], [w / 2, 0, 0.04, dd]]) g.add(box(a, 0.016, b, 'metal_preto', { x, y: 0.008, z, shadow: false }));

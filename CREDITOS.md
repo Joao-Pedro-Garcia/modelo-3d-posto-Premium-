@@ -50,3 +50,13 @@ preso ao osso da cabeça, malha reduzida de 89 mil para 30 mil faces, mantidas s
 
 Alterações nos braços: texturas em WebP 1024 px e malha comprimida; no site, os ossos são
 posicionados por IK de dois ossos (mãos no volante, na manopla e no freio de mão).
+
+## Conveniência (lanchonete)
+
+| Uso no posto | Modelo | Autor | Link | Licença |
+|---|---|---|---|---|
+| Atendente da lanchonete | Sophia Animated 003 - Animated 3D Woman | renderpeople | https://sketchfab.com/3d-models/dc448c3be0e74f96a55fb475a13433cf | CC BY 4.0 |
+
+Alterações (`blender/atendente.py`): avental Shell Select modelado sobre o corpo (sarja preta,
+debrum vermelho, bordados, bolso, alça e laço) com pesos de pele; caminhada retargetada da animação
+do frentista (Mapontes v2, CC BY 4.0); textura reduzida para 1024 px em WebP e malha comprimida.
