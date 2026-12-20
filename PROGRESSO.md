@@ -208,6 +208,28 @@ Ressalvas honestas:
   montantes e travessas com friso, canal do vidro de 16 mm e guarnições (o vidro entra 1 cm no canal).
   Entrega: `docs/entregas/loja_letreiro_vitrine_antes_depois.jpg`.
   Entrega: `docs/entregas/loja_detalhes_antes_depois.jpg`.
-- Testes: `npm test` (vitest, 95 testes: + troca de óleo, caixa, totem/calibrador, pista, lanchonete) — carteira, maquininha, autoatendimento, rotatividade,
+- 20/12 (pedido "está muito travado… faz ficar lisinho sem perder nenhuma qualidade" — celular e computador):
+  medido no navegador (Chromium/SwiftShader, 1920×1080, qualidade alta), chamadas de desenho por quadro:
+  pátio 10 516 → 4 363; vista geral 13 656 → 5 946; loja 5 629 → 742; café 9 866 → 3 134; escritório
+  8 160 → 2 541; totem 5 668 → 805; noite 9 046 → 4 392. Qualidade baixa (celular), pátio: passada principal
+  3 171 → 2 435 e sombra 2 385 → ~20.
+  - `src/core/CacheSombras.js`: o mapa de sombra (sol e focos da cobertura) guarda as peças paradas e só
+    redesenha o que se move; antes era a cena inteira a cada quadro — e duas vezes no modo alta (a passada do
+    GTAO chamava o render de novo). Imagem idêntica pixel a pixel (comparado ligando/desligando no navegador).
+  - `src/core/LotesEstaticos.js`: peças paradas de elementos diferentes com o mesmo material → uma malha por
+    material e célula de 8 m (paredes, pisos, forros, móveis); originais continuam na cena (clique, piso e
+    colisão); se alguma muda (porta de armário, descarga…), o lote se desfaz antes do desenho do mesmo quadro.
+  - `src/core/Mesclagem.js`: faces de malhas multimaterial e materiais que só diferem na repetição da textura
+    entram na mesclagem; `src/core/InstanciasRigidas.js`: os 16 bicos de cada bomba como instâncias.
+  - Interação: pré-filtro por esfera (sem raycast em tudo a cada 0,1 s); lista do GTAO em cache.
+  - Conferido: antes × depois em 7 vistas a 1920×1080 com tempo congelado (o mesmo build renderizado duas
+    vezes dá 0 pixel de diferença): diferença média 0,16–0,41 de 255, só em pixels de borda e no grão do AO
+    (arredondamento das malhas juntadas); pior bloco 12×12 ≤ 8,7 de 255 — nenhum objeto sumiu ou mudou.
+    Simulação de 60 s com descargas, armários e frentistas abastecendo: imagem com lotes+cache = sem eles.
+    Memória estável (heap e geometrias iguais em 240 quadros). Entrega: `docs/entregas/desempenho_antes_depois.jpg`.
+  - Não conferido: FPS em celular e computador reais (aqui só há GPU em software; medi chamadas de desenho e
+    triângulos, não quadros por segundo). Não mexido (mudaria a imagem): carros do Sketchfab (~100 chamadas
+    cada, um material por peça), luzes de área e o GTAO.
+- Testes: `npm test` (vitest, 119 testes: + cache de sombra, lotes, mesclagem, instâncias, + troca de óleo, caixa, totem/calibrador, pista, lanchonete) — carteira, maquininha, autoatendimento, rotatividade,
   câmbio/cabine e varredura da testeira. A revisão de código achou 2 defeitos graves e 6 importantes;
   todos corrigidos com teste antes (ver commit 9a64d45).
