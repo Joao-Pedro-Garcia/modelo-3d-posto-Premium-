@@ -15,11 +15,11 @@ comum.MAT_DEF.update({
 })
 
 # ------------------------------------------------------------------ totem (w 1,9 · h 7,2 · d 0,6; corpo a partir de y 0,45)
-W, H, D, BASE = 1.9, 7.2, 0.6, 0.45
+W, H, D, BASE = 1.9, 5.0, 0.6, 0.45   # altura refeita em 20/12: corpo ≈ 2,4 × a largura (fotos 06/09)
 # layout pelas fotos 06/09 e pela foto do proprietário (19/12): caixa da concha ocupa ~45 % de cima;
 # abaixo: Gasolina Comum, Diesel S-10, faixa V-Power e Shell Box (alturas = forecourt.js → TOTEM_Y)
-TOTEM_LINHAS = (3.82, 3.08)
-TOTEM_JUNTAS = (4.16, 3.45, 2.70, 1.93, 1.10)
+TOTEM_LINHAS = (2.70, 2.24)
+TOTEM_JUNTAS = (2.95, 2.47, 2.00, 1.47, 0.97)
 T = []
 corpo = box(W, H - BASE - 0.03, D, 0, BASE + (H - BASE - 0.03) / 2, 0, 'acm_branco', 0.004, name='corpo_totem')
 # juntas reais entre os painéis de ACM (rasgo de 6 mm, 3 mm de fundo) nas duas faces
@@ -44,7 +44,7 @@ def bezel(x, y, z, s, w, h, t=0.022):
 for s in (-1, 1):
     z = s * (D / 2 + 0.004)
     for yr in TOTEM_LINHAS:
-        T.append(bezel(s * W * 0.23, yr, z, s, W * 0.42, 0.5))
+        T.append(bezel(s * W * 0.23, yr, z, s, W * 0.42, 0.36))
 join(T, 'totem_corpo')
 
 # ------------------------------------------------------------------ painel de preços (w 1,45 · h 2,4 · d 0,4; y 0,45…2,85)

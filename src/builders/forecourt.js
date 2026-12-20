@@ -895,12 +895,12 @@ export function totem(d, ctx) {
   // Layout pelas fotos 06/09 e pela foto do proprietário (19/12): a caixa da concha ocupa ~45 %
   // de cima; abaixo, Gasolina Comum (em cima) e Diesel S-10 (embaixo) — ordem e preços informados
   // pelo proprietário —, faixa vermelha Shell V-Power e painel Shell Box. Alturas = blender/letreiros.py.
-  const Y = { concha: 5.85, nome: 4.45, linhas: [3.82, 3.08], vpower: 2.33, box: 1.52, juntas: [4.16, 3.45, 2.70, 1.93, 1.10] };
+  const Y = { concha: 4.1, nome: 3.16, linhas: [2.70, 2.24], vpower: 1.74, box: 1.23, juntas: [2.95, 2.47, 2.00, 1.47, 0.97] };
   // concha no topo (caixa luminosa): face branca + Pecten em RELEVO nos dois lados
   const pm = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.25, clearcoat: 0.5, emissive: 0xffffff, emissiveIntensity: 0.1 });
   pm.userData.nightGlow = 0.8;
   for (const s of [-1, 1]) {
-    const p = plane(w * 0.92, 2.3, pm, { y: 5.9, z: s * (dd / 2 + 0.003), ry: s > 0 ? 0 : Math.PI }); g.add(p);
+    const p = plane(w * 0.92, 1.6, pm, { y: 4.15, z: s * (dd / 2 + 0.003), ry: s > 0 ? 0 : Math.PI }); g.add(p);
     const emb = pectenEmblem(w * 0.66);
     emb.position.set(0, Y.concha, s * (dd / 2 + 0.004)); emb.rotation.y = s > 0 ? 0 : Math.PI;
     g.add(emb);
@@ -914,19 +914,19 @@ export function totem(d, ctx) {
   const leds = [];
   for (const s of [-1, 1]) {
     const z = s * (dd / 2 + 0.004), ry = s > 0 ? 0 : Math.PI, sx = s;
-    g.add(decal(w * 0.9, 0.42, nameT, { y: Y.nome, z, ry }));
+    g.add(decal(w * 0.9, 0.3, nameT, { y: Y.nome, z, ry }));
     for (const r of rows) {
-      g.add(decal(w * 0.46, 0.62, totemLabelTex(r.label), { x: -sx * w * 0.24, y: r.y, z, ry }));
+      g.add(decal(w * 0.46, 0.4, totemLabelTex(r.label), { x: -sx * w * 0.24, y: r.y, z, ry }));
       const dt = dynamicTexture(256, 128);
-      const led = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.42, 0.5), new THREE.MeshStandardMaterial({ map: dt.texture, emissive: 0xffffff, emissiveMap: dt.texture, emissiveIntensity: 0.9 }));
+      const led = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.42, 0.36), new THREE.MeshStandardMaterial({ map: dt.texture, emissive: 0xffffff, emissiveMap: dt.texture, emissiveIntensity: 0.9 }));
       led.position.set(sx * w * 0.23, r.y, z); led.rotation.y = ry;
       g.add(led);
-      if (!glb) ledFrame(g, sx * w * 0.23, r.y, z, s, w * 0.42, 0.5);
+      if (!glb) ledFrame(g, sx * w * 0.23, r.y, z, s, w * 0.42, 0.36);
       leds.push({ dt, fuel: r.fuel });
     }
     // faixa vermelha Shell V-Power
     const vp = signTexture('totem_vp', 512, 160, (c, W, H) => { c.fillStyle = G.SHELL_RED; c.fillRect(0, 0, W, H); c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `600 ${H * 0.28}px ${SIGN_FONT}`; c.fillText('Shell', W * 0.42, H * 0.32); c.font = `700 ${H * 0.42}px ${SIGN_FONT}`; c.fillText('V-Power', W * 0.48, H * 0.7); });
-    g.add(decal(w * 0.92, 0.55, vp, { y: Y.vpower, z, ry }));
+    g.add(decal(w * 0.92, 0.46, vp, { y: Y.vpower, z, ry }));
     // painel Shell Box (app de pagamento): fundo branco, letras azul-escuras
     const sb = signTexture('totem_shellbox', 512, 160, (c, W, H) => {
       c.fillStyle = '#fbfbf9'; c.fillRect(0, 0, W, H);
@@ -935,7 +935,7 @@ export function totem(d, ctx) {
       c.fillStyle = G.SHELL_RED; c.beginPath(); c.arc(W * 0.88, H * 0.3, H * 0.1, 0, Math.PI * 2); c.fill();
       c.fillStyle = '#fff'; c.font = `700 ${H * 0.13}px ${SIGN_FONT}`; c.fillText('P', W * 0.88, H * 0.31);
     });
-    g.add(decal(w * 0.92, 0.55, sb, { y: Y.box, z, ry }));
+    g.add(decal(w * 0.92, 0.46, sb, { y: Y.box, z, ry }));
     // juntas de sombra entre os painéis de ACM (faixas horizontais escuras)
     if (!glb) for (const yj of Y.juntas) g.add(box(w - 0.02, 0.008, 0.004, new THREE.MeshStandardMaterial({ color: 0x8b8e90, roughness: 0.7 }), { y: yj, z: z - s * 0.0015, shadow: false }));
   }
@@ -946,8 +946,8 @@ export function totem(d, ctx) {
   g.userData.nightMaterials = [pm];
   // as faces luminosas iluminam o entorno (área do tamanho da face, só à noite)
   for (const s of [-1, 1]) {
-    const al = new THREE.RectAreaLight(0xf4f6ff, 0, w * 0.9, 4.4);
-    al.position.set(0, 3.9, s * (dd / 2 + 0.05)); al.rotation.y = s > 0 ? Math.PI : 0; al.rotateX(-0.25);
+    const al = new THREE.RectAreaLight(0xf4f6ff, 0, w * 0.9, 3.6);
+    al.position.set(0, 2.9, s * (dd / 2 + 0.05)); al.rotation.y = s > 0 ? Math.PI : 0; al.rotateX(-0.25);
     g.add(al);
     ctx.addRoomLight('totem', al).userData = { nightOnly: true, intensity: 1.6, dayFactor: 0 };
   }

@@ -158,7 +158,20 @@ Ressalvas honestas:
     inferior de 14 cm, face interna e rufo com pingadeira (seção varrida, `src/builders/sweep.js`,
     com teste), juntas de painéis de ACM a cada 1,25 m e leve sujeira sob a pingadeira; friso de LED
     embutido no retorno. De longe (rua02) a diferença é pequena; de perto aparecem juntas e espessura.
-  - Próximo: troca de óleo → caixa.
-- Testes: `npm test` (vitest, 76 testes) — carteira, maquininha, autoatendimento, rotatividade,
+  - ✅ Troca de óleo (`blender/troca_oleo.py`): armário de aço 3 × 4 portas com venezianas furadas,
+    tambor de 200 L com frisos, bombona de 20 L com alça moldada e coletor de óleo usado sobre rodízios.
+  - ✅ Caixa (`blender/caixa.py`): bancada e retorno de granito com saia e passa-cabo, frente de MDF
+    com juntas (antes atravessava o retorno), mesa com gavetas e painel de apoio (o tampo ficava em
+    balanço e o gabinete 2 cm no ar), armário aéreo com portas de vidro de correr, impressora
+    térmica, bobinas em prateleira de aço (flutuavam), prateleira sob o monitor do CFTV (estava no
+    ar), roteador, câmera dome; multifuncional = a mesma do escritório; bloco de notas com espessura.
+- Pedido de 19/12 (foto do proprietário): totem refeito e BAIXADO de 7,2 para 5,0 m (nas fotos 06/09 o
+  corpo mede ≈ 2,4 × a largura; estava alto demais) — concha no alto, Gasolina Comum 6,39 em
+  cima, Diesel S-10 6,68 embaixo, faixa V-Power e painel Shell Box (antes os painéis ficavam altos
+  demais e havia um preço da V-Power que não existe nas fotos). Calibrador de coluna branco
+  (`blender/calibrador.py`) colado ao totem, 3 cm de folga, recuado atrás da placa de saída.
+  Estimado: medidas do calibrador e alturas exatas dos painéis (lidas em proporção pela foto).
+  O preço S-10 6,68 também vale para as bombas e para o painel de preços (linha Diesel).
+- Testes: `npm test` (vitest, 85 testes: + troca de óleo, caixa, totem/calibrador) — carteira, maquininha, autoatendimento, rotatividade,
   câmbio/cabine e varredura da testeira. A revisão de código achou 2 defeitos graves e 6 importantes;
   todos corrigidos com teste antes (ver commit 9a64d45).

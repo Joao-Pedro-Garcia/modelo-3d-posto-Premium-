@@ -14,6 +14,20 @@ const caixa90 = (e, w = e.dims.w, d = e.dims.d) => ({ x0: e.pos[0] - d / 2, x1: 
 const cruza = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.z0 < b.z1 && b.z0 < a.z1;
 
 describe('totem', () => {
+  it('altura pelas fotos 06/09: corpo ≈ 2,4 × a largura (antes 7,2 m, alto demais)', () => {
+    const t = el('TOTEM_001');
+    const corpo = t.dims.h - 0.45;
+    expect(corpo / t.dims.w).toBeGreaterThan(2.2);
+    expect(corpo / t.dims.w).toBeLessThan(2.6);
+  });
+
+  it('só dois preços no totem (sem o LED da V-Power)', { timeout: 120000 }, () => {
+    const g = totem(el('TOTEM_001'), { ...ctx, api: {} });
+    let n = 0;
+    g.traverse((o) => { if (o.isMesh && o.material?.emissiveMap && o.geometry?.type === 'PlaneGeometry' && o.geometry.parameters.width < 1) n++; });
+    expect(n).toBe(4);   // 2 linhas × 2 faces
+  });
+
   it('preços informados pelo proprietário', () => {
     expect(preco('gasolina_comum')).toBe(6.39);
     expect(preco('diesel_s10')).toBe(6.68);
@@ -25,13 +39,13 @@ describe('totem', () => {
     expect(g).toBeInstanceOf(THREE.Object3D);
     // os LEDs de preço são planos 0,42·w × 0,5 com textura dinâmica; ordem pela altura
     const leds = [];
-    g.traverse((o) => { if (o.isMesh && o.material?.emissiveMap && o.geometry?.parameters?.height === 0.5) leds.push(o); });
+    g.traverse((o) => { if (o.isMesh && o.material?.emissiveMap && o.geometry?.parameters?.height === 0.36) leds.push(o); });
     const alturas = [...new Set(leds.map((o) => o.position.y))].sort((a, b) => b - a);
     expect(alturas.length).toBe(2);
     // a 1ª linha (mais alta) desenha 6,39 e a 2ª 6,68: o construtor associa por combustível
     const fonte = String(totem);
     expect(fonte.indexOf("fuel: 'gasolina_comum'")).toBeLessThan(fonte.indexOf("fuel: 'diesel_s10'"));
-    expect(fonte).toMatch(/linhas: \[3\.82, 3\.08\]/);
+    expect(fonte).toMatch(/linhas: \[2\.70, 2\.24\]/);
   });
 });
 
