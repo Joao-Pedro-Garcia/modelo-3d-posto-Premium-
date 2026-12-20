@@ -12,6 +12,7 @@
 //    é feita uma vez na carga.
 // =============================================================================
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 // Triângulos [início, início+qtd) de uma geometria, como geometria própria.
 export function subGeometria(geo, inicio, qtd) {
@@ -98,4 +99,51 @@ export function aplicarUV(geo, M) {
     arr[i * 2] = e[0] * x + e[3] * y + e[6]; arr[i * 2 + 1] = e[1] * x + e[4] * y + e[7];
   }
   geo.setAttribute('uv', new THREE.BufferAttribute(arr, 2));
+}
+
+// Junta, no referencial da própria raiz, as malhas de um conjunto RÍGIDO (que só se move inteiro,
+// como o bico da bomba) que usam o mesmo material. Geometria em float (desquantiza GLB) com a
+// transformação de cada peça aplicada; atributos iguais aos das originais.
+const ATRIBUTOS = ['position', 'normal', 'uv', 'uv1', 'color', 'tangent'];
+const _juntas = new Map();   // mesmas peças (cópias de um modelo) → geometria já juntada
+export function juntarPorMaterial(raiz) {
+  raiz.updateMatrixWorld(true);
+  const inv = raiz.matrixWorld.clone().invert();
+  const grupos = new Map();
+  raiz.traverse((o) => {
+    if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || Array.isArray(o.material) || o.morphTargetInfluences || o.children.length) return;
+    if (o.matrixWorld.determinant() <= 0 || !o.visible) return;
+    const nomes = ATRIBUTOS.filter((n) => o.geometry.attributes[n]);
+    const k = [o.material.uuid, o.castShadow, o.receiveShadow, o.renderOrder, nomes.join(',')].join('|');
+    if (!grupos.has(k)) grupos.set(k, { nomes, lista: [] });
+    grupos.get(k).lista.push(o);
+  });
+  let juntadas = 0;
+  for (const { nomes, lista } of grupos.values()) {
+    if (lista.length < 2) continue;
+    const ck = nomes.join(',') + '#' + lista.map((o) => o.geometry.uuid + ':' + [...o.matrixWorld.clone().premultiply(inv).elements].map((x) => x.toFixed(6)).join(',')).join(';');
+    let uniao = _juntas.get(ck);
+    if (!uniao) {
+    let geos = lista.map((o) => {
+      const src = o.geometry, g = new THREE.BufferGeometry();
+      for (const n of nomes) {
+        const a = src.attributes[n], arr = new Float32Array(a.count * a.itemSize);
+        for (let i = 0; i < a.count; i++) for (let c = 0; c < a.itemSize; c++) arr[i * a.itemSize + c] = a.getComponent(i, c);
+        g.setAttribute(n, new THREE.BufferAttribute(arr, a.itemSize));
+      }
+      if (src.index) g.setIndex(new THREE.BufferAttribute(new Uint32Array(src.index.array), 1));
+      g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld));
+      return g;
+    });
+    if (!(geos.every((x) => x.index) || geos.every((x) => !x.index))) geos = geos.map((x) => (x.index ? x.toNonIndexed() : x));
+    uniao = mergeGeometries(geos, false);
+    if (!uniao) continue;
+    _juntas.set(ck, uniao);
+    }
+    const o0 = lista[0], m = new THREE.Mesh(uniao, o0.material);
+    m.name = o0.name; m.castShadow = o0.castShadow; m.receiveShadow = o0.receiveShadow; m.renderOrder = o0.renderOrder;
+    for (const o of lista) o.parent.remove(o);
+    raiz.add(m); juntadas += lista.length;
+  }
+  return juntadas;
 }

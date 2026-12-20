@@ -31,6 +31,7 @@ import { Checklist } from './ui/Checklist.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { separarMultiMaterial, texturaNaUV, aplicarUV } from './core/Mesclagem.js';
 import { LotesEstaticos } from './core/LotesEstaticos.js';
+import { InstanciasRigidas } from './core/InstanciasRigidas.js';
 
 // tipos com partes animadas (não congelar matrizes)
 const DYNAMIC = new Set(['atendente', 'balcao_atendimento', 'porta', 'porta_enrolar', 'veiculo', 'frentista', 'bomba', 'geladeira', 'maquina_cafe', 'persiana', 'sanitario', 'iluminacao', 'ruas', 'entorno']);
@@ -129,10 +130,17 @@ class App {
       });
     }
     const st = this.lotes.montar(fontes);
-    console.info('Lotes estáticos:', st.lotes, 'lotes com', st.fontes, 'peças');
+    // bicos das bombas (16 cópias do mesmo conjunto por bomba) → instâncias
+    this.instancias = [];
+    for (const [id, obj] of this.registry.objects) {
+      if (this.registry.def(id)?.tipo !== 'bomba') continue;
+      const bicos = Object.values(this.ctx.api[id]?.faces || {}).flatMap((f) => Object.values(f.nozzles || {}).map((n) => n.nozzle)).filter(Boolean);
+      if (bicos.length > 1) this.instancias.push(new InstanciasRigidas(bicos, obj));
+    }
+    console.info('Lotes estáticos:', st.lotes, 'lotes com', st.fontes, 'peças; instâncias poupam', this.instancias.reduce((t, i) => t + i.chamadasEconomizadas(), 0), 'chamadas');
     // confere as originais depois de atualizar as matrizes e antes de desenhar (inclusive sombras)
     const antes = sc.onBeforeRender;
-    sc.onBeforeRender = (...a) => { this.lotes.checar(); antes.apply(sc, a); };
+    sc.onBeforeRender = (...a) => { this.lotes.checar(); for (const i of this.instancias) i.atualizar(); antes.apply(sc, a); };
   }
   freeze(id, obj) {
     const d = this.registry.def(id);

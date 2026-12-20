@@ -82,3 +82,19 @@ describe('mesclagem sem mudar a imagem', () => {
     expect(texturaNaUV(d)).toBe(null);   // mapas com transformações diferentes
   });
 });
+
+describe('conjunto rígido (bico da bomba)', () => {
+  it('junta por material no referencial da raiz, com os mesmos triângulos', async () => {
+    const { juntarPorMaterial } = await import('../src/core/Mesclagem.js');
+    const raiz = new THREE.Group(); raiz.position.set(5, 1, 2); raiz.rotation.y = 0.4;
+    const a = new THREE.MeshStandardMaterial(), b = new THREE.MeshStandardMaterial();
+    const sub = new THREE.Group(); sub.position.set(0, 0.2, 0); sub.rotation.x = 0.3; raiz.add(sub);
+    for (const [m, x, pai] of [[a, 0, raiz], [a, 0.1, sub], [b, 0.2, raiz], [a, 0.3, sub]]) { const o = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.05), m); o.position.x = x; pai.add(o); }
+    const antes = tris(raiz).filter((t) => t.startsWith(a.uuid));
+    expect(juntarPorMaterial(raiz)).toBe(3);
+    let n = 0; raiz.traverse((o) => { if (o.isMesh) n++; });
+    expect(n).toBe(2);   // uma de "a" + a de "b" (sozinha, intacta)
+    const depois = tris(raiz).filter((t) => t.startsWith(a.uuid));
+    expect(depois).toEqual(antes);
+  });
+});

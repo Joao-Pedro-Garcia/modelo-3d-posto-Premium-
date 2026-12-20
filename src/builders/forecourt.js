@@ -12,6 +12,7 @@ import { dynamicTexture, signTexture, drawPecten, fitText, slatCeiling, withRepe
 import * as G from './graphics.js';
 import { FUELS } from '../config/fuels.config.js';
 import { assetPart } from '../core/Assets.js';
+import { juntarPorMaterial } from '../core/Mesclagem.js';
 import { SITE } from '../config/station.config.js';
 
 // =============================================================== COBERTURA ==
@@ -418,6 +419,7 @@ function nozzleModel(color) {
   const glb = assetPart('bomba', 'bico', pumpMats(new THREE.Color(color).getHex()));
   if (glb) {
     glb.traverse((o) => { if (o.isMesh) o.castShadow = false; });
+    juntarPorMaterial(glb);   // conjunto rígido (só se move inteiro): uma malha por material
     glb.userData.hoseLocal = new THREE.Vector3(0, -0.115, -0.008);
     glb.userData.tipLocal = new THREE.Vector3(0, 0.065, 0.23);
     return glb;
