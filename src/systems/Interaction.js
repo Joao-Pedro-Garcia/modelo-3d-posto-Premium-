@@ -5,6 +5,7 @@
 // =============================================================================
 import * as THREE from 'three';
 
+const _sp = new THREE.Sphere();
 const isOccluder = (e) => !e.walk && /^(PAREDE|PORTA|FACHADA|VITRINE|GUICHE|VIDRO)/.test(e.elementId || '');
 
 export class Interaction {
@@ -28,10 +29,38 @@ export class Interaction {
   }
   interactables() { return this.ctx.interactables.filter((e) => e.obj.visible !== false).map((e) => e.obj); }
 
+  // Esfera em mundo que contém as esferas que o próprio raycast de cada malha usa para descartar
+  // (esfera da geometria × matrixWorld atual). Não atualiza matrizes nem calcula poses: só lê.
+  // null = sem filtro (personagens com esqueleto, linhas, pontos e sprites têm teste próprio).
+  esfera(obj) {
+    const c = obj.userData.__esf || (obj.userData.__esf = new THREE.Sphere());
+    c.makeEmpty();
+    let livre = false;
+    obj.traverse((m) => {
+      if (livre || !(m.isMesh || m.isLine || m.isPoints || m.isSprite)) return;
+      if (!m.isMesh || m.isSkinnedMesh) { livre = true; return; }
+      if (m.isInstancedMesh) { if (m.boundingSphere === null) m.computeBoundingSphere(); _sp.copy(m.boundingSphere); }
+      else { if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(); _sp.copy(m.geometry.boundingSphere); }
+      _sp.applyMatrix4(m.matrixWorld);
+      if (c.isEmpty()) c.copy(_sp); else c.union(_sp);
+    });
+    return livre ? null : c;
+  }
   pick(ndc, maxDist) {
     this.ray.setFromCamera(ndc, this.engine.camera);
     this.ray.far = maxDist;
-    const hits = this.ray.intersectObjects(this.interactables(), true);
+    // pré-filtro exato (o mesmo descarte que o raycast faria, peça por peça): só entram os interativos cuja esfera o raio cruza dentro do alcance
+    // (evita percorrer os triângulos de carros e móveis distantes a cada 0,1 s)
+    const o = this.ray.ray.origin, cand = [];
+    for (const obj of this.interactables()) {
+      const sp = this.esfera(obj);
+      if (!sp) { cand.push(obj); continue; }            // sem filtro
+      if (sp.isEmpty()) continue;                        // nada que o raio possa acertar
+      if (o.distanceTo(sp.center) - sp.radius > maxDist) continue;
+      if (!this.ray.ray.intersectsSphere(sp)) continue;
+      cand.push(obj);
+    }
+    const hits = this.ray.intersectObjects(cand, true);
     for (const h of hits) {
       let o = h.object, spec = null;
       while (o && !spec) { spec = o.userData.interact; o = o.parent; }

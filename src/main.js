@@ -29,10 +29,14 @@ import { Inspector } from './ui/Inspector.js';
 import { Compare } from './ui/Compare.js';
 import { Checklist } from './ui/Checklist.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { separarMultiMaterial, texturaNaUV, aplicarUV } from './core/Mesclagem.js';
+import { LotesEstaticos } from './core/LotesEstaticos.js';
 
 // tipos com partes animadas (não congelar matrizes)
 const DYNAMIC = new Set(['atendente', 'balcao_atendimento', 'porta', 'porta_enrolar', 'veiculo', 'frentista', 'bomba', 'geladeira', 'maquina_cafe', 'persiana', 'sanitario', 'iluminacao', 'ruas', 'entorno']);
 // tipos que não podem ter malhas mescladas (articulados/animados por inteiro)
+// elementos que se deslocam pelo posto (nunca entram nos lotes estáticos)
+const MOVEIS = new Set(['veiculo', 'frentista', 'atendente', 'porta', 'porta_enrolar']);
 const NO_MERGE = new Set(['atendente', 'frentista', 'iluminacao', 'porta_enrolar']);
 
 class App {
@@ -72,6 +76,7 @@ class App {
     // luz do céu ocluída sob a cobertura (pátio coberto não "brilha" como céu aberto)
     const cob = SITE.cobertura;
     this.skyOcc = { x0: cob.x0, x1: cob.x1, z0: cob.z0, z1: cob.z1 + cob.curvaSul * 0.5, yTop: cob.alturaLivre - 0.02 };
+    this.montarLotes();   // antes da oclusão do céu: os materiais unificados dos lotes também a recebem
     applySkyOcclusion(this.engine.scene, this.skyOcc);
     this.time.set(localStorage.getItem('posto3d.periodo') || 'tarde', { instant: true });
     this.engine.applyQuality(this.engine.qualityName, false);
@@ -106,6 +111,29 @@ class App {
     this.engine.renderer.setAnimationLoop(() => this.frame());
     window.__posto = this; // depuração/automação
   }
+  // peças paradas de elementos diferentes com o mesmo material → uma malha por material e região
+  montarLotes() {
+    const sc = this.engine.scene;
+    this.lotes = new LotesEstaticos(sc, { celula: 8 });
+    const fontes = [];
+    for (const [id, obj] of this.registry.objects) {
+      const tipo = this.registry.def(id)?.tipo;
+      // o que anda pelo posto fica de fora; nos tipos com partes animadas entram só as peças fora das partes
+      // interativas (se alguma mexer, o lote dela se desfaz antes do desenho do mesmo quadro — ver checar())
+      if (MOVEIS.has(tipo) || NO_MERGE.has(tipo)) continue;
+      obj.traverse((o) => {
+        // colisores visíveis (paredes, pisos) entram: a colisão usa a original, que continua na cena
+        if (!o.isMesh || o.userData.streetLight) return;
+        for (let q = o; q && q !== sc; q = q.parent) if (q.userData.interact || q.userData.noMerge || q.userData.spin) return;
+        if (this.lotes.candidata(o)) fontes.push({ o, id });
+      });
+    }
+    const st = this.lotes.montar(fontes);
+    console.info('Lotes estáticos:', st.lotes, 'lotes com', st.fontes, 'peças');
+    // confere as originais depois de atualizar as matrizes e antes de desenhar (inclusive sombras)
+    const antes = sc.onBeforeRender;
+    sc.onBeforeRender = (...a) => { this.lotes.checar(); antes.apply(sc, a); };
+  }
   freeze(id, obj) {
     const d = this.registry.def(id);
     if (!obj) return;
@@ -115,6 +143,7 @@ class App {
     obj.traverse((o) => { o.matrixAutoUpdate = false; o.matrixWorldAutoUpdate = false; });
   }
   afterRebuild(id) {
+    this.engine.cacheSombras?.invalidar();
     const ids = id === '*' ? [...this.registry.objects.keys()] : [id];
     for (const i of ids) {
       const obj = this.registry.objects.get(i); if (!obj) continue;
@@ -194,15 +223,22 @@ function mergeStatic(root) {
   const inv = root.matrixWorld.clone().invert();
   const groups = new Map();
   const skip = (o) => { for (let p = o; p && p !== root.parent; p = p.parent) if (p.userData.interact || p.userData.noMerge || !p.visible) return true; return false; };
+  // faces de materiais diferentes viram peças separadas, para cada uma entrar na mesclagem do seu material
+  separarMultiMaterial(root, (o) => o.userData.isCollider || o.userData.streetLight || skip(o) || o.matrixWorld.determinant() < 0);
+  const uvDe = new Map();
   root.traverse((o) => {
     if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || Array.isArray(o.material)) return;
     if (o.userData.isCollider || o.userData.streetLight || o.material.visible === false || skip(o)) return;
     if (o.matrixWorld.determinant() < 0) return;
     o.material = canonical(o.material);
-    const k = o.material.uuid + '|' + o.castShadow + '|' + o.receiveShadow + '|' + o.renderOrder;
-    (groups.get(k) || groups.set(k, []).get(k)).push(o);
+    // mesmo material com outra repetição de textura → material único, repetição na UV
+    const tu = texturaNaUV(o.material);
+    const mat = tu ? tu.mat : o.material;
+    if (tu) uvDe.set(o, tu.uv);
+    const k = mat.uuid + '|' + o.castShadow + '|' + o.receiveShadow + '|' + o.renderOrder;
+    (groups.get(k) || groups.set(k, { mat, list: [] }).get(k)).list.push(o);
   });
-  for (const list of groups.values()) {
+  for (const { mat, list } of groups.values()) {
     if (list.length < 2) continue;
     const geos = [];
     for (const m of list) {
@@ -210,6 +246,7 @@ function mergeStatic(root) {
       for (const a of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(a)) g.deleteAttribute(a);
       if (!g.attributes.normal) g.computeVertexNormals();
       if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+      if (uvDe.has(m)) aplicarUV(g, uvDe.get(m));
       g.morphAttributes = {};
       g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld));
       geos.push(g);
@@ -217,7 +254,7 @@ function mergeStatic(root) {
     const merged = mergeGeometries(geos, false);
     geos.forEach((g) => g.dispose());
     if (!merged) continue;
-    const mesh = new THREE.Mesh(merged, list[0].material);
+    const mesh = new THREE.Mesh(merged, mat);
     mesh.castShadow = list[0].castShadow; mesh.receiveShadow = list[0].receiveShadow; mesh.renderOrder = list[0].renderOrder;
     mesh.userData.elementId = root.userData.elementId; mesh.name = 'mesclado';
     for (const m of list) m.parent.remove(m);

@@ -98,7 +98,8 @@ export class TimeOfDay {
       m.emissiveIntensity = m.userData._base + (m.userData.nightGlow ?? 0.8) * night;
     }
     for (const l of this.streetLenses) l.material.emissiveIntensity = night > 0.4 ? 3 : 0;
-    for (const sl of this.streetPointLights) sl.intensity = night > 0.4 ? 60 * night : 0;
+    for (const sl of this.streetPointLights) { sl.intensity = night > 0.4 ? 60 * night : 0; sl.visible = sl.intensity > 0; }   // apagada = fora do shader (não pesa em cada pixel)
+    this.moonLight.visible = this.moonLight.intensity > 0.001;
     // luzes da cobertura (noturnas) — luminárias sempre acesas são emissivas
     for (const rl of this.ctx.roomLights) {
       if (rl.light.userData?.nightOnly) {

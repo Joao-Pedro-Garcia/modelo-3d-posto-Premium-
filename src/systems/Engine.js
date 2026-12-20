@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { instalarCacheSombras } from '../core/CacheSombras.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { SMAAPass } from 'three/examples/jsm/postprocessing/SMAAPass.js';
@@ -30,6 +31,8 @@ export class Engine {
     r.toneMappingExposure = 1.0;
     r.shadowMap.enabled = true;
     r.shadowMap.type = THREE.PCFSoftShadowMap;
+    // mapa de sombra do sol em cache: só redesenha o que se move (resultado idêntico)
+    this.cacheSombras = instalarCacheSombras(r);
     container.appendChild(r.domElement);
     RectAreaLightUniformsLib.init();
     this.scene = new THREE.Scene();
@@ -94,10 +97,16 @@ export class Engine {
       // recorte alfa das folhas: os cartões de folhagem apareceriam como
       // retângulos escuros contra o céu. Eles ficam fora do buffer do AO.
       const renderAO = ao.render.bind(ao);
+      // a lista dos "sem AO" é refeita a cada 120 quadros (antes: varredura da cena inteira a cada quadro)
+      let semAO = null, idade = 0;
       ao.render = (...args) => {
+        if (!semAO || ++idade > 120) { semAO = []; idade = 0; this.scene.traverse((o) => { if (o.userData.noAO) semAO.push(o); }); }
         const hidden = [];
-        this.scene.traverse((o) => { if (o.userData.noAO && o.visible) { o.visible = false; hidden.push(o); } });
-        try { renderAO(...args); } finally { hidden.forEach((o) => { o.visible = true; }); }
+        for (const o of semAO) if (o.visible) { o.visible = false; hidden.push(o); }
+        // a passada de normais do AO não usa sombra: não redesenha o mapa de sombra (o da passada
+        // principal deste quadro continua valendo)
+        const sm = this.renderer.shadowMap, au = sm.autoUpdate; sm.autoUpdate = false;
+        try { renderAO(...args); } finally { sm.autoUpdate = au; hidden.forEach((o) => { o.visible = true; }); }
       };
       comp.addPass(ao);
       this.aoPass = ao;
