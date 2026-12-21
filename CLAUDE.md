@@ -23,3 +23,6 @@ PADRÃO DE QUALIDADE OBRIGATÓRIO (vale sempre, sem o usuário pedir): 1) nenhum
 - Blender: `blender -b -P blender/<peca>.py -- <saida.glb> blender/<peca>.blend`; otimizar com
   `gltf-transform optimize --compress meshopt --simplify false --join false --instance false
   --palette false --flatten false --prune-attributes false`.
+- Oclusão das salas: depois de mudar paredes, fachadas, forros ou pisos, refazer `src/config/oclusao.json`
+  com `npm run build`, servir `dist/` e `URL=http://localhost:4321/ node scripts/oclusao.cjs` (sem isso a
+  oclusão da sala alterada se desliga sozinha — fica tudo desenhado, sem erro visual).

@@ -32,12 +32,24 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { separarMultiMaterial, texturaNaUV, aplicarUV } from './core/Mesclagem.js';
 import { LotesEstaticos } from './core/LotesEstaticos.js';
 import { InstanciasRigidas } from './core/InstanciasRigidas.js';
+import { OclusaoPortais, calcularAberturas } from './core/OclusaoPortais.js';
+import dadosOclusao from './config/oclusao.json';
 
 // tipos com partes animadas (não congelar matrizes)
 const DYNAMIC = new Set(['atendente', 'balcao_atendimento', 'porta', 'porta_enrolar', 'veiculo', 'frentista', 'bomba', 'geladeira', 'maquina_cafe', 'persiana', 'sanitario', 'iluminacao', 'ruas', 'entorno']);
 // tipos que não podem ter malhas mescladas (articulados/animados por inteiro)
 // elementos que se deslocam pelo posto (nunca entram nos lotes estáticos)
 const MOVEIS = new Set(['veiculo', 'frentista', 'atendente', 'porta', 'porta_enrolar']);
+// salas (células da oclusão), pelas paredes do cadastro: [nome, x0, x1, z0, z1]. Uma sala dentro de
+// outra vem antes dela (a peça fica na menor que a contém).
+const SALAS = [
+  ['loja', -16, -7.5, -18, -12], ['wc_masc', -7.5, -4.5, -18, -12], ['wc_fem', -4.5, -1.5, -18, -12],
+  ['troca_oleo', -1.5, 4.5, -18, -12], ['caixa', 4.5, 8, -15, -12], ['deposito', 4.5, 8, -18, -15],
+  ['escritorio', 8, 11.8, -15.2, -9.8], ['apoio', 11.8, 15, -15.2, -9.8], ['wc_func', 8, 11.8, -18, -15.2],
+  ['arquivo', 11.8, 15, -18, -15.2], ['wc_diretoria', 12.9, 15, -9.8, -7.4], ['diretoria', 8, 15, -9.8, -3],
+];
+// tipos que não fecham paredes para a oclusão (mexem, abrem ou são interativos)
+const TIPOS_NAO_OCLUSORES = new Set([...DYNAMIC, 'veiculo', 'frentista', 'atendente', 'porta', 'porta_enrolar', 'iluminacao']);
 const NO_MERGE = new Set(['atendente', 'frentista', 'iluminacao', 'porta_enrolar']);
 
 class App {
@@ -111,11 +123,15 @@ class App {
     this.clock = new THREE.Clock();
     this.engine.renderer.setAnimationLoop(() => this.frame());
     window.__posto = this; // depuração/automação
+    // scripts/oclusao.cjs: mede as aberturas das alas na geometria atual → src/config/oclusao.json
+    this.calcularOclusao = (opts) => calcularAberturas(this.registry, TIPOS_NAO_OCLUSORES, SALAS.map(([nome, x0, x1, z0, z1]) => ({ nome, caixa: [x0, 0, z0, x1, SITE.pisoEdificio + SITE.peDireito, z1] })), { ...opts, lista: this.oclusao.oclusores });
   }
   // peças paradas de elementos diferentes com o mesmo material → uma malha por material e região
   montarLotes() {
     const sc = this.engine.scene;
-    this.lotes = new LotesEstaticos(sc, { celula: 8 });
+    // oclusão das alas (o que está dentro e nenhuma abertura deixa ver não é desenhado)
+    this.oclusao = new OclusaoPortais(dadosOclusao, { registry: this.registry, tiposExcluidos: TIPOS_NAO_OCLUSORES });
+    this.lotes = new LotesEstaticos(sc, { celula: 8, regiao: (bb) => this.oclusao.alaDe(bb) });
     const fontes = [];
     for (const [id, obj] of this.registry.objects) {
       const tipo = this.registry.def(id)?.tipo;
@@ -137,10 +153,17 @@ class App {
       const bicos = Object.values(this.ctx.api[id]?.faces || {}).flatMap((f) => Object.values(f.nozzles || {}).map((n) => n.nozzle)).filter(Boolean);
       if (bicos.length > 1) this.instancias.push(new InstanciasRigidas(bicos, obj));
     }
+    // registra as peças de dentro das alas (as que andam pelo posto ficam de fora: sempre desenhadas)
+    for (const [id, obj] of this.registry.objects) {
+      if (MOVEIS.has(this.registry.def(id)?.tipo)) continue;
+      obj.traverse((o) => { if (o.isMesh) this.oclusao.registrar(o, !o.matrixWorldAutoUpdate && !o.isInstancedMesh, obj); });
+    }
+    for (const o of this.lotes.grupo.children) this.oclusao.registrar(o, true, 'lotes');   // um grupo por sala
+    console.info('Oclusão:', this.oclusao.alas.map((a) => a.nome + ' ' + [...a.grupos.values()].reduce((t, g) => t + g.malhas.length, 0) + ' peças, ' + a.abs.length + ' aberturas').join('; '));
     console.info('Lotes estáticos:', st.lotes, 'lotes com', st.fontes, 'peças; instâncias poupam', this.instancias.reduce((t, i) => t + i.chamadasEconomizadas(), 0), 'chamadas');
     // confere as originais depois de atualizar as matrizes e antes de desenhar (inclusive sombras)
     const antes = sc.onBeforeRender;
-    sc.onBeforeRender = (...a) => { this.lotes.checar(); for (const i of this.instancias) i.atualizar(); antes.apply(sc, a); };
+    sc.onBeforeRender = (...a) => { this.lotes.checar(); for (const i of this.instancias) i.atualizar(); this.oclusao.atualizar(a[2]); antes.apply(sc, a); };
   }
   freeze(id, obj) {
     const d = this.registry.def(id);
@@ -152,6 +175,7 @@ class App {
   }
   afterRebuild(id) {
     this.engine.cacheSombras?.invalidar();
+    this.oclusao?.desligar();   // a geometria pode ter mudado: tudo volta a ser desenhado
     const ids = id === '*' ? [...this.registry.objects.keys()] : [id];
     for (const i of ids) {
       const obj = this.registry.objects.get(i); if (!obj) continue;

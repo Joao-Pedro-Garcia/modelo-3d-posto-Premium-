@@ -102,9 +102,15 @@ export class VigiaSombras {
 }
 
 // Assinatura do que define o mapa de sombra de uma luz direcional ou foco.
-function assinatura(luz) {
-  const s = luz.shadow, c = s.camera;
-  return [...luz.matrixWorld.elements, ...luz.target.matrixWorld.elements, c.left, c.right, c.top, c.bottom, c.near, c.far, c.zoom, c.fov, c.aspect, luz.angle, luz.distance, s.focus, s.mapSize.x, s.mapSize.y].join(',');
+// grava em v (Float64Array(42)) e diz se mudou — sem criar objetos a cada quadro
+function assinatura(luz, v) {
+  const s = luz.shadow, c = s.camera, a = luz.matrixWorld.elements, t = luz.target.matrixWorld.elements;
+  let mudou = false, i = 0;
+  const p = (x) => { if (v[i] !== x) { v[i] = x; mudou = true; } i++; };
+  for (let k = 0; k < 16; k++) p(a[k]);
+  for (let k = 0; k < 16; k++) p(t[k]);
+  p(c.left); p(c.right); p(c.top); p(c.bottom); p(c.near); p(c.far); p(c.zoom); p(c.fov ?? 0); p(c.aspect ?? 0); p(luz.angle ?? 0); p(luz.distance ?? 0); p(s.focus ?? 0); p(s.mapSize.x); p(s.mapSize.y);
+  return mudou;
 }
 
 // Instala o cache no renderer (sol e focos; luzes pontuais seguem o caminho normal). Devolve um objeto com estatísticas e `ligado`
@@ -135,14 +141,15 @@ export function instalarCacheSombras(renderer) {
     if (outras.length) original.call(sm, outras, cena, camera);
     if (!cacheaveis.length) return;
 
-    const { refazer, mexeu } = vigia.varrer(cena, camera.layers.mask);
+    // camada 29 = peça escondida da câmera pela oclusão (OclusaoPortais): continua lançando sombra
+    const { refazer, mexeu } = vigia.varrer(cena, camera.layers.mask | (1 << 29));
     const alvo = renderer.getRenderTarget(), face = renderer.getActiveCubeFace(), mip = renderer.getActiveMipmapLevel();
     for (const luz of cacheaveis) {
       const s = luz.shadow;
       let c = caches.get(luz);
-      if (!c) { c = { rt: null, ass: '', map: null }; caches.set(luz, c); }
-      const ass = assinatura(luz);
-      const novo = refazer || c.ass !== ass || !s.map || c.map !== s.map || !c.rt || c.rt.width !== s.map.width || c.rt.height !== s.map.height;
+      if (!c) { c = { rt: null, ass: new Float64Array(46).fill(NaN), map: null }; caches.set(luz, c); }
+      const luzMudou = assinatura(luz, c.ass);
+      const novo = refazer || luzMudou || !s.map || c.map !== s.map || !c.rt || c.rt.width !== s.map.width || c.rt.height !== s.map.height;
       if (novo) {
         // 1) só as estáticas, com limpeza → mapa; 2) guarda no cache
         passada(luz, BIT_E, true, cena, camera);
@@ -154,7 +161,7 @@ export function instalarCacheSombras(renderer) {
           renderer.initRenderTarget(c.rt);
         }
         renderer.copyTextureToTexture(s.map.depthTexture, c.rt.depthTexture);
-        c.ass = ass; c.map = s.map;
+        c.map = s.map;
         // 3) dinâmicas por cima
         passada(luz, BIT_D, false, cena, camera);
         api.refeitos++;

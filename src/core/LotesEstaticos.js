@@ -39,8 +39,8 @@ function paraFloat(geo, nomes, matriz) {
 }
 
 export class LotesEstaticos {
-  constructor(cena, { celula = 8 } = {}) {
-    this.cena = cena; this.celula = celula;
+  constructor(cena, { celula = 8, regiao = null } = {}) {
+    this.cena = cena; this.celula = celula; this.regiao = regiao;   // regiao(caixa) → ala da oclusão (lote não mistura alas)
     this.grupo = new THREE.Group(); this.grupo.name = 'lotes_estaticos';
     this.grupo.matrixAutoUpdate = false;
     this.lotes = [];           // { mesh, fontes: [{ o, m: Float64Array, id }] }
@@ -80,7 +80,8 @@ export class LotesEstaticos {
         // mesmo material com outra repetição de textura (paredes, pisos, forros) → um material, repetição na UV
         const tu = pd.geo.attributes.uv ? texturaNaUV(pd.mat) : null;
         const peca = { o, id: f.id, geo: pd.geo, mat: tu ? tu.mat : pd.mat, matOrig: pd.mat, uv: tu ? tu.uv : null };
-        const k = [peca.mat.uuid, o.castShadow, o.receiveShadow, o.renderOrder, o.layers.mask, !!o.userData.noAO, nomes.join(','), cx, cz].join('|');
+        const rg = this.regiao ? this.regiao(_b.copy(pd.geo.boundingBox).applyMatrix4(o.matrixWorld)) : 0;
+        const k = [rg, peca.mat.uuid, o.castShadow, o.receiveShadow, o.renderOrder, o.layers.mask, !!o.userData.noAO, nomes.join(','), cx, cz].join('|');
         if (!grupos.has(k)) grupos.set(k, { cx, cz, nomes, lista: [] });
         grupos.get(k).lista.push(peca);
       }

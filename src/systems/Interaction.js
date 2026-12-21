@@ -12,6 +12,7 @@ export class Interaction {
   constructor(engine, ctx, player, input, ui) {
     this.engine = engine; this.ctx = ctx; this.player = player; this.input = input; this.ui = ui;
     this.ray = new THREE.Raycaster();
+    this.ray.layers.enable(29);   // peças escondidas pela oclusão (OclusaoPortais) continuam clicáveis
     this.mouse = new THREE.Vector2();
     this.hover = null; this.acc = 0;
     this.onSelect = null;
