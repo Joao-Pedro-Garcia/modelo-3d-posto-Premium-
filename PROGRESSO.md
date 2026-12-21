@@ -230,6 +230,13 @@ Ressalvas honestas:
   - Não conferido: FPS em celular e computador reais (aqui só há GPU em software; medi chamadas de desenho e
     triângulos, não quadros por segundo). Não mexido (mudaria a imagem): carros do Sketchfab (~100 chamadas
     cada, um material por peça), luzes de área e o GTAO.
-- Testes: `npm test` (vitest, 119 testes: + cache de sombra, lotes, mesclagem, instâncias, + troca de óleo, caixa, totem/calibrador, pista, lanchonete) — carteira, maquininha, autoatendimento, rotatividade,
+- 21/12 (POCO M7 Pro): oclusão por salas (`src/core/OclusaoPortais.js`, aberturas medidas na geometria por
+  `scripts/oclusao.cjs` → `src/config/oclusao.json`): o que está dentro de uma sala e nenhuma abertura deixa ver
+  não é desenhado (continua com sombra, clique e colisão). Escritório 2053 → 1300 chamadas e 4,2 M → 1,7 M
+  triângulos; vista geral 5080 → 4006; pátio 2887 → 2702 (a fachada da loja e da troca de óleo é quase toda
+  aberta). Custo 0,3–0,4 ms por quadro. Conferido em 120 posições aleatórias: 104 idênticas; nas outras só
+  somem pontinhos isolados que vazavam por frestas entre peças de parede e forro. Também tirei alocações por
+  quadro (menos coleta de lixo). Não conferido: FPS no aparelho real.
+- Testes: `npm test` (vitest, 125 testes: + oclusão, + cache de sombra, lotes, mesclagem, instâncias, + troca de óleo, caixa, totem/calibrador, pista, lanchonete) — carteira, maquininha, autoatendimento, rotatividade,
   câmbio/cabine e varredura da testeira. A revisão de código achou 2 defeitos graves e 6 importantes;
   todos corrigidos com teste antes (ver commit 9a64d45).
