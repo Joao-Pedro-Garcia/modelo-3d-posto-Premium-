@@ -130,6 +130,7 @@ export class LotesEstaticos {
       this.grupo.remove(r.mesh); r.mesh.geometry.dispose();
       for (const { o } of r.fontes) { if (o.visible === false) o.visible = true; this._regsDe.delete(o); }
       this.stats.desfeitos++;
+      if ((this.stats.porque ||= []).length < 40) this.stats.porque.push([...new Set(r.fontes.map((f) => f.id))].join(','));
     }
   }
 
@@ -154,7 +155,7 @@ export class LotesEstaticos {
         for (let j = 0; j < 16; j++) if (e[j] !== m[j]) { mudou = true; break; }
         if (mudou) break;
       }
-      if (mudou) this.desfazer(reg);
+      if (mudou) { this._motivo = reg.fontes.find(({ o, m, mat, geo, ver }) => o.visible !== false || o.material !== mat || o.geometry !== geo || geo.attributes.position.version !== ver || !o.parent || o.matrixWorld.elements.some((x, j) => x !== m[j])); this.desfazer(reg); }
     }
   }
 }

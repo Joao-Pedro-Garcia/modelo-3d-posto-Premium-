@@ -114,7 +114,7 @@ class App {
     this.fueling.rotation = this.rotation;
     this.player.teleport([-1, 1.7, 7.5], [-4, 1.5, 0]);
     this.player.setMode('orbit');
-    if (localStorage.getItem('posto3d.fps') !== '1') document.getElementById('fps').style.display = 'none';
+    if (localStorage.getItem('posto3d.fps') !== '1') document.getElementById('fps').style.display = 'none'; else this.engine.ligarDiagnostico(true);
     // pré-compila shaders para evitar travadas na primeira visualização
     this.engine.renderer.compile(this.engine.scene, this.engine.camera);
     this.ui.progress(1, 'Pronto');
@@ -221,6 +221,7 @@ class App {
     if (this.time.hemi) this.time.hemi.intensity = this.time.hemiBase * (1 - 0.3 * this._in);
   }
   frame() {
+    const t0 = performance.now();
     const dt = Math.min(0.05, this.clock.getDelta()), t = this.clock.elapsedTime;
     this.ctx.update(dt, t);
     this.ctx.collision.refreshDynamic();
@@ -235,8 +236,10 @@ class App {
     this.updateInterior(dt);
     this.audio.update(dt, this.time.state?.night);
     if (this.inspector.helper.visible) this.inspector.helper.update();
+    const tLog = performance.now() - t0;
     this.engine.render(dt);
-    this._f = (this._f || 0) + dt; if (this._f > 0.5) { this._f = 0; this.ui.setFps(this.engine.stats.fps); }
+    this._log = (this._log || 0) + tLog; this._nLog = (this._nLog || 0) + 1;
+    this._f = (this._f || 0) + dt; if (this._f > 0.5) { this._f = 0; this.ui.setFps(this.engine.stats.fps, this.engine.lerDiagnostico(), this._log / this._nLog); this._log = 0; this._nLog = 0; }
   }
 }
 // Otimização: mescla malhas estáticas de um elemento que compartilham o mesmo

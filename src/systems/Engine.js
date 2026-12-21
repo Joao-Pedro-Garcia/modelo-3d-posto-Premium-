@@ -162,8 +162,42 @@ export class Engine {
   render(dt) {
     const now = performance.now(); const real = this._last ? (now - this._last) / 1000 : dt; this._last = now;
     this.stats.frames++; this.stats.acc += real;
-    if (this.stats.acc > 0.5) { this.stats.fps = Math.round(this.stats.frames / this.stats.acc); this.stats.frames = 0; this.stats.acc = 0; }
-    if (this.composer) this.composer.render(dt); else this.renderer.render(this.scene, this.camera);
+    const st = this.stats;
+    st.pior = Math.max(st.pior || 0, real * 1000);
+    if (st.acc > 0.5) { st.fps = Math.round(st.frames / st.acc); st.piorMs = Math.round(st.pior); st.pior = 0; st.frames = 0; st.acc = 0; }
+    if (!this.diag) { if (this.composer) this.composer.render(dt); else this.renderer.render(this.scene, this.camera); return; }
+    // diagnóstico (só com "Mostrar FPS" ligado): tempo de CPU do desenho, tempo de GPU, chamadas e triângulos
+    const r = this.renderer, gl = r.getContext(), d = this.diag, info = r.info;
+    info.autoReset = false; info.reset();
+    let q = null;
+    if (d.ext && !d.pendente) { q = gl.createQuery(); gl.beginQuery(d.ext.TIME_ELAPSED_EXT, q); }
+    const t0 = performance.now();
+    if (this.composer) this.composer.render(dt); else r.render(this.scene, this.camera);
+    d.cpuRender += performance.now() - t0; d.n++;
+    if (q) { gl.endQuery(d.ext.TIME_ELAPSED_EXT); d.pendente = q; }
+    if (d.pendente && gl.getQueryParameter(d.pendente, gl.QUERY_RESULT_AVAILABLE)) {
+      if (!gl.getParameter(d.ext.GPU_DISJOINT_EXT)) { d.gpu += gl.getQueryParameter(d.pendente, gl.QUERY_RESULT) / 1e6; d.ng++; }
+      gl.deleteQuery(d.pendente); d.pendente = null;
+    }
+    d.calls = info.render.calls; d.tri = info.render.triangles;
+    info.autoReset = true;
+  }
+
+  // liga/desliga o diagnóstico (texto do FPS); não muda nada na imagem
+  ligarDiagnostico(on) {
+    if (!on) { this.diag = null; return; }
+    const gl = this.renderer.getContext();
+    const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+    this.diag = { ext: gl.getExtension('EXT_disjoint_timer_query_webgl2'), pendente: null, cpuRender: 0, n: 0, gpu: 0, ng: 0, calls: 0, tri: 0,
+      gpuNome: dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER) };
+  }
+  // médias desde a última leitura
+  lerDiagnostico() {
+    const d = this.diag; if (!d) return null;
+    const c = this.renderer.domElement;
+    const o = { cpuRender: d.n ? d.cpuRender / d.n : 0, gpu: d.ng ? d.gpu / d.ng : null, calls: d.calls, tri: d.tri, gpuNome: d.gpuNome, w: c.width, h: c.height, pr: this.renderer.getPixelRatio() };
+    d.cpuRender = 0; d.n = 0; d.gpu = 0; d.ng = 0;
+    return o;
   }
 
   screenshot() {

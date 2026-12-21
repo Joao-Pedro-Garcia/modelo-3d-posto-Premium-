@@ -138,7 +138,17 @@ export class UI {
     $('#locktip').classList.toggle('hidden', this.app.input.locked || !['fp', 'tp'].includes(m) || this.app.input.touch);
     this.app.input.showTouch?.(['fp', 'tp'].includes(m));
   }
-  setFps(v) { $('#fps').textContent = `${v} FPS · ${QUALITY[this.app.engine.qualityName].label}`; }
+  setFps(v, d, logica) {
+    const e = this.app.engine, el = $('#fps');
+    if (!d) { el.textContent = `${v} FPS · ${QUALITY[e.qualityName].label}`; return; }
+    // diagnóstico para achar o gargalo no aparelho (mande um print desta caixa)
+    const f = (x) => (x == null ? '—' : x.toFixed(1));
+    el.style.whiteSpace = 'pre';
+    el.textContent = `${v} FPS (pior quadro ${e.stats.piorMs ?? '—'} ms) · ${QUALITY[e.qualityName].label}\n` +
+      `CPU: lógica ${f(logica)} ms + desenho ${f(d.cpuRender)} ms · GPU ${f(d.gpu)} ms\n` +
+      `${d.calls} chamadas · ${(d.tri / 1e6).toFixed(2)} M triângulos · ${d.w}×${d.h} (×${d.pr})\n` +
+      `${d.gpuNome}`;
+  }
 
   // --------------------------------------------------------------- avisos
   prompt(p) {
@@ -305,7 +315,7 @@ export class UI {
     $('#c-fov', b).oninput = (ev) => { e.camera.fov = +ev.target.value; e.camera.updateProjectionMatrix(); localStorage.setItem('posto3d.fov', ev.target.value); };
     $('#c-sens', b).oninput = (ev) => { this.app.input.sensitivity = +ev.target.value; localStorage.setItem('posto3d.sens', ev.target.value); };
     $('#c-vol', b).oninput = (ev) => this.app.audio.setVolume(+ev.target.value);
-    $('#c-fps', b).onchange = (ev) => { localStorage.setItem('posto3d.fps', ev.target.checked ? '1' : '0'); $('#fps').style.display = ev.target.checked ? '' : 'none'; };
+    $('#c-fps', b).onchange = (ev) => { localStorage.setItem('posto3d.fps', ev.target.checked ? '1' : '0'); $('#fps').style.display = ev.target.checked ? '' : 'none'; this.app.engine.ligarDiagnostico(ev.target.checked); };
     $('#c-snd', b).onchange = (ev) => { this.app.audio.setEnabled(ev.target.checked); this.refreshHud(); };
     $('#c-shot', b).onclick = () => { this.closeModal(); requestAnimationFrame(() => { const url = e.screenshot(); const a = document.createElement('a'); a.href = url; a.download = `posto_premium_${Date.now()}.png`; a.click(); }); };
     $('#c-ok', b).onclick = () => this.closeModal();
