@@ -91,6 +91,7 @@ class App {
     this.ctx.services = { wallet: this.wallet, terminal: this.terminal, fueling: this.fueling, shop: this.shop, ui: this.ui, audio: this.audio, player: this.player, time: this.time };
     const fov = parseFloat(localStorage.getItem('posto3d.fov')); if (fov) { this.engine.camera.fov = fov; this.engine.camera.updateProjectionMatrix(); }
     loadPriceOverrides();
+    await this.engine.prepararReflexo('sala'); await this.engine.prepararReflexo(localStorage.getItem('posto3d.periodo') || 'tarde');
     // espelhos refletem um interior neutro, nunca o céu
     M('espelho').envMap = this.engine.roomEnv; M('espelho').envMapIntensity = 1.6;
     etapa(0.12, 'Carregando modelos 3D…');
@@ -160,6 +161,8 @@ class App {
     this.ui.showMenu();
     diario.etapa('andando pelo posto');
     this.time.preparar = (comEstado) => prepararProgramas({ ...this.basePreparo(), ...this.engine.alvosDePrograma(), comEstado });
+    this.congelarNos();
+    this.engine.ligarResolucaoAutomatica();
     this.engine.renderer.setAnimationLoop(() => this.frame());
     this.pronto = true;
     // scripts/oclusao.cjs: mede as aberturas das alas na geometria atual → src/config/oclusao.json
@@ -182,6 +185,14 @@ class App {
       todas.forEach((x, k) => { x.enabled = lig[k]; }); e.composer.renderToScreen = true;
     }
     for (let i = 0; i < 2; i++) await passo(() => this.frame());
+  }
+  // partes que nunca se mexem: o Three.js não precisa percorrê-las a cada quadro para atualizar matrizes
+  congelarNos() {
+    const nada = () => {};
+    const parado = (o) => !(o.matrixAutoUpdate || o.matrixWorldAutoUpdate || o.userData.interact || o.userData.noMerge || o.userData.spin || o.isSkinnedMesh || o.isBone || o.isLight || o.isCamera) && o.children.every(parado);
+    const marcar = (o) => { if (parado(o)) o.updateMatrixWorld = nada; else o.children.forEach(marcar); };
+    for (const [id, obj] of this.registry.objects) if (!DYNAMIC.has(this.registry.def(id)?.tipo)) marcar(obj);
+    marcar(this.lotes.grupo);
   }
   basePreparo() { return { renderer: this.engine.renderer, cena: this.engine.scene, camera: this.engine.camera }; }
   // carros dos próximos clientes (Rotation.js): carregados e preparados fora de cena
@@ -264,7 +275,7 @@ class App {
     const ids = id === '*' ? [...this.registry.objects.keys()] : [id];
     for (const i of ids) {
       const obj = this.registry.objects.get(i); if (!obj) continue;
-      obj.traverse((o) => { o.matrixAutoUpdate = true; o.matrixWorldAutoUpdate = true; });
+      obj.traverse((o) => { delete o.updateMatrixWorld; o.matrixAutoUpdate = true; o.matrixWorldAutoUpdate = true; });
       this.registry.applyTransform(obj, this.registry.def(i));
       this.ctx.collision.refreshElement(i);
       this.freeze(i, obj);

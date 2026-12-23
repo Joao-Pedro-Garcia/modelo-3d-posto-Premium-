@@ -5,6 +5,8 @@ import * as THREE from 'three';
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { carregarReflexo } from '../core/Reflexos.js';
+import { ResolucaoAutomatica } from '../core/ResolucaoAutomatica.js';
 import { instalarOrdemPorMaterial } from '../core/OrdemPorMaterial.js';
 import { luzesEmLaco } from '../core/LuzesDeArea.js';
 import { instalarRecorteTransmissao } from '../core/RecorteTransmissao.js';
@@ -28,7 +30,8 @@ export class Engine {
     this.container = container;
     const isMobile = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && innerWidth < 1100);
     this.isMobile = isMobile;
-    this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: false, stencil: false });
+    // celular: suavização de bordas da própria placa (quase de graça nelas); no computador quem faz é o SMAA
+    this.renderer = new THREE.WebGLRenderer({ antialias: isMobile, powerPreference: 'high-performance', preserveDrawingBuffer: false, stencil: false });
     const r = this.renderer;
     r.outputColorSpace = THREE.SRGBColorSpace;
     r.toneMapping = THREE.ACESFilmicToneMapping;
@@ -39,6 +42,7 @@ export class Engine {
     r.shadowMap.type = THREE.PCFShadowMap;
     // mapa de sombra do sol em cache: só redesenha o que se move (resultado idêntico)
     this.cacheSombras = instalarCacheSombras(r);
+    if (isMobile) this.cacheSombras.intervalo = 2;   // sombra de quem anda: quadro sim, quadro não
     // vidro com transmissão: só redesenha a parte da tela atrás dele
     this.recorte = instalarRecorteTransmissao(r);
     if (isMobile || PARAM.has('ordem')) instalarOrdemPorMaterial(r);
@@ -50,11 +54,8 @@ export class Engine {
     this.camera = new THREE.PerspectiveCamera(70, 1, 0.05, 5000);
     this.camera.position.set(-1, 1.7, 8);
     this.pmrem = new THREE.PMREMGenerator(r);
-    // Ambiente de reflexão neutro de interior: usado nos espelhos e quando a câmera
-    // está dentro da edificação (evita que o céu ilumine/reflita dentro das salas).
-    const room = new RoomEnvironment();
-    this.roomEnv = this.pmrem.fromScene(room, 0.04).texture;
-    room.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
+    this.reflexos = new Map();   // nome do horário (ou 'sala') → imagem de reflexo pronta (Reflexos.js)
+    this.roomEnv = null;
     this.envScene = null;
     this.qualityName = localStorage.getItem('posto3d.qualidade') || (isMobile ? 'baixa' : 'alta');
     this.settings = { ...QUALITY[this.qualityName] };
@@ -73,7 +74,7 @@ export class Engine {
     this.settings = { ...QUALITY[name] };
     if (persist) localStorage.setItem('posto3d.qualidade', name);
     const r = this.renderer;
-    r.setPixelRatio(Math.min(devicePixelRatio || 1, this.settings.pixelRatio));
+    r.setPixelRatio(Math.min(devicePixelRatio || 1, this.auto && name === 'baixa' ? this.auto.razao : this.settings.pixelRatio));
     r.shadowMap.enabled = this.settings.shadows;
     this.scene.traverse((o) => {
       if (o.isDirectionalLight && o.castShadow) {
@@ -142,21 +143,34 @@ export class Engine {
     this.composer = comp;
   }
 
+  // Reflexo pronto de um horário, ou 'sala': ambiente neutro de interior, usado nos espelhos e quando a
+  // câmera está dentro da edificação (evita que o céu ilumine/reflita dentro das salas).
+  async prepararReflexo(nome) {
+    if (this.reflexos.has(nome)) return;
+    let rt = PARAM.has('reflexoOriginal') ? null : await carregarReflexo(nome, this.renderer, this.pmrem);
+    if (!rt && nome === 'sala') {
+      const room = new RoomEnvironment(); rt = this.pmrem.fromScene(room, 0.04);
+      room.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
+    }
+    if (rt) this.reflexos.set(nome, rt);
+    if (nome === 'sala') this.roomEnv = rt.texture;
+  }
+
   // Ambiente de reflexos (PMREM) gerado a partir do céu atual
-  updateEnvironment(sky) {
+  updateEnvironment(sky, nome = null) {
     if (!sky) return;
     if (!this.envScene) { this.envScene = new THREE.Scene(); }
     const clone = sky.clone();
     clone.material = sky.material;
     this.envScene.children.length = 0;
     this.envScene.add(clone);
-    const old = this.envRT;
-    this.envRT = this.pmrem.fromScene(this.envScene, 0, 0.1, 3000);
+    const old = this.envRT, pronto = this.reflexos.get(nome);
+    this.envRT = pronto || this.pmrem.fromScene(this.envScene, 0, 0.1, 3000);
     if (!this.inside) {
       this.scene.environment = this.envRT.texture;
       this.scene.environmentIntensity = this.envIntensity ?? 0.35;
     }
-    if (old) old.dispose();
+    if (old && ![...this.reflexos.values()].includes(old)) old.dispose();
   }
 
   // Chamado a cada quadro: troca o ambiente de reflexão conforme a câmera está
@@ -185,6 +199,7 @@ export class Engine {
     const now = performance.now(); const real = this._last ? (now - this._last) / 1000 : dt; this._last = now;
     this.stats.frames++; this.stats.acc += real;
     const st = this.stats;
+    if (this.auto && this.qualityName === 'baixa' && this._rodando) this.auto.quadro(now, real * 1000);
     st.pior = Math.max(st.pior || 0, real * 1000);
     if (st.acc > 0.5) { st.fps = Math.round(st.frames / st.acc); st.piorMs = Math.round(st.pior); st.pior = 0; st.frames = 0; st.acc = 0; }
     if (!this.diag) { if (this.composer) this.composer.render(dt); else this.renderer.render(this.scene, this.camera); return; }
@@ -203,6 +218,14 @@ export class Engine {
     }
     d.calls = info.render.calls; d.tri = info.render.triangles;
     info.autoReset = true;
+  }
+
+  // celular na qualidade baixa: a resolução sobe até onde o aparelho aguenta (chamar com o posto já aberto)
+  ligarResolucaoAutomatica() {
+    this._rodando = true;
+    if (!this.isMobile || this.auto || PARAM.has('fixa')) return;
+    this.auto = new ResolucaoAutomatica({ maximo: Math.min(devicePixelRatio || 1, 3), aplicar: (x) => { if (this.qualityName === 'baixa') { this.renderer.setPixelRatio(x); this.onResize(); } } });
+    if (this.qualityName === 'baixa') this.auto.aplicar(this.auto.razao);
   }
 
   // liga/desliga o diagnóstico (texto do FPS); não muda nada na imagem

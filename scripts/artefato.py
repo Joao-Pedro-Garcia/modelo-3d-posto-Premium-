@@ -19,7 +19,7 @@ bundle = next(f for f in os.listdir(A) if re.match(r'index-.*\.js$', f))
 js = open(os.path.join(A, bundle), encoding='utf-8').read()
 for f in sorted(os.listdir(A)):
     p = os.path.join(A, f)
-    if f.endswith('.glb'):
+    if f.endswith(('.glb', '.bin')):
         b64 = base64.b64encode(open(p, 'rb').read()).decode('ascii')
         open(p + '.js', 'w').write('export default "' + b64 + '";\n')
         os.remove(p)

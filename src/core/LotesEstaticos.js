@@ -110,7 +110,7 @@ export class LotesEstaticos {
       mesh.raycast = () => {};   // cliques e piso continuam nas originais
       this.grupo.add(mesh);
       const fontesReg = [...new Set(lista.map((x) => x.o))].map((o) => ({ o, id: lista.find((x) => x.o === o).id, mat: o.material, geo: o.geometry, ver: o.geometry.attributes.position.version, m: Float64Array.from(o.matrixWorld.elements) }));
-      const reg = { mesh, fontes: fontesReg };
+      const reg = { mesh, fontes: fontesReg, vivo: fontesReg.some((f) => f.o.matrixAutoUpdate || f.o.matrixWorldAutoUpdate) };
       for (const { o } of fontesReg) { o.visible = false; (this._regsDe.get(o) || this._regsDe.set(o, []).get(o)).push(reg); }
       this.lotes.push(reg);
       this.stats.lotes++; this.stats.fontes += lista.length;
@@ -144,10 +144,12 @@ export class LotesEstaticos {
   desfazerTudo() { for (const reg of [...this.lotes]) this.desfazer(reg); }
 
   // a cada quadro: alguma original mudou? (mostrada, pai escondido, removida, movida)
+  // (as peças de elementos congelados são conferidas em rodízio: só o editor mexe nelas)
   checar() {
+    const vez = this._vez = ((this._vez || 0) + 1) % 8;
     for (let i = this.lotes.length - 1; i >= 0; i--) {
       const reg = this.lotes[i];
-      if (!reg) continue;   // já desfeito em cascata
+      if (!reg || (!reg.vivo && i % 8 !== vez)) continue;   // já desfeito em cascata, ou fora da vez
       let mudou = false;
       for (const { o, m, mat, geo, ver } of reg.fontes) {
         if (o.visible !== false || o.material !== mat || o.geometry !== geo || geo.attributes.position.version !== ver) { mudou = true; break; }

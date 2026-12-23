@@ -54,7 +54,7 @@ export class TimeOfDay {
     this.current = name;
     const target = { ...p }, vez = this.vez = (this.vez || 0) + 1;
     this.uniao = null; this._mostradas = null;
-    if (instant || !this.state) { this.anim = null; this.state = { ...p }; this.apply(this.state); this.engine.updateEnvironment(this.api()?.sky); return; }
+    if (instant || !this.state) { this.anim = null; this.state = { ...p }; this.apply(this.state); this.engine.updateEnvironment(this.api()?.sky, this.current); return; }
     this.anim = null;
     // Acender/apagar luzes muda o programa de TODOS os materiais. Prepara antes, com o posto andando
     // na luz atual: durante a transição valem as luzes dos dois horários (as apagadas têm intensidade
@@ -64,12 +64,13 @@ export class TimeOfDay {
     const atual = this.luzes(this.state), alvo = this.luzes(target), uniao = new Map();
     for (const [l, a] of atual) { const b = alvo.get(l); uniao.set(l, { v: a.v || b.v, s: a.s || b.s }); }
     const igual = (x, y) => [...x].every(([l, a]) => a.v === y.get(l).v && a.s === y.get(l).s);
-    if (igual(atual, alvo)) { comecar(); return; }
+    if (igual(atual, alvo)) { this.preparando = this.engine.prepararReflexo(name).then(comecar, comecar); return; }
     this.uniao = uniao; this.apply(this.state);
     const com = (m) => (f) => { this.porLuzes(m); try { return f(); } finally { if (this._mostradas) this.porLuzes(this._mostradas); else this.apply(this.state); } };
     this._mostradas = atual; this.porLuzes(atual);
     this.preparando = (async () => {
       try {
+        await this.engine.prepararReflexo(name);
         if (!igual(atual, uniao)) await this.preparar(com(uniao));
         if (vez === this.vez && !igual(alvo, uniao)) await this.preparar(com(alvo));
       } catch (e) { console.warn('Preparo do horário:', e); }
@@ -99,7 +100,7 @@ export class TimeOfDay {
     }
     this.state = s;
     this.apply(s);
-    if (k >= 1) { this.anim = null; if (this.uniao) { this.uniao = null; this.apply(s); } this.engine.updateEnvironment(this.api()?.sky); }
+    if (k >= 1) { this.anim = null; if (this.uniao) { this.uniao = null; this.apply(s); } this.engine.updateEnvironment(this.api()?.sky, this.current); }
   }
   apply(p) {
     const L = this.api(); if (!L) return;

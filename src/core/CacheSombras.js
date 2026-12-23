@@ -120,7 +120,7 @@ export function instalarCacheSombras(renderer) {
   const original = sm.render;
   const vigia = new VigiaSombras();
   const caches = new Map(); // luz → { rt, ass, map }
-  const api = { ligado: true, vigia, quadrosPulados: 0, quadrosDinamicos: 0, refeitos: 0 };
+  const api = { ligado: true, intervalo: 1, n: 0, vigia, quadrosPulados: 0, quadrosDinamicos: 0, refeitos: 0 };
 
   const passada = (luz, mascara, limpar, cena, camera) => {
     const cam = luz.shadow.camera, antes = cam.layers.mask;
@@ -133,6 +133,8 @@ export function instalarCacheSombras(renderer) {
   sm.render = function (luzes, cena, camera) {
     if (sm.autoUpdate === false && sm.needsUpdate === false) return;
     if (!api.ligado || sm.enabled === false || luzes.length === 0 || this.type === THREE.VSMShadowMap) return original.call(sm, luzes, cena, camera);
+    // em aparelhos fracos, um quadro sim e outro não: o mapa anterior continua valendo
+    if (api.intervalo > 1 && luzes.every((l) => l.shadow?.map && caches.get(l)?.rt) && api.n++ % api.intervalo) return;
     const cacheaveis = [], outras = [];
     for (const l of luzes) {
       if (l.intensity === 0 && l.shadow?.map) { const c = caches.get(l); if (c) c.map = null; continue; }   // apagada: a sombra não aparece; ao acender, refaz

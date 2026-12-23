@@ -55,20 +55,19 @@ function bake(mesh, rootInv) {
 
 // Modelo empacotado como módulo JavaScript (texto: `export default "<base64 do .glb>"`), usado na versão
 // publicada como artefato, onde arquivos binários .glb não podem ser revisados para compartilhamento.
-async function carregarGLB(loader, url) {
-  if (!/\.glb\.js($|\?)/.test(url)) return loader.loadAsync(url);
+export async function lerArquivo(url) {
+  if (!/\.js($|\?)/.test(url)) { const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status); return r.arrayBuffer(); }
   // lido como texto (e não importado): um módulo importado fica na memória para sempre
   let b64;
   try {
     const r = await fetch(url); if (!r.ok) throw new Error(r.status);
     const t = await r.text(); b64 = t.slice(t.indexOf('"') + 1, t.lastIndexOf('"'));
   } catch { b64 = (await import(/* @vite-ignore */ url)).default; }
-  let buf;
-  if (Uint8Array.fromBase64) buf = Uint8Array.fromBase64(b64);
-  else { const bin = atob(b64); buf = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i); }
-  b64 = null;
-  return loader.parseAsync(buf.buffer, '');
+  if (Uint8Array.fromBase64) return Uint8Array.fromBase64(b64).buffer;
+  const bin = atob(b64), buf = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+  return buf.buffer;
 }
+const carregarGLB = async (loader, url) => (/\.glb\.js($|\?)/.test(url) ? loader.parseAsync(await lerArquivo(url), '') : loader.loadAsync(url));
 const novoLoader = () => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 // poucos arquivos por vez: a memória de pico da abertura cai bastante no celular
 async function emFila(itens, f, n = 4) { const fila = [...itens]; await Promise.all(Array.from({ length: n }, async () => { while (fila.length) await f(fila.shift()); })); }
