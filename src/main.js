@@ -7,8 +7,10 @@ import { applySkyOcclusion } from './core/SkyOcclusion.js';
 import { Engine } from './systems/Engine.js';
 import { BuildContext } from './core/Context.js';
 import { Registry } from './core/Registry.js';
-import { initMaterials, M } from './core/Materials.js';
-import { loadAssets } from './core/Assets.js';
+import { initMaterialsAosPoucos, M } from './core/Materials.js';
+import { loadAssets, garantirCena, cenaPronta } from './core/Assets.js';
+import { prepararProgramas, enviarTexturas, aquecer, cerca, pausa, Folga } from './core/Preparo.js';
+import { Diario } from './core/Diario.js';
 import { ELEMENTS, SITE } from './config/station.config.js';
 import { BUILDERS } from './builders/index.js';
 import { Input } from './systems/Input.js';
@@ -55,14 +57,28 @@ const NO_MERGE = new Set(['atendente', 'frentista', 'iluminacao', 'porta_enrolar
 class App {
   async start() {
     const container = document.getElementById('app');
+    const diario = this.diario = new Diario();
     this.engine = new Engine(container);
+    diario.gpu(this.engine.nomeDaPlaca());
+    this.engine.renderer.domElement.addEventListener('webglcontextlost', () => {
+      diario.falha('a placa de vídeo parou de responder');
+      diario.cartao('A placa de vídeo parou — mande um print desta caixa', diario.texto(diario.atual), true);
+    });
     this.ctx = new BuildContext(this.engine.scene);
     this.input = new Input(this.engine.renderer.domElement);
+    // a tela de carga e as texturas vêm antes de tudo: o boneco do jogador já usa os materiais
+    this.ui = new UI(this);
+    this.engine.ui = this.ui;
+    diario.cartao('Da última vez o posto não terminou de abrir — mande um print desta caixa', diario.texto());
+    const folga = new Folga();
+    const etapa = (f, msg, nome = msg) => { this.ui.progress(f, msg); diario.etapa(nome); };
+    etapa(0.02, 'Gerando texturas procedurais…');
+    await tick();
+    let nMat = 0;
+    await initMaterialsAosPoucos(async () => { this.ui.progress(0.02 + 0.1 * Math.min(1, ++nMat / 28)); await folga.ceder(); });
     this.audio = new Audio(this.engine.camera);
     this.registry = new Registry(this.engine.scene, this.ctx, BUILDERS);
     this.player = new Player(this.engine, this.ctx, this.input);
-    this.ui = new UI(this);
-    this.engine.ui = this.ui;
     this.time = new TimeOfDay(this.engine, this.ctx, this.registry);
     this.fueling = new Fueling(this.engine, this.ctx, this.ui, this.audio);
     this.shop = new Shop(this.ctx, this.ui, this.audio);
@@ -72,23 +88,23 @@ class App {
     this.ctx.services = { wallet: this.wallet, terminal: this.terminal, fueling: this.fueling, shop: this.shop, ui: this.ui, audio: this.audio, player: this.player, time: this.time };
     const fov = parseFloat(localStorage.getItem('posto3d.fov')); if (fov) { this.engine.camera.fov = fov; this.engine.camera.updateProjectionMatrix(); }
     loadPriceOverrides();
-    this.ui.progress(0.02, 'Gerando texturas procedurais…');
-    await tick();
-    initMaterials();
     // espelhos refletem um interior neutro, nunca o céu
     M('espelho').envMap = this.engine.roomEnv; M('espelho').envMapIntensity = 1.6;
-    this.ui.progress(0.04, 'Carregando modelos 3D…');
-    await loadAssets();
+    etapa(0.12, 'Carregando modelos 3D…');
     this.registry.register(ELEMENTS);
-    await this.registry.buildAll((f, id) => this.ui.progress(0.05 + f * 0.9, `Construindo ${id}…`));
-    this.ui.progress(0.97, 'Iluminação e reflexos…');
+    // só os carros que estão no pátio; os dos próximos clientes vêm quando chegar a vez deles
+    const carros = new Set(this.registry.ids().map((id) => this.registry.def(id)).filter((d) => d.tipo === 'veiculo').map((d) => d.dims?.glb || d.posicao || 0));
+    await loadAssets({ carros, aoProgresso: (f) => this.ui.progress(0.12 + 0.2 * f) });
+    await this.registry.buildAll((f, id) => etapa(0.32 + f * 0.18, `Construindo ${id}…`, 'Construindo o posto'));
+    etapa(0.5, 'Montando o posto…');
     await tick();
-    for (const [id, obj] of this.registry.objects) this.freeze(id, obj);
+    for (const [id, obj] of this.registry.objects) { this.freeze(id, obj); await folga.ceder(); }
     this.registry.onChange((id) => this.afterRebuild(id));
     this.time.collect();
     // luz do céu ocluída sob a cobertura (pátio coberto não "brilha" como céu aberto)
     const cob = SITE.cobertura;
     this.skyOcc = { x0: cob.x0, x1: cob.x1, z0: cob.z0, z1: cob.z1 + cob.curvaSul * 0.5, yTop: cob.alturaLivre - 0.02 };
+    await tick();
     this.montarLotes();   // antes da oclusão do céu: os materiais unificados dos lotes também a recebem
     applySkyOcclusion(this.engine.scene, this.skyOcc);
     this.time.set(localStorage.getItem('posto3d.periodo') || 'tarde', { instant: true });
@@ -115,16 +131,64 @@ class App {
     this.player.teleport([-1, 1.7, 7.5], [-4, 1.5, 0]);
     this.player.setMode('orbit');
     if (localStorage.getItem('posto3d.fps') !== '1') document.getElementById('fps').style.display = 'none'; else this.engine.ligarDiagnostico(true);
-    // pré-compila shaders para evitar travadas na primeira visualização
-    this.engine.renderer.compile(this.engine.scene, this.engine.camera);
+    // programas de luz e texturas prontos ANTES do primeiro quadro, sem travar a página
+    etapa(0.52, 'Preparando luzes e materiais…');
+    await tick();
+    const gl = this.engine.renderer.getContext();
+    await prepararProgramas({ ...this.basePreparo(), ...this.engine.alvosDePrograma(), aoProgresso: (f) => this.ui.progress(0.52 + 0.18 * f) });
+    etapa(0.7, 'Enviando texturas…');
+    await enviarTexturas({ renderer: this.engine.renderer, raiz: this.engine.scene, aoProgresso: (f) => this.ui.progress(0.7 + 0.05 * f) });
+    etapa(0.75, 'Acendendo as luzes…');
+    await aquecer({ ...this.basePreparo(), alvos: this.engine.alvosDePrograma().alvos, aoProgresso: (f) => this.ui.progress(0.75 + 0.22 * f) });
+    etapa(0.97, 'Primeiro quadro…');
+    await pausa(30);
+    window.__posto = this; // depuração/automação
+    this.clock = new THREE.Clock();
+    await this.primeiroQuadro();                    // ainda por trás da tela de carga
     this.ui.progress(1, 'Pronto');
     this.ui.hideLoading();
     this.ui.showMenu();
-    this.clock = new THREE.Clock();
+    diario.etapa('andando pelo posto');
+    this.time.preparar = (comEstado) => prepararProgramas({ ...this.basePreparo(), ...this.engine.alvosDePrograma(), comEstado });
     this.engine.renderer.setAnimationLoop(() => this.frame());
-    window.__posto = this; // depuração/automação
+    this.pronto = true;
     // scripts/oclusao.cjs: mede as aberturas das alas na geometria atual → src/config/oclusao.json
     this.calcularOclusao = (opts) => calcularAberturas(this.registry, TIPOS_NAO_OCLUSORES, SALAS.map(([nome, x0, x1, z0, z1]) => ({ nome, caixa: [x0, 0, z0, x1, SITE.pisoEdificio + SITE.peDireito, z1] })), { ...opts, lista: this.oclusao.oclusores });
+  }
+  // o 1º quadro em pedaços: só sombras, só a cena, cada passada de pós-processamento, e por fim o quadro inteiro
+  async primeiroQuadro() {
+    const e = this.engine, r = e.renderer, gl = r.getContext(), cam = e.camera, camadas = cam.layers.mask;
+    const passo = async (f) => { f(); await cerca(gl); };
+    // camada só com as luzes: o desenho atualiza o mapa de sombra e mais nada
+    const bit = 1 << 28, luzes = []; e.scene.traverse((o) => { if (o.isLight) luzes.push(o); });
+    await passo(() => {
+      luzes.forEach((l) => { l.layers.mask |= bit; }); cam.layers.mask = bit; r.setRenderTarget(e._alvoLinear);
+      try { r.render(e.scene, cam); } finally { r.setRenderTarget(null); cam.layers.mask = camadas; luzes.forEach((l) => { l.layers.mask &= ~bit; }); }
+    });
+    if (e.composer) {
+      e.composer.renderToScreen = false;            // na tela os materiais teriam outros programas
+      const todas = e.composer.passes, lig = todas.map((x) => x.enabled);
+      for (let i = 0; i < todas.length; i++) await passo(() => { todas.forEach((x, k) => { x.enabled = lig[k] && k <= i; }); e.composer.render(0); });
+      todas.forEach((x, k) => { x.enabled = lig[k]; }); e.composer.renderToScreen = true;
+    }
+    for (let i = 0; i < 2; i++) await passo(() => this.frame());
+  }
+  basePreparo() { return { renderer: this.engine.renderer, cena: this.engine.scene, camera: this.engine.camera }; }
+  // carros dos próximos clientes (Rotation.js): carregados e preparados fora de cena
+  carroPronto(n) { return cenaPronta('carro_' + n); }
+  garantirCarro(n) { return garantirCena('carro_' + n); }
+  async prepararCarro(obj) {
+    if (!obj) return;
+    await prepararProgramas({ ...this.basePreparo(), ...this.engine.alvosDePrograma(), raiz: obj });
+    await enviarTexturas({ renderer: this.engine.renderer, raiz: obj });
+    await cerca(this.engine.renderer.getContext());
+  }
+  // troca de qualidade: prepara os programas da nova com o posto andando na atual e só então troca
+  async trocarQualidade(nome) {
+    this.ui.toast('Preparando a qualidade escolhida…');
+    try { await prepararProgramas({ ...this.basePreparo(), ...this.engine.alvosDePrograma(nome) }); } catch (e) { console.warn(e); }
+    this.engine.applyQuality(nome);
+    this.time.set(this.time.current, { instant: true });
   }
   // peças paradas de elementos diferentes com o mesmo material → uma malha por material e região
   montarLotes() {
@@ -175,7 +239,8 @@ class App {
   }
   afterRebuild(id) {
     this.engine.cacheSombras?.invalidar();
-    this.oclusao?.desligar();   // a geometria pode ter mudado: tudo volta a ser desenhado
+    // paredes podem ter mudado: tudo volta a ser desenhado (trocar um carro não mexe em parede nenhuma)
+    if (id === '*' || !TIPOS_NAO_OCLUSORES.has(this.registry.def(id)?.tipo)) this.oclusao?.desligar();
     const ids = id === '*' ? [...this.registry.objects.keys()] : [id];
     for (const i of ids) {
       const obj = this.registry.objects.get(i); if (!obj) continue;
@@ -297,4 +362,5 @@ function mergeStatic(root) {
   }
 }
 const tick = () => new Promise((r) => setTimeout(r, 0));
-new App().start().catch((e) => { console.error(e); const m = document.getElementById('ld-msg'); if (m) m.textContent = 'Erro ao iniciar: ' + e.message; });
+const app = new App();
+app.start().catch((e) => { console.error(e); app.diario?.falha(e.message); const m = document.getElementById('ld-msg'); if (m) m.textContent = 'Erro ao iniciar: ' + e.message; });

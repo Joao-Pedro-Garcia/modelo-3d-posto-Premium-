@@ -135,6 +135,7 @@ export function instalarCacheSombras(renderer) {
     if (!api.ligado || sm.enabled === false || luzes.length === 0 || this.type === THREE.VSMShadowMap) return original.call(sm, luzes, cena, camera);
     const cacheaveis = [], outras = [];
     for (const l of luzes) {
+      if (l.intensity === 0 && l.shadow?.map) { const c = caches.get(l); if (c) c.map = null; continue; }   // apagada: a sombra não aparece; ao acender, refaz
       const ok = (l.isDirectionalLight || l.isSpotLight) && l.shadow && (l.shadow.camera.layers.mask & 0xFFFFFFFE) === 0;
       (ok ? cacheaveis : outras).push(l);
     }
@@ -142,7 +143,7 @@ export function instalarCacheSombras(renderer) {
     if (!cacheaveis.length) return;
 
     // camada 29 = peça escondida da câmera pela oclusão (OclusaoPortais): continua lançando sombra
-    const { refazer, mexeu } = vigia.varrer(cena, camera.layers.mask | (1 << 29));
+    const { refazer, mexeu } = vigia.varrer(cena, camera.layers.mask | 1 | (1 << 29));   // | 1: o preparo desenha com a câmera em outra camada
     const alvo = renderer.getRenderTarget(), face = renderer.getActiveCubeFace(), mip = renderer.getActiveMipmapLevel();
     for (const luz of cacheaveis) {
       const s = luz.shadow;

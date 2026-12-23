@@ -57,20 +57,43 @@ function bake(mesh, rootInv) {
 // publicada como artefato, onde arquivos binários .glb não podem ser revisados para compartilhamento.
 async function carregarGLB(loader, url) {
   if (!/\.glb\.js($|\?)/.test(url)) return loader.loadAsync(url);
-  const b64 = (await import(/* @vite-ignore */ url)).default;
-  const bin = atob(b64), buf = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+  // lido como texto (e não importado): um módulo importado fica na memória para sempre
+  let b64;
+  try {
+    const r = await fetch(url); if (!r.ok) throw new Error(r.status);
+    const t = await r.text(); b64 = t.slice(t.indexOf('"') + 1, t.lastIndexOf('"'));
+  } catch { b64 = (await import(/* @vite-ignore */ url)).default; }
+  let buf;
+  if (Uint8Array.fromBase64) buf = Uint8Array.fromBase64(b64);
+  else { const bin = atob(b64); buf = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i); }
+  b64 = null;
   return loader.parseAsync(buf.buffer, '');
 }
+const novoLoader = () => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+// poucos arquivos por vez: a memória de pico da abertura cai bastante no celular
+async function emFila(itens, f, n = 4) { const fila = [...itens]; await Promise.all(Array.from({ length: n }, async () => { while (fila.length) await f(fila.shift()); })); }
 
-export async function loadAssets() {
-  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  const scenesP = Promise.all(Object.entries(SCENE_FILES).map(async ([path, url]) => {
-    const key = path.split('/').pop().replace('.glb', '');
-    try { const gltf = await carregarGLB(loader, url); scenes.set(key, gltf.scene); clips.set(key, gltf.animations || []); }
-    catch (e) { console.warn('Modelo pronto não carregou:', key, e); }
-  }));
-  await Promise.all(Object.entries(FILES).map(async ([file, url]) => {
+const urlDaCena = new Map(Object.entries(SCENE_FILES).map(([p, u]) => [p.split('/').pop().replace('.glb', ''), u]));
+const carregando = new Map();
+export const cenaPronta = (key) => scenes.has(key);
+// carrega um modelo pronto que ficou fora da abertura (carros dos próximos clientes); false = não deu
+export function garantirCena(key) {
+  if (scenes.has(key)) return Promise.resolve(true);
+  if (!urlDaCena.has(key)) return Promise.resolve(false);
+  if (!carregando.has(key)) carregando.set(key, carregarGLB(novoLoader(), urlDaCena.get(key))
+    .then((g) => { scenes.set(key, g.scene); clips.set(key, g.animations || []); return true; })
+    .catch((e) => { console.warn('Modelo pronto não carregou:', key, e); return false; })
+    .finally(() => carregando.delete(key)));
+  return carregando.get(key);
+}
+
+// carros: Set dos números de carro_N usados na abertura (os outros só quando o cliente chegar)
+export async function loadAssets({ carros = null, aoProgresso = () => {} } = {}) {
+  const loader = novoLoader();
+  const cenas = [...urlDaCena.keys()].filter((k) => !carros || !/^carro_\d+$/.test(k) || carros.has(+k.slice(6)));
+  const total = cenas.length + Object.keys(FILES).length; let feitos = 0;
+  await emFila(cenas, async (k) => { await garantirCena(k); aoProgresso(++feitos / total); });
+  await emFila(Object.entries(FILES), async ([file, url]) => {
     try {
       const gltf = await carregarGLB(loader, url);
       gltf.scene.updateMatrixWorld(true);
@@ -81,8 +104,8 @@ export async function loadAssets() {
         parts.set(`${file}/${node.name}`, root);
       }
     } catch (e) { console.warn('Modelo GLB não carregou:', file, e); }
-  }));
-  await scenesP;
+    aoProgresso(++feitos / total);
+  });
 }
 // cópia de um modelo pronto (geometria e materiais compartilhados entre cópias)
 export const sceneAsset = (key) => (scenes.has(key) ? scenes.get(key).clone(true) : null);

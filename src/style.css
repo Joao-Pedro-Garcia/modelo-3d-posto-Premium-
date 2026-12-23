@@ -187,3 +187,8 @@ body.cmp-side #inspector { display: none; }
 .pos-acts button:disabled { opacity: .4; cursor: default; }
 .w-ext { max-height: 210px; overflow: auto; margin-top: 8px; }
 .w-ext div { display: flex; justify-content: space-between; font-size: 13px; padding: 4px 0; border-bottom: 1px dashed var(--line); }
+
+/* cartão de falha (Diario.js): só aparece se a visita anterior travou ou a placa de vídeo parou */
+#diario { position: fixed; left: 50%; top: 12px; transform: translateX(-50%); z-index: 9999; width: min(520px, 94vw); padding: 12px 14px; border-radius: 10px; background: #1b1d20; color: #f2f2f2; border: 1px solid #fbce07; font-size: 13px; }
+#diario pre { margin: 8px 0; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; color: #cfd3d8; }
+#diario button { min-height: 40px; padding: 0 16px; border: 0; border-radius: 8px; background: #fbce07; color: #111; font-weight: 700; }

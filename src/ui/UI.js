@@ -311,7 +311,7 @@ export class UI {
       <div class="row"><label>Campo de visão <input type="range" min="50" max="95" id="c-fov" value="${e.camera.fov}"></label><label>Sensibilidade <input type="range" min="0.3" max="2.5" step="0.1" id="c-sens" value="${this.app.input.sensitivity}"></label><label>Volume <input type="range" min="0" max="1" step="0.05" id="c-vol" value="${this.app.audio.volume}"></label></div>
       <div class="row"><label><input type="checkbox" id="c-fps" ${localStorage.getItem('posto3d.fps') === '1' ? 'checked' : ''}> Mostrar FPS</label><label><input type="checkbox" id="c-snd" ${this.app.audio.enabled ? 'checked' : ''}> Som</label></div>
       <div class="row end"><button id="c-shot">📷 Capturar imagem</button><button class="primary" id="c-ok">OK</button></div>`, 'm-wide');
-    b.querySelectorAll('[data-q]').forEach((bt) => (bt.onclick = () => { e.applyQuality(bt.dataset.q); this.app.time.set(this.app.time.current, { instant: true }); b.querySelectorAll('[data-q]').forEach((x) => x.classList.toggle('on', x === bt)); }));
+    b.querySelectorAll('[data-q]').forEach((bt) => (bt.onclick = async () => { await this.app.trocarQualidade(bt.dataset.q); b.querySelectorAll('[data-q]').forEach((x) => x.classList.toggle('on', x === bt)); }));
     $('#c-fov', b).oninput = (ev) => { e.camera.fov = +ev.target.value; e.camera.updateProjectionMatrix(); localStorage.setItem('posto3d.fov', ev.target.value); };
     $('#c-sens', b).oninput = (ev) => { this.app.input.sensitivity = +ev.target.value; localStorage.setItem('posto3d.sens', ev.target.value); };
     $('#c-vol', b).oninput = (ev) => this.app.audio.setVolume(+ev.target.value);

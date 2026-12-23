@@ -24,44 +24,47 @@ function phys(name, params, desc) {
   return m;
 }
 
-export function initMaterials() {
-  if (lib.size) return;
-  const conc = T.concreteSlab();
-  std('concreto_patio', { ...T.withRepeat(conc, 1, 1), color: 0xffffff, roughness: 1, normalScale: new THREE.Vector2(0.6, 0.6) }, 'Concreto polido do pátio (placas 4×4 m)');
-  std('asfalto', { ...T.withRepeat(T.asphalt(), 1, 1), roughness: 1, normalScale: new THREE.Vector2(0.8, 0.8) }, 'Asfalto (CBUQ)');
-  std('calcada', { ...T.withRepeat(T.sidewalk(), 1, 1), roughness: 1 }, 'Calçada de concreto');
-  std('meio_fio', { ...T.withRepeat(T.curbStone(), 1, 1), roughness: 1 }, 'Meio-fio de concreto pré-moldado (peças de 1 m)');
-  std('grama', { ...T.withRepeat(T.grass(), 1, 1), roughness: 1 }, 'Grama');
-  std('pastilha_branca', { ...T.withRepeat(T.mosaicWhite(), 1, 1), roughness: 1, envMapIntensity: 0.8 }, 'Pastilha cerâmica branca 10×10');
-  std('grama_terra', { ...T.withRepeat(T.grassSoil(), 1, 1), roughness: 1 }, 'Canteiro: grama com terra vermelha');
+// Gera a biblioteca inteira de uma vez, ou aos poucos: `ceder` (assíncrono) é chamado entre um material
+// e outro para a página não travar enquanto as texturas são desenhadas.
+export function initMaterials() { if (!lib.size) for (const _ of gerarMateriais()) { /* tudo de uma vez */ } }
+export async function initMaterialsAosPoucos(ceder) { if (!lib.size) for (const _ of gerarMateriais()) await ceder(); }
+function* gerarMateriais() {
+  const conc = T.concreteSlab(); yield;
+  std('concreto_patio', { ...T.withRepeat(conc, 1, 1), color: 0xffffff, roughness: 1, normalScale: new THREE.Vector2(0.6, 0.6) }, 'Concreto polido do pátio (placas 4×4 m)'); yield;
+  std('asfalto', { ...T.withRepeat(T.asphalt(), 1, 1), roughness: 1, normalScale: new THREE.Vector2(0.8, 0.8) }, 'Asfalto (CBUQ)'); yield;
+  std('calcada', { ...T.withRepeat(T.sidewalk(), 1, 1), roughness: 1 }, 'Calçada de concreto'); yield;
+  std('meio_fio', { ...T.withRepeat(T.curbStone(), 1, 1), roughness: 1 }, 'Meio-fio de concreto pré-moldado (peças de 1 m)'); yield;
+  std('grama', { ...T.withRepeat(T.grass(), 1, 1), roughness: 1 }, 'Grama'); yield;
+  std('pastilha_branca', { ...T.withRepeat(T.mosaicWhite(), 1, 1), roughness: 1, envMapIntensity: 0.8 }, 'Pastilha cerâmica branca 10×10'); yield;
+  std('grama_terra', { ...T.withRepeat(T.grassSoil(), 1, 1), roughness: 1 }, 'Canteiro: grama com terra vermelha'); yield;
   std('terra', { color: 0x6b5641, roughness: 1 }, 'Terra');
-  std('gabiao', { ...T.withRepeat(T.gabion(), 1, 1), roughness: 1 }, 'Muro de gabião');
+  std('gabiao', { ...T.withRepeat(T.gabion(), 1, 1), roughness: 1 }, 'Muro de gabião'); yield;
 
-  std('porcelanato_bege', { ...T.withRepeat(T.porcelainFloor(), 1, 1), roughness: 1, envMapIntensity: 0.6 }, 'Porcelanato bege 60×60 polido');
-  phys('porcelanato_claro', { ...T.withRepeat(T.porcelainFloor('porc2', '#ece6db'), 1, 1), roughness: 1, envMapIntensity: 0.6 , clearcoat: 0.55, clearcoatRoughness: 0.06 }, 'Porcelanato claro 60×60 — polido (reflete as luminárias, vídeo 08)');
-  std('porcelanato_parede_wc', { ...T.withRepeat(T.wallTileBeige(), 1, 1), roughness: 1, envMapIntensity: 0.6 }, 'Porcelanato de parede bege 120×60 (sanitários, foto 13)');
-  std('ceramica_branca', { ...T.withRepeat(T.wallTileWhite(), 1, 1), roughness: 1, envMapIntensity: 0.7 }, 'Revestimento cerâmico branco 30×60');
-  std('pintura_branca', { ...T.withRepeat(T.paintedWall('br', '#eceae4'), 1, 1), roughness: 1, envMapIntensity: 0.3 }, 'Pintura acrílica branco gelo');
-  std('pintura_cinza_claro', { ...T.withRepeat(T.paintedWall('cz', '#dcdcd8'), 1, 1), roughness: 1, envMapIntensity: 0.3 }, 'Pintura acrílica cinza claro');
-  std('pintura_bege', { ...T.withRepeat(T.paintedWall('bg', '#d9cbb7'), 1, 1), roughness: 1, envMapIntensity: 0.3 }, 'Pintura acrílica bege (Administração)');
+  std('porcelanato_bege', { ...T.withRepeat(T.porcelainFloor(), 1, 1), roughness: 1, envMapIntensity: 0.6 }, 'Porcelanato bege 60×60 polido'); yield;
+  phys('porcelanato_claro', { ...T.withRepeat(T.porcelainFloor('porc2', '#ece6db'), 1, 1), roughness: 1, envMapIntensity: 0.6 , clearcoat: 0.55, clearcoatRoughness: 0.06 }, 'Porcelanato claro 60×60 — polido (reflete as luminárias, vídeo 08)'); yield;
+  std('porcelanato_parede_wc', { ...T.withRepeat(T.wallTileBeige(), 1, 1), roughness: 1, envMapIntensity: 0.6 }, 'Porcelanato de parede bege 120×60 (sanitários, foto 13)'); yield;
+  std('ceramica_branca', { ...T.withRepeat(T.wallTileWhite(), 1, 1), roughness: 1, envMapIntensity: 0.7 }, 'Revestimento cerâmico branco 30×60'); yield;
+  std('pintura_branca', { ...T.withRepeat(T.paintedWall('br', '#eceae4'), 1, 1), roughness: 1, envMapIntensity: 0.3 }, 'Pintura acrílica branco gelo'); yield;
+  std('pintura_cinza_claro', { ...T.withRepeat(T.paintedWall('cz', '#dcdcd8'), 1, 1), roughness: 1, envMapIntensity: 0.3 }, 'Pintura acrílica cinza claro'); yield;
+  std('pintura_bege', { ...T.withRepeat(T.paintedWall('bg', '#d9cbb7'), 1, 1), roughness: 1, envMapIntensity: 0.3 }, 'Pintura acrílica bege (Administração)'); yield;
   // leve emissão = luz rebatida pelo piso (o motor em tempo real não calcula a
   // iluminação indireta; sem isso o forro dos ambientes fica cinza-escuro)
   std('gesso_forro', { color: 0xf3f2ee, roughness: 0.95, envMapIntensity: 0.35, emissive: 0xfff8ee, emissiveIntensity: 0.3 }, 'Forro de gesso');
-  std('porcelanato_textura', { ...T.withRepeat(T.textileTile(), 1, 1), roughness: 1, envMapIntensity: 0.5 }, 'Porcelanato bege texturizado (divisórias WC)');
+  std('porcelanato_textura', { ...T.withRepeat(T.textileTile(), 1, 1), roughness: 1, envMapIntensity: 0.5 }, 'Porcelanato bege texturizado (divisórias WC)'); yield;
 
-  std('madeira_carvalho', { ...T.withRepeat(T.wood('oak3', '#b88d5e', '#9c7047', { scale: 0.5, warpAmt: 0.6 }), 1, 1), roughness: 1, envMapIntensity: 0.5 }, 'MDF carvalho claro');
-  std('madeira_tabaco', { ...T.withRepeat(T.wood('tab3', '#5b3d2a', '#40291c', { gloss: 0.35, scale: 0.6, warpAmt: 0.5 }), 1, 1), roughness: 1, envMapIntensity: 0.6 }, 'MDF tabaco (marrom escuro)');
-  std('madeira_mel', { ...T.withRepeat(T.wood('mogno3', '#94462a', '#6e2c15', { gloss: 0.3, scale: 0.5, vertical: true, warpAmt: 0.5 }), 1, 1), roughness: 1, envMapIntensity: 0.8 }, 'Madeira maciça envernizada marrom-avermelhada (portas — vídeos 02/06/07)');
-  std('madeira_nogueira', { ...T.withRepeat(T.wood('nog3', '#7b6450', '#5b4636', { gloss: 0.3, scale: 0.6, warpAmt: 0.5 }), 1, 1), roughness: 1, envMapIntensity: 0.6 }, 'Madeira nogueira acinzentada (retorno da mesa em L, vídeo 03)');
-  phys('madeira_cafe', { ...T.withRepeat(T.wood('cafe3', '#4a3022', '#33201a', { gloss: 0.2, scale: 0.6, warpAmt: 0.5 }), 1, 1), roughness: 1, envMapIntensity: 0.55 , clearcoat: 0.4, clearcoatRoughness: 0.22 }, 'MDF café brilhante (mesa diretoria) — verniz acetinado-brilhante (vídeo 08)');
-  std('madeira_balcao', { ...T.withRepeat(T.wood('balc', '#a77b52', '#7d5534'), 1, 1), roughness: 1, envMapIntensity: 0.5 }, 'Madeira do balcão da loja');
+  std('madeira_carvalho', { ...T.withRepeat(T.wood('oak3', '#b88d5e', '#9c7047', { scale: 0.5, warpAmt: 0.6 }), 1, 1), roughness: 1, envMapIntensity: 0.5 }, 'MDF carvalho claro'); yield;
+  std('madeira_tabaco', { ...T.withRepeat(T.wood('tab3', '#5b3d2a', '#40291c', { gloss: 0.35, scale: 0.6, warpAmt: 0.5 }), 1, 1), roughness: 1, envMapIntensity: 0.6 }, 'MDF tabaco (marrom escuro)'); yield;
+  std('madeira_mel', { ...T.withRepeat(T.wood('mogno3', '#94462a', '#6e2c15', { gloss: 0.3, scale: 0.5, vertical: true, warpAmt: 0.5 }), 1, 1), roughness: 1, envMapIntensity: 0.8 }, 'Madeira maciça envernizada marrom-avermelhada (portas — vídeos 02/06/07)'); yield;
+  std('madeira_nogueira', { ...T.withRepeat(T.wood('nog3', '#7b6450', '#5b4636', { gloss: 0.3, scale: 0.6, warpAmt: 0.5 }), 1, 1), roughness: 1, envMapIntensity: 0.6 }, 'Madeira nogueira acinzentada (retorno da mesa em L, vídeo 03)'); yield;
+  phys('madeira_cafe', { ...T.withRepeat(T.wood('cafe3', '#4a3022', '#33201a', { gloss: 0.2, scale: 0.6, warpAmt: 0.5 }), 1, 1), roughness: 1, envMapIntensity: 0.55 , clearcoat: 0.4, clearcoatRoughness: 0.22 }, 'MDF café brilhante (mesa diretoria) — verniz acetinado-brilhante (vídeo 08)'); yield;
+  std('madeira_balcao', { ...T.withRepeat(T.wood('balc', '#a77b52', '#7d5534'), 1, 1), roughness: 1, envMapIntensity: 0.5 }, 'Madeira do balcão da loja'); yield;
   std('mdf_preto', { color: 0x161616, roughness: 0.45, envMapIntensity: 0.5 }, 'MDF preto');
-  phys('mdf_preto_madeirado', { ...T.withRepeat(T.wood('pret4', '#282624', '#1c1b19', { gloss: 0.35, scale: 0.7, warpAmt: 0.35 }), 1, 1), roughness: 1, envMapIntensity: 0.5 , clearcoat: 0.25, clearcoatRoughness: 0.35 }, 'MDF preto madeirado (armário) — acetinado');
-  std('granito_preto', { ...T.withRepeat(T.graniteBlack(), 1, 1), roughness: 1, envMapIntensity: 1.0 }, 'Granito preto polido');
+  phys('mdf_preto_madeirado', { ...T.withRepeat(T.wood('pret4', '#282624', '#1c1b19', { gloss: 0.35, scale: 0.7, warpAmt: 0.35 }), 1, 1), roughness: 1, envMapIntensity: 0.5 , clearcoat: 0.25, clearcoatRoughness: 0.35 }, 'MDF preto madeirado (armário) — acetinado'); yield;
+  std('granito_preto', { ...T.withRepeat(T.graniteBlack(), 1, 1), roughness: 1, envMapIntensity: 1.0 }, 'Granito preto polido'); yield;
 
-  const brushed = T.brushedMetal();
-  std('aluminio', { ...T.withRepeat(brushed, 1, 1), color: 0xd7d9dc, metalness: 1, roughness: 1 }, 'Alumínio escovado');
-  std('inox', { ...T.withRepeat(brushed, 1, 1), color: 0xeceef0, metalness: 1, roughness: 0.55, envMapIntensity: 1.2 }, 'Aço inox escovado');
+  const brushed = T.brushedMetal(); yield;
+  std('aluminio', { ...T.withRepeat(brushed, 1, 1), color: 0xd7d9dc, metalness: 1, roughness: 1 }, 'Alumínio escovado'); yield;
+  std('inox', { ...T.withRepeat(brushed, 1, 1), color: 0xeceef0, metalness: 1, roughness: 0.55, envMapIntensity: 1.2 }, 'Aço inox escovado'); yield;
   std('cromado', { color: 0xf4f5f6, metalness: 1, roughness: 0.1, envMapIntensity: 1.3 }, 'Cromado');
   std('metal_preto', { color: 0x202224, metalness: 0.6, roughness: 0.45 }, 'Metalon pintado preto');
   phys('metal_branco', { color: 0xf2f2ef, metalness: 0.15, roughness: 0.38, clearcoat: 0.45, clearcoatRoughness: 0.22 }, 'Chapa pintada branca (pintura eletrostática com verniz)');

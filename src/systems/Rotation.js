@@ -77,6 +77,20 @@ export class Rotation {
     const api = this.ctx.api[v.id];
     api?.setLights?.((this.app.time.nightLevel || 0) > 0.6);
   }
+  // o próximo carro é carregado e preparado escondido; só entra na avenida quando está completo
+  async prepararChegada(v) {
+    if (this.preparando) return;
+    this.preparando = v.id; v.fase = 'preparando';
+    let modelo = this.proximo();
+    try {
+      if (!(await this.app.garantirCarro(modelo.glb))) {          // sem rede: usa um dos que já estão no aparelho
+        modelo = [...LUXO, ...POPULARES].find((m) => this.app.carroPronto(m.glb)) || modelo;
+      }
+      this.trocar(v, modelo); this.mostrar(v, false);
+      await this.app.prepararCarro(this.reg.objects.get(v.id));
+    } catch (e) { console.warn('Preparo do carro:', e); }
+    this.preparando = null; v.fase = 'pronto';
+  }
   mostrar(v, on) { const o = this.reg.objects.get(v.id); if (o) o.visible = on; this.ctx.collision.entries.forEach((e) => { if (e.elementId === v.id) e.enabled = on; }); }
 
   iniciarMovimento(v, entrando) {
@@ -133,9 +147,13 @@ export class Rotation {
           break;
         case 'vazio':
           if (v.t <= 0 && !this.movendo) {
+            if (this.app.prepararCarro) { this.prepararChegada(v); break; }
             this.trocar(v, this.proximo());
             this.iniciarMovimento(v, true); v.fase = 'chegando';
           }
+          break;
+        case 'pronto':      // carro novo já carregado e pronto para desenhar
+          if (!this.movendo) { this.mostrar(v, true); this.iniciarMovimento(v, true); v.fase = 'chegando'; }
           break;
         default: break;
       }

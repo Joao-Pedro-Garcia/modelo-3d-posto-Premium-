@@ -52,10 +52,40 @@ export class TimeOfDay {
   set(name, { instant = false } = {}) {
     const p = PERIODOS[name] || PERIODOS.tarde;
     this.current = name;
-    const target = { ...p };
-    if (instant || !this.state) { this.state = { ...p }; this.apply(this.state); this.engine.updateEnvironment(this.api()?.sky); return; }
-    this.anim = { from: { ...this.state }, to: target, t: 0 };
+    const target = { ...p }, vez = this.vez = (this.vez || 0) + 1;
+    this.uniao = null; this._mostradas = null;
+    if (instant || !this.state) { this.anim = null; this.state = { ...p }; this.apply(this.state); this.engine.updateEnvironment(this.api()?.sky); return; }
+    this.anim = null;
+    // Acender/apagar luzes muda o programa de TODOS os materiais. Prepara antes, com o posto andando
+    // na luz atual: durante a transição valem as luzes dos dois horários (as apagadas têm intensidade
+    // 0, não mudam a imagem) e no fim só as do horário novo.
+    const comecar = () => { if (vez === this.vez) { this.anim = { from: { ...this.state }, to: target, t: 0 }; } };
+    if (!this.preparar) { comecar(); return; }
+    const atual = this.luzes(this.state), alvo = this.luzes(target), uniao = new Map();
+    for (const [l, a] of atual) { const b = alvo.get(l); uniao.set(l, { v: a.v || b.v, s: a.s || b.s }); }
+    const igual = (x, y) => [...x].every(([l, a]) => a.v === y.get(l).v && a.s === y.get(l).s);
+    if (igual(atual, alvo)) { comecar(); return; }
+    this.uniao = uniao; this.apply(this.state);
+    const com = (m) => (f) => { this.porLuzes(m); try { return f(); } finally { if (this._mostradas) this.porLuzes(this._mostradas); else this.apply(this.state); } };
+    this._mostradas = atual; this.porLuzes(atual);
+    this.preparando = (async () => {
+      try {
+        if (!igual(atual, uniao)) await this.preparar(com(uniao));
+        if (vez === this.vez && !igual(alvo, uniao)) await this.preparar(com(alvo));
+      } catch (e) { console.warn('Preparo do horário:', e); }
+      if (vez === this.vez) { this._mostradas = null; comecar(); }
+    })();
   }
+  // luzes que ligam/desligam: estado (visível, com sombra) que um horário pede, sem mudar o atual
+  luzes(p) {
+    const guarda = this.uniao, mostr = this._mostradas; this.uniao = null; this._mostradas = null;
+    this.apply(p);
+    const r = new Map(); this.engine.scene.traverse((o) => { if (o.isLight && !o.isAmbientLight && !o.isHemisphereLight) r.set(o, { v: o.visible, s: o.castShadow }); });
+    this.uniao = guarda; this._mostradas = mostr;
+    this.apply(this.state);
+    return r;
+  }
+  porLuzes(m) { if (m) for (const [l, a] of m) { l.visible = a.v; l.castShadow = a.s; } }
   update(dt) {
     if (!this.anim) return;
     this.anim.t += dt / 1.6;
@@ -69,7 +99,7 @@ export class TimeOfDay {
     }
     this.state = s;
     this.apply(s);
-    if (k >= 1) { this.anim = null; this.engine.updateEnvironment(this.api()?.sky); }
+    if (k >= 1) { this.anim = null; if (this.uniao) { this.uniao = null; this.apply(s); } this.engine.updateEnvironment(this.api()?.sky); }
   }
   apply(p) {
     const L = this.api(); if (!L) return;
@@ -83,7 +113,9 @@ export class TimeOfDay {
     sun.position.copy(dir).multiplyScalar(90).add(sun.target.position);
     sun.intensity = Math.max(0, p.sun) * Math.min(1, Math.max(0, (p.elev + 2) / 8));
     sun.color.set(p.sunColor);
-    sun.castShadow = sun.intensity > 0.05;
+    // sempre com sombra: apagado (intensidade 0) não muda a imagem, e assim ir para a noite pede UM
+    // conjunto novo de programas em vez de dois (CacheSombras não redesenha sombra de luz apagada)
+    sun.castShadow = true;
     hemi.intensity = p.hemi; this.hemi = hemi; this.hemiBase = p.hemi; this.nightLevel = p.night; hemi.color.set(p.sky); hemi.groundColor.set(p.ground);
     this.engine.scene.fog.color.set(p.fog); this.engine.scene.fog.near = 150 - p.night * 60; this.engine.scene.fog.far = 1200 - p.night * 700;
     this.engine.renderer.toneMappingExposure = p.exp;
@@ -121,6 +153,7 @@ export class TimeOfDay {
       if (a && a.setLights && id.startsWith('VEICULO')) a.setLights(night > 0.6);
     }
     this.engine.scene.background = null;
+    this.porLuzes(this._mostradas || this.uniao);   // preparo/transição de horário: conjunto fixo de luzes
   }
   clock() {
     const d = new Date(); const h = (this.state?.hora ?? 15.5);

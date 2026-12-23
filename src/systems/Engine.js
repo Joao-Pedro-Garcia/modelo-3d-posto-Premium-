@@ -30,7 +30,9 @@ export class Engine {
     r.toneMapping = THREE.ACESFilmicToneMapping;
     r.toneMappingExposure = 1.0;
     r.shadowMap.enabled = true;
-    r.shadowMap.type = THREE.PCFSoftShadowMap;
+    // PCF direto: a biblioteca aposentou o PCFSoft e o trocava por este no 1º quadro — e com isso jogava
+    // fora todos os programas já preparados e recompilava tudo com a página travada
+    r.shadowMap.type = THREE.PCFShadowMap;
     // mapa de sombra do sol em cache: só redesenha o que se move (resultado idêntico)
     this.cacheSombras = instalarCacheSombras(r);
     container.appendChild(r.domElement);
@@ -73,6 +75,18 @@ export class Engine {
       if (o.material) for (const m of Array.isArray(o.material) ? o.material : [o.material]) m.needsUpdate = true;
     });
     this.buildComposer();
+  }
+
+  // destinos em que a cena é desenhada na qualidade dada (ver prepararProgramas): com pós-processamento,
+  // num alvo linear; sem, na tela — e os opacos também na passada de transmissão dos vidros
+  alvosDePrograma(nome = this.qualityName) {
+    const s = QUALITY[nome] || this.settings;
+    this._alvoLinear ||= new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
+    return (s.ao || s.bloom || s.smaa) ? { alvos: [this._alvoLinear] } : { alvos: [null], soOpacosEm: this._alvoLinear };
+  }
+  nomeDaPlaca() {
+    const gl = this.renderer.getContext(), dbg = gl.getExtension('WEBGL_debug_renderer_info');
+    return dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
   }
 
   buildComposer() {
