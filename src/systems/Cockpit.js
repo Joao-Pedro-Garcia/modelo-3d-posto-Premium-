@@ -8,6 +8,7 @@
 // carro (tabela CAB): olho do motorista, centro do volante e inclinação da coluna.
 // =============================================================================
 import * as THREE from 'three';
+import { aparece } from '../core/Mesclagem.js';
 import { assetPart, skinnedAsset } from '../core/Assets.js';
 
 // por modelo (dims.glb): coordenadas locais do carro (x frente, y cima, z direita; motorista em −z)
@@ -65,7 +66,7 @@ export class Cockpit {
     // câmbio e freio de mão assentados no console do próprio carro (raio de cima para baixo)
     const assenta = (xyz) => {
       const [x, y, z] = xyz, meshes = [];
-      api.group.traverse((o) => { if (o.isMesh && o.visible && !o.userData.noPick && !this.g?.getObjectById(o.id)) meshes.push(o); });
+      api.group.traverse((o) => { if (o.isMesh && aparece(o) && !o.userData.noPick && !this.g?.getObjectById(o.id)) meshes.push(o); });
       api.group.updateMatrixWorld(true);
       const rc = new THREE.Raycaster(api.group.localToWorld(new THREE.Vector3(x, c.olho[1] - 0.15, z)), new THREE.Vector3(0, -1, 0).transformDirection(api.group.matrixWorld), 0, 1.2);
       const h = rc.intersectObjects(meshes, false)[0];

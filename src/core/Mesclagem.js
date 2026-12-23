@@ -91,6 +91,16 @@ export function texturaNaUV(m) {
 }
 
 // Aplica a matriz da textura na UV (geometria já copiada, não compartilhada).
+// Original escondida porque um lote, instância ou fusão a desenha: para clique e busca ela conta como visível.
+// Se o jogo mostrar OU esconder a peça, vale o que ele mandou e a marca some — quem a desenhava percebe
+// (foiMexida) e devolve o conjunto às originais.
+const FORA = { configurable: true, enumerable: true, get: () => false, set(v) { limpar(this, v); } };
+const limpar = (o, v) => { delete o.userData.substituida; Object.defineProperty(o, 'visible', { value: v, writable: true, configurable: true, enumerable: true }); };
+export const substituir = (o) => { o.userData.substituida = true; Object.defineProperty(o, 'visible', FORA); };
+export const restaurar = (o) => { if (o.userData.substituida) limpar(o, true); };
+export const foiMexida = (o) => !o.userData.substituida;
+export const aparece = (o) => o.visible !== false || !!o.userData.substituida;
+
 export function aplicarUV(geo, M) {
   const uv = geo.attributes.uv; if (!uv) return;
   const e = M.elements, arr = new Float32Array(uv.count * 2);

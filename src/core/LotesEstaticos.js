@@ -16,7 +16,7 @@
 import * as THREE from 'three';
 import { geometriaDaPeca } from './Fusao.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { texturaNaUV, aplicarUV, subGeometria } from './Mesclagem.js';
+import { texturaNaUV, aplicarUV, subGeometria, substituir, restaurar, foiMexida } from './Mesclagem.js';
 
 const ATRIB = ['position', 'normal', 'uv', 'uv1', 'uv2', 'uv3', 'color', 'tangent'];
 const _m = new THREE.Matrix4(), _c = new THREE.Vector3(), _b = new THREE.Box3();
@@ -111,7 +111,7 @@ export class LotesEstaticos {
       this.grupo.add(mesh);
       const fontesReg = [...new Set(lista.map((x) => x.o))].map((o) => ({ o, id: lista.find((x) => x.o === o).id, mat: o.material, geo: o.geometry, ver: o.geometry.attributes.position.version, m: Float64Array.from(o.matrixWorld.elements) }));
       const reg = { mesh, fontes: fontesReg, vivo: fontesReg.some((f) => f.o.matrixAutoUpdate || f.o.matrixWorldAutoUpdate) };
-      for (const { o } of fontesReg) { o.visible = false; (this._regsDe.get(o) || this._regsDe.set(o, []).get(o)).push(reg); }
+      for (const { o } of fontesReg) { substituir(o); (this._regsDe.get(o) || this._regsDe.set(o, []).get(o)).push(reg); }
       this.lotes.push(reg);
       this.stats.lotes++; this.stats.fontes += lista.length;
     }
@@ -131,7 +131,7 @@ export class LotesEstaticos {
       const i = this.lotes.indexOf(r); if (i < 0) continue;
       this.lotes.splice(i, 1);
       this.grupo.remove(r.mesh); r.mesh.geometry.dispose();
-      for (const { o } of r.fontes) { if (o.visible === false) o.visible = true; this._regsDe.delete(o); }
+      for (const { o } of r.fontes) { restaurar(o); this._regsDe.delete(o); }
       this.stats.desfeitos++;
       if ((this.stats.porque ||= []).length < 40) this.stats.porque.push([...new Set(r.fontes.map((f) => f.id))].join(','));
     }
@@ -152,7 +152,7 @@ export class LotesEstaticos {
       if (!reg || (!reg.vivo && i % 8 !== vez)) continue;   // já desfeito em cascata, ou fora da vez
       let mudou = false;
       for (const { o, m, mat, geo, ver } of reg.fontes) {
-        if (o.visible !== false || o.material !== mat || o.geometry !== geo || geo.attributes.position.version !== ver) { mudou = true; break; }
+        if (foiMexida(o) || o.material !== mat || o.geometry !== geo || geo.attributes.position.version !== ver) { mudou = true; break; }
         let ok = true;
         for (let q = o.parent; q; q = q.parent) { if (q.visible === false) { ok = false; break; } if (!q.parent && !q.isScene) { ok = false; break; } }
         if (!o.parent || !ok) { mudou = true; break; }
@@ -160,7 +160,7 @@ export class LotesEstaticos {
         for (let j = 0; j < 16; j++) if (e[j] !== m[j]) { mudou = true; break; }
         if (mudou) break;
       }
-      if (mudou) { this._motivo = reg.fontes.find(({ o, m, mat, geo, ver }) => o.visible !== false || o.material !== mat || o.geometry !== geo || geo.attributes.position.version !== ver || !o.parent || o.matrixWorld.elements.some((x, j) => x !== m[j])); this.desfazer(reg); }
+      if (mudou) { this._motivo = reg.fontes.find(({ o, m, mat, geo, ver }) => foiMexida(o) || o.material !== mat || o.geometry !== geo || geo.attributes.position.version !== ver || !o.parent || o.matrixWorld.elements.some((x, j) => x !== m[j])); this.desfazer(reg); }
     }
   }
 }

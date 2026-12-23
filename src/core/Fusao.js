@@ -10,7 +10,7 @@
 // =============================================================================
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { aplicarUV } from './Mesclagem.js';
+import { aplicarUV, substituir, restaurar, foiMexida } from './Mesclagem.js';
 
 const _m = new THREE.Matrix4(), _inv = new THREE.Matrix4();
 
@@ -74,9 +74,9 @@ export class Fusao {
       if (!malhas.length) continue;
       // nós entre cada peça e o conjunto: se nenhum mudar, a união continua valendo
       const nos = new Set(); for (const o of pecas) for (let q = o; q && q !== c; q = q.parent) nos.add(q);
-      for (const o of pecas) { o.visible = false; o.userData.escondidaPelaFusao = true; }
+      for (const o of pecas) substituir(o);
       for (const m of malhas) { c.add(m); m.updateMatrix(); m.updateMatrixWorld(true); if (!c.matrixWorldAutoUpdate) { m.matrixAutoUpdate = false; m.matrixWorldAutoUpdate = false; } }
-      const conj = { id, c, malhas, pecas: new Set(pecas), mats: new Map(pecas.map((o) => [o, [o.material, o.geometry]])), nos: [...nos].map((o) => ({ o, pai: o.parent, v: o.visible, t: [...o.position.toArray(), ...o.quaternion.toArray(), ...o.scale.toArray()] })) };
+      const conj = { id, c, malhas, pecas: new Set(pecas), mats: new Map(pecas.map((o) => [o, [o.material, o.geometry]])), nos: [...nos].map((o) => ({ o, peca: !!o.userData.substituida, pai: o.parent, v: o.visible, t: [...o.position.toArray(), ...o.quaternion.toArray(), ...o.scale.toArray()] })) };
       this.conjuntos.push(conj); this.stats.conjuntos++; this.stats.pecas += pecas.length; this.stats.malhas += malhas.length;
     }
   }
@@ -88,7 +88,7 @@ export class Fusao {
       let motivo = '';
       for (const n of k.nos) {
         const { o, t } = n, p = o.position, q = o.quaternion, s = o.scale;
-        if (o.visible !== n.v) motivo = 'visível'; else if (o.parent !== n.pai) motivo = 'pai';
+        if (o.visible !== n.v || (n.peca && foiMexida(o))) motivo = 'visível'; else if (o.parent !== n.pai) motivo = 'pai';
         else if (p.x !== t[0] || p.y !== t[1] || p.z !== t[2] || q.x !== t[3] || q.y !== t[4] || q.z !== t[5] || q.w !== t[6] || s.x !== t[7] || s.y !== t[8] || s.z !== t[9]) motivo = 'moveu';
         if (motivo) { motivo += ' ' + (o.name || o.type); break; }
       }
@@ -99,7 +99,7 @@ export class Fusao {
   desfazer(k, motivo = '') {
     const i = this.conjuntos.indexOf(k); if (i >= 0) this.conjuntos.splice(i, 1);
     for (const m of k.malhas) m.removeFromParent();
-    for (const o of k.pecas) { o.visible = true; delete o.userData.escondidaPelaFusao; }
+    for (const o of k.pecas) restaurar(o);
     if (this.stats.desfeitos.length < 60) this.stats.desfeitos.push(k.id + ': ' + motivo);
   }
   desfazerElemento(id) { for (const k of [...this.conjuntos]) if (k.id === id) this.desfazer(k, 'refeito'); }

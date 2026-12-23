@@ -10,6 +10,7 @@
 // mostrada, trocada ou sair da cena, tudo volta ao desenho normal.
 // =============================================================================
 import * as THREE from 'three';
+import { substituir, restaurar, foiMexida } from './Mesclagem.js';
 
 const _inv = new THREE.Matrix4(), _m = new THREE.Matrix4(), ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
 
@@ -39,7 +40,7 @@ export class InstanciasRigidas {
       im.userData.noPick = true; im.raycast = () => {};
       im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       pai.add(im);
-      for (const o of pecas) o.visible = false;
+      pecas.forEach(substituir);
       this.grupos.push({ im, pecas, mat: pecas.map((o) => o.material), geo: pecas.map((o) => o.geometry) });
     }
   }
@@ -54,7 +55,7 @@ export class InstanciasRigidas {
       let mudou = false;
       for (let i = 0; i < g.pecas.length; i++) {
         const o = g.pecas[i];
-        if (o.visible !== false || o.material !== g.mat[i] || o.geometry !== g.geo[i]) { this.desfazer(); return; }
+        if (foiMexida(o) || o.material !== g.mat[i] || o.geometry !== g.geo[i]) { this.desfazer(); return; }
         const c = naCena(o);
         if (c < 0) { this.desfazer(); return; }
         if (c === 0) _m.copy(ZERO); else _m.multiplyMatrices(_inv, o.matrixWorld);
@@ -68,7 +69,7 @@ export class InstanciasRigidas {
   desfazer() {
     if (!this.ativo) return;
     this.ativo = false;
-    for (const g of this.grupos) { g.im.removeFromParent(); g.im.dispose(); for (const o of g.pecas) if (o.visible === false) o.visible = true; }
+    for (const g of this.grupos) { g.im.removeFromParent(); g.im.dispose(); g.pecas.forEach(restaurar); }
     this.grupos = [];
   }
 

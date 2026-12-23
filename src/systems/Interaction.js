@@ -4,6 +4,7 @@
 // seleção de elementos no modo inspeção.
 // =============================================================================
 import * as THREE from 'three';
+import { aparece } from '../core/Mesclagem.js';
 
 const _sp = new THREE.Sphere();
 const isOccluder = (e) => !e.walk && /^(PAREDE|PORTA|FACHADA|VITRINE|GUICHE|VIDRO)/.test(e.elementId || '');
@@ -28,7 +29,7 @@ export class Interaction {
       else if (m === 'orbit') { this.updateHover(true); this.trigger(); }
     });
   }
-  interactables() { return this.ctx.interactables.filter((e) => (e.obj.visible !== false || e.obj.userData.escondidaPelaFusao)).map((e) => e.obj); }
+  interactables() { return this.ctx.interactables.filter((e) => aparece(e.obj)).map((e) => e.obj); }
 
   // Esfera em mundo que contém as esferas que o próprio raycast de cada malha usa para descartar
   // (esfera da geometria × matrixWorld atual). Não atualiza matrizes nem calcula poses: só lê.
@@ -113,7 +114,7 @@ export class Interaction {
     this.ray.setFromCamera(ndc, this.engine.camera); this.ray.far = 1000;
     const hits = this.ray.intersectObjects(this.engine.scene.children, true);
     for (const h of hits) {
-      if (h.object.userData.noPick || !h.object.visible) continue;
+      if (h.object.userData.noPick || !aparece(h.object)) continue;
       if (h.object.material && h.object.material.visible === false) continue;
       const id = h.object.userData.elementId;
       if (id && id !== 'ILUMINACAO_001') { this.onSelect?.(id, h); return; }
