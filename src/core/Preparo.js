@@ -46,7 +46,7 @@ const comMaterial = (o, m) => (o.material === m ? o : new Proxy(o, { get: (t, k)
 //         o programa muda com o destino (tom e espaço de cor são aplicados na tela)
 //  soOpacosEm: alvo usado só pela passada de transmissão (desenha apenas os opacos)
 //  comEstado(f): executa f com o estado de luzes desejado (padrão: o atual)
-export async function prepararProgramas({ renderer, cena, camera, raiz = cena, alvos = [null], soOpacosEm = null, comEstado = (f) => f(), aoProgresso = () => {}, porLote = 6, emVoo = 12 }) {
+export async function prepararProgramas({ renderer, cena, camera, raiz = cena, alvos = [null], soOpacosEm = null, comEstado = (f) => f(), aoProgresso = () => {}, porLote = 6, emVoo = 12, esperaMax = 15000 }) {
   const itens = combinacoes(raiz), trabalho = [];
   for (const alvo of alvos) for (const x of itens) trabalho.push({ ...x, alvo });
   if (soOpacosEm && itens.some((x) => ehTransmissivo(x.m))) {
@@ -77,7 +77,11 @@ export async function prepararProgramas({ renderer, cena, camera, raiz = cena, a
       if (algum) parado = performance.now();
       aoProgresso(Math.min(1, feitos / Math.max(1, trabalho.length)), prontos.size);
       if (esperando.size > limite) await pausa(8);
-      if (performance.now() - parado > 180000) break;              // driver que nunca avisa: segue (o 1º uso espera)
+      // há placas que nunca respondem "pronto" até alguém usar o programa: usa um (a página espera só ele)
+      if (performance.now() - parado > esperaMax) {
+        const p = esperando.values().next().value; if (p?.program) { p.getUniforms(); p.getAttributes(); }
+        esperando.delete(p); prontos.add(p); parado = performance.now(); esperaMax = 1500;
+      }
     }
   };
   for (let i = 0; i < trabalho.length;) {

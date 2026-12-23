@@ -88,7 +88,7 @@ export class UI {
   }
 
   // ------------------------------------------------------------ carregamento
-  progress(f, msg) { $('#loading .ld-bar i').style.width = `${Math.round(f * 100)}%`; if (msg) $('#ld-msg').textContent = msg; }
+  progress(f, msg) { if (f != null) $('#loading .ld-bar i').style.width = `${Math.round(f * 100)}%`; if (msg) $('#ld-msg').textContent = msg; }
   hideLoading() { $('#loading').classList.add('fade'); setTimeout(() => $('#loading').remove(), 700); }
 
   // ------------------------------------------------------------ menu inicial

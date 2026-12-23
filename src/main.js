@@ -134,12 +134,19 @@ class App {
     // programas de luz e texturas prontos ANTES do primeiro quadro, sem travar a página
     etapa(0.52, 'Preparando luzes e materiais…');
     await tick();
-    const gl = this.engine.renderer.getContext();
-    await prepararProgramas({ ...this.basePreparo(), ...this.engine.alvosDePrograma(), aoProgresso: (f) => this.ui.progress(0.52 + 0.18 * f) });
+    // demorando? mostra quanto já foi, há quanto tempo e qual é a placa (um print basta para saber o que houve)
+    let desde = performance.now(), qual = '';
+    const placa = this.engine.nomeDaPlaca().replace(/^ANGLE \(|\)$/g, '').slice(0, 60);
+    const contar = (msg, quanto) => {
+      if (qual !== msg) { qual = msg; desde = performance.now(); }
+      const s = Math.round((performance.now() - desde) / 1000); diario.quanto(`${quanto}, ${s} s nesta etapa`);
+      if (s >= 5) this.ui.progress(null, `${msg} ${quanto} · ${s} s${s >= 20 ? ` · ${placa}` : ''}`);
+    };
+    await prepararProgramas({ ...this.basePreparo(), ...this.engine.alvosDePrograma(), aoProgresso: (f, n) => { this.ui.progress(0.52 + 0.18 * f); contar('Preparando luzes e materiais…', `${n} prontos`); } });
     etapa(0.7, 'Enviando texturas…');
     await enviarTexturas({ renderer: this.engine.renderer, raiz: this.engine.scene, aoProgresso: (f) => this.ui.progress(0.7 + 0.05 * f) });
     etapa(0.75, 'Acendendo as luzes…');
-    await aquecer({ ...this.basePreparo(), alvos: this.engine.alvosDePrograma().alvos, aoProgresso: (f) => this.ui.progress(0.75 + 0.22 * f) });
+    await aquecer({ ...this.basePreparo(), alvos: this.engine.alvosDePrograma().alvos, aoProgresso: (f) => { this.ui.progress(0.75 + 0.22 * f); contar('Acendendo as luzes…', `${Math.round(f * 100)}%`); } });
     etapa(0.97, 'Primeiro quadro…');
     await pausa(30);
     window.__posto = this; // depuração/automação

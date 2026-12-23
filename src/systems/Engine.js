@@ -5,6 +5,8 @@ import * as THREE from 'three';
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { luzesEmLaco } from '../core/LuzesDeArea.js';
+import { instalarRecorteTransmissao } from '../core/RecorteTransmissao.js';
 import { instalarCacheSombras } from '../core/CacheSombras.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
@@ -35,8 +37,11 @@ export class Engine {
     r.shadowMap.type = THREE.PCFShadowMap;
     // mapa de sombra do sol em cache: só redesenha o que se move (resultado idêntico)
     this.cacheSombras = instalarCacheSombras(r);
+    // vidro com transmissão: só redesenha a parte da tela atrás dele
+    this.recorte = instalarRecorteTransmissao(r);
     container.appendChild(r.domElement);
     RectAreaLightUniformsLib.init();
+    if (!new URLSearchParams(location.search).has('luzesOriginais')) luzesEmLaco();   // (parâmetro só para comparar)
     this.scene = new THREE.Scene();
     this.scene.fog = new THREE.Fog(0xcfd8e2, 120, 900);
     this.camera = new THREE.PerspectiveCamera(70, 1, 0.05, 5000);

@@ -22,16 +22,17 @@ export class Diario {
   marcar(bem) { if (this.falhou) return; this.atual.bem = bem; gravar(this.atual); }
   etapa(nome) {
     if (nome === this.atual.etapa) return;
-    this.atual.etapa = nome; this.atual.s = Math.round((Date.now() - this.t0) / 1000);
+    this.atual.etapa = nome; this.atual.quanto = ''; this.atual.s = Math.round((Date.now() - this.t0) / 1000);
     this.atual.bem = document.hidden; gravar(this.atual);
   }
+  quanto(txt) { if (Date.now() - (this.tq || 0) < 2000) return; this.tq = Date.now(); this.atual.quanto = txt; this.atual.s = Math.round((Date.now() - this.t0) / 1000); gravar(this.atual); }
   gpu(nome) { this.atual.gpu = String(nome || ''); gravar(this.atual); }
   falha(motivo) { this.falhou = true; this.atual.motivo = String(motivo || '').slice(0, 200); this.atual.bem = false; gravar(this.atual); }
 
   // texto do cartão (null = nada a mostrar)
   texto(a = this.anterior) {
     if (!a) return null;
-    return [`Etapa em que parou: ${a.etapa} (${a.s} s depois de abrir)`, a.motivo && `Motivo: ${a.motivo}`, `Placa de vídeo: ${a.gpu || 'não informada'}`, `Aparelho: ${navigator.userAgent}`].filter(Boolean).join('\n');
+    return [`Etapa em que parou: ${a.etapa} (${a.s} s depois de abrir)`, a.quanto && `Andamento: ${a.quanto}`, a.motivo && `Motivo: ${a.motivo}`, `Placa de vídeo: ${a.gpu || 'não informada'}`, `Aparelho: ${navigator.userAgent}`].filter(Boolean).join('\n');
   }
   // cartão com botão de fechar; titulo diferente para falha de agora
   cartao(titulo, texto, recarregar = false) {

@@ -65,3 +65,11 @@ describe('preparo dos programas', () => {
     expect(readFileSync('src/systems/Engine.js', 'utf8')).toMatch(/shadowMap\.type = THREE\.PCFShadowMap;/);
   });
 });
+describe('placa que nunca avisa que terminou', () => {
+  it('não fica esperando para sempre: usa os programas e segue', async () => {
+    const s = new THREE.Scene(); for (let i = 0; i < 3; i++) s.add(malha(new THREE.MeshStandardMaterial()));
+    const r = falso({ demora: Infinity });
+    await prepararProgramas({ renderer: r, cena: s, camera: new THREE.Camera(), esperaMax: 30 });
+    expect(r.info.programs.every((p) => p.getUniforms.mock.calls.length === 1)).toBe(true);
+  }, 12000);
+});

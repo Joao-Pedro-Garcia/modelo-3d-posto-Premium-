@@ -237,6 +237,18 @@ Ressalvas honestas:
   aberta). Custo 0,3–0,4 ms por quadro. Conferido em 120 posições aleatórias: 104 idênticas; nas outras só
   somem pontinhos isolados que vazavam por frestas entre peças de parede e forro. Também tirei alocações por
   quadro (menos coleta de lixo). Não conferido: FPS no aparelho real.
-- Testes: `npm test` (vitest, 125 testes: + oclusão, + cache de sombra, lotes, mesclagem, instâncias, + troca de óleo, caixa, totem/calibrador, pista, lanchonete) — carteira, maquininha, autoatendimento, rotatividade,
+- 23/12 (não abria no computador nem no POCO M7 Pro; plano fechado por /grill-me): abertura e custo por quadro.
+  Medidas no navegador com placa de vídeo SIMULADA (não são segundos do aparelho real), celular simulado:
+  abertura 242 s → 65 s; maior congelamento da página 227 s → 1,3 s; quadro no pátio ~3,0 s → ~1,0 s.
+  - Causa do congelamento: tipo de sombra aposentado (PCFSoft) fazia jogar fora e recompilar todos os
+    programas no 1º quadro, com a página parada. `src/core/Preparo.js` prepara tudo aos poucos atrás da carga.
+  - `src/core/LuzesDeArea.js`: as 17 luzes de área num laço (antes 17 cópias em cada programa).
+  - `src/core/RecorteTransmissao.js`: o vidro do Porsche fazia desenhar o posto duas vezes por quadro.
+  - Só os 6 carros do pátio na abertura; os outros 5 quando o cliente chega. `src/core/Diario.js`: aviso de falha.
+  - Imagem, qualidade baixa: 0 pixel de diferença em pátio, loja, escritório e noite (preparo) e em pátio, loja,
+    escritório e café (luzes); recorte do vidro: 0 a 10 pixels por vista, no máximo 8 de 255.
+  - Não conferido: aparelhos reais. No POCO a versão intermediária ficou parada em "Preparando luzes e materiais"
+    (print do dono, 11 min depois de publicada); esta reduz justamente essa etapa.
+- Testes: `npm test` (vitest, 138 testes: + preparo, recorte do vidro, luzes de área, + oclusão, + cache de sombra, lotes, mesclagem, instâncias, + troca de óleo, caixa, totem/calibrador, pista, lanchonete) — carteira, maquininha, autoatendimento, rotatividade,
   câmbio/cabine e varredura da testeira. A revisão de código achou 2 defeitos graves e 6 importantes;
   todos corrigidos com teste antes (ver commit 9a64d45).
