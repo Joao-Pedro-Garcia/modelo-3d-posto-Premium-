@@ -249,6 +249,17 @@ Ressalvas honestas:
     escritório e café (luzes); recorte do vidro: 0 a 10 pixels por vista, no máximo 8 de 255.
   - Não conferido: aparelhos reais. No POCO a versão intermediária ficou parada em "Preparando luzes e materiais"
     (print do dono, 11 min depois de publicada); esta reduz justamente essa etapa.
-- Testes: `npm test` (vitest, 138 testes: + preparo, recorte do vidro, luzes de área, + oclusão, + cache de sombra, lotes, mesclagem, instâncias, + troca de óleo, caixa, totem/calibrador, pista, lanchonete) — carteira, maquininha, autoatendimento, rotatividade,
+- 23/12, 2ª parte (abriu no POCO, mas travado e com imagem ruim): menos desenhos e imagem melhor no celular.
+  - `src/core/TabelaMateriais.js` + `src/core/Fusao.js`: cor, rugosidade, metal e emissão de cada material vão para
+    uma tabela na placa; peças de materiais diferentes viram um desenho só. Pátio em pé: ~1510 → 634 desenhos.
+  - Processador por quadro (4x mais lento, placa anulada, varia ±15 ms entre medidas): 171 → 81 a 110 ms.
+  - `src/core/Reflexos.js` (gerar: `scripts/reflexos.cjs`): reflexos prontos. HIPÓTESE para os quadradinhos
+    coloridos do vidro no POCO (sol de 60 832 perto do limite do formato); não reproduzido aqui, só o aparelho confirma.
+  - `src/core/ResolucaoAutomatica.js`: no celular (qualidade baixa) a resolução sobe de 0,8 até onde o aparelho
+    aguenta; bordas suavizadas pela placa. No celular a sombra de quem anda atualiza quadro sim, quadro não.
+  - Imagem com/sem fusão: baixa até 298 de 219 mil pixels por vista; alta (mesmo grão do GTAO) até 947 de 343 mil; bordas.
+  - Jogo com/sem fusão: mira (256 direções), volante dos 6 carros, portas, abastecimento e pedido com o mesmo resultado.
+  - Não conferido: aparelhos reais (quadros por segundo no POCO e no computador do dono).
+- Testes: `npm test` (vitest, 149 testes: + fusão, resolução automática, reflexos, + preparo, recorte do vidro, luzes de área, + oclusão, + cache de sombra, lotes, mesclagem, instâncias, + troca de óleo, caixa, totem/calibrador, pista, lanchonete) — carteira, maquininha, autoatendimento, rotatividade,
   câmbio/cabine e varredura da testeira. A revisão de código achou 2 defeitos graves e 6 importantes;
   todos corrigidos com teste antes (ver commit 9a64d45).
