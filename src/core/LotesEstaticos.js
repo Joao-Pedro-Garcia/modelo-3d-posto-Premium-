@@ -14,6 +14,7 @@
 // hora e as originais voltam a ser desenhadas.
 // =============================================================================
 import * as THREE from 'three';
+import { geometriaDaPeca } from './Fusao.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { texturaNaUV, aplicarUV, subGeometria } from './Mesclagem.js';
 
@@ -39,7 +40,8 @@ function paraFloat(geo, nomes, matriz) {
 }
 
 export class LotesEstaticos {
-  constructor(cena, { celula = 8, regiao = null } = {}) {
+  constructor(cena, { celula = 8, regiao = null, tabela = null } = {}) {
+    this.tabela = tabela;   // TabelaMateriais: materiais diferentes da mesma classe no mesmo lote
     this.cena = cena; this.celula = celula; this.regiao = regiao;   // regiao(caixa) → ala da oclusão (lote não mistura alas)
     this.grupo = new THREE.Group(); this.grupo.name = 'lotes_estaticos';
     this.grupo.matrixAutoUpdate = false;
@@ -79,9 +81,10 @@ export class LotesEstaticos {
         const nomes = ATRIB.filter((n) => pd.geo.attributes[n]);
         // mesmo material com outra repetição de textura (paredes, pisos, forros) → um material, repetição na UV
         const tu = pd.geo.attributes.uv ? texturaNaUV(pd.mat) : null;
-        const peca = { o, id: f.id, geo: pd.geo, mat: tu ? tu.mat : pd.mat, matOrig: pd.mat, uv: tu ? tu.uv : null };
+        const cl = this.tabela?.classe(pd.mat, pd.geo) || null;
+        const peca = { o, id: f.id, geo: pd.geo, mat: cl ? cl.mat : tu ? tu.mat : pd.mat, matOrig: pd.mat, uv: tu ? tu.uv : null, cl };
         const rg = this.regiao ? this.regiao(_b.copy(pd.geo.boundingBox).applyMatrix4(o.matrixWorld)) : 0;
-        const k = [rg, peca.mat.uuid, o.castShadow, o.receiveShadow, o.renderOrder, o.layers.mask, !!o.userData.noAO, nomes.join(','), cx, cz].join('|');
+        const k = [rg, peca.mat.uuid, o.castShadow, o.receiveShadow, o.renderOrder, o.layers.mask, !!o.userData.noAO, cl ? 'tabela' : nomes.join(','), cx, cz].join('|');
         if (!grupos.has(k)) grupos.set(k, { cx, cz, nomes, lista: [] });
         grupos.get(k).lista.push(peca);
       }
@@ -92,7 +95,7 @@ export class LotesEstaticos {
       const sozinha = lista.length < 2;
       const origem = new THREE.Vector3((cx + 0.5) * this.celula, 0, (cz + 0.5) * this.celula);
       const inv = new THREE.Matrix4().makeTranslation(-origem.x, 0, -origem.z);
-      let geos = lista.map(({ o, geo, uv }) => { const x = paraFloat(geo, nomes, _m.multiplyMatrices(inv, o.matrixWorld)); if (uv && !sozinha) aplicarUV(x, uv); return x; });
+      let geos = lista.map(({ o, geo, uv, cl }) => { if (cl && !sozinha) return geometriaDaPeca(geo, _m.multiplyMatrices(inv, o.matrixWorld), cl); const x = paraFloat(geo, nomes, _m.multiplyMatrices(inv, o.matrixWorld)); if (uv && !sozinha) aplicarUV(x, uv); return x; });
       if (!(geos.every((x) => x.index) || geos.every((x) => !x.index))) geos = geos.map((x) => (x.index ? x.toNonIndexed() : x));
       const uniao = geos.length === 1 ? geos[0] : mergeGeometries(geos, false);
       geos.forEach((x) => x !== uniao && x.dispose());

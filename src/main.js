@@ -32,6 +32,8 @@ import { Compare } from './ui/Compare.js';
 import { Checklist } from './ui/Checklist.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { separarMultiMaterial, texturaNaUV, aplicarUV } from './core/Mesclagem.js';
+import { TabelaMateriais } from './core/TabelaMateriais.js';
+import { Fusao } from './core/Fusao.js';
 import { LotesEstaticos } from './core/LotesEstaticos.js';
 import { InstanciasRigidas } from './core/InstanciasRigidas.js';
 import { OclusaoPortais, calcularAberturas } from './core/OclusaoPortais.js';
@@ -41,6 +43,7 @@ import dadosOclusao from './config/oclusao.json';
 const DYNAMIC = new Set(['atendente', 'balcao_atendimento', 'porta', 'porta_enrolar', 'veiculo', 'frentista', 'bomba', 'geladeira', 'maquina_cafe', 'persiana', 'sanitario', 'iluminacao', 'ruas', 'entorno']);
 // tipos que não podem ter malhas mescladas (articulados/animados por inteiro)
 // elementos que se deslocam pelo posto (nunca entram nos lotes estáticos)
+const SEM_FUSAO = new URLSearchParams(globalThis.location?.search || '').has('semFusao');   // só para comparar
 const MOVEIS = new Set(['veiculo', 'frentista', 'atendente', 'porta', 'porta_enrolar']);
 // salas (células da oclusão), pelas paredes do cadastro: [nome, x0, x1, z0, z1]. Uma sala dentro de
 // outra vem antes dela (a peça fica na menor que a contém).
@@ -105,7 +108,7 @@ class App {
     const cob = SITE.cobertura;
     this.skyOcc = { x0: cob.x0, x1: cob.x1, z0: cob.z0, z1: cob.z1 + cob.curvaSul * 0.5, yTop: cob.alturaLivre - 0.02 };
     await tick();
-    this.montarLotes();   // antes da oclusão do céu: os materiais unificados dos lotes também a recebem
+    await this.montarLotes(() => folga.ceder());   // antes da oclusão do céu: os materiais unificados dos lotes também a recebem
     applySkyOcclusion(this.engine.scene, this.skyOcc);
     this.time.set(localStorage.getItem('posto3d.periodo') || 'tarde', { instant: true });
     this.engine.applyQuality(this.engine.qualityName, false);
@@ -186,6 +189,7 @@ class App {
   garantirCarro(n) { return garantirCena('carro_' + n); }
   async prepararCarro(obj) {
     if (!obj) return;
+    if (this.fusao) { const f = new Folga(8); await this.fusao.fundir(obj, 'carro', { ceder: () => f.ceder(), soRigidos: false }); applySkyOcclusion(this.engine.scene, this.skyOcc); }
     await prepararProgramas({ ...this.basePreparo(), ...this.engine.alvosDePrograma(), raiz: obj });
     await enviarTexturas({ renderer: this.engine.renderer, raiz: obj });
     await cerca(this.engine.renderer.getContext());
@@ -198,11 +202,13 @@ class App {
     this.time.set(this.time.current, { instant: true });
   }
   // peças paradas de elementos diferentes com o mesmo material → uma malha por material e região
-  montarLotes() {
+  async montarLotes(ceder) {
     const sc = this.engine.scene;
     // oclusão das alas (o que está dentro e nenhuma abertura deixa ver não é desenhado)
     this.oclusao = new OclusaoPortais(dadosOclusao, { registry: this.registry, tiposExcluidos: TIPOS_NAO_OCLUSORES });
-    this.lotes = new LotesEstaticos(sc, { celula: 8, regiao: (bb) => this.oclusao.alaDe(bb) });
+    this.tabela = SEM_FUSAO ? null : new TabelaMateriais();
+    this.fusao = this.tabela && new Fusao(this.tabela);
+    this.lotes = new LotesEstaticos(sc, { celula: 8, tabela: this.tabela, regiao: (bb) => this.oclusao.alaDe(bb) });
     const fontes = [];
     for (const [id, obj] of this.registry.objects) {
       const tipo = this.registry.def(id)?.tipo;
@@ -224,17 +230,24 @@ class App {
       const bicos = Object.values(this.ctx.api[id]?.faces || {}).flatMap((f) => Object.values(f.nozzles || {}).map((n) => n.nozzle)).filter(Boolean);
       if (bicos.length > 1) this.instancias.push(new InstanciasRigidas(bicos, obj));
     }
+    // conjuntos rígidos (carroceria, rodas, folhas de porta, bicos…): poucas malhas por conjunto
+    if (this.fusao) for (const [id, obj] of this.registry.objects) {
+      const tipo = this.registry.def(id)?.tipo;
+      if (tipo !== 'frentista' && tipo !== 'atendente') await this.fusao.fundir(obj, id, { ceder, soRigidos: !MOVEIS.has(tipo) });
+    }
+    this.tabela?.montarTexturas();
     // registra as peças de dentro das alas (as que andam pelo posto ficam de fora: sempre desenhadas)
     for (const [id, obj] of this.registry.objects) {
       if (MOVEIS.has(this.registry.def(id)?.tipo)) continue;
       obj.traverse((o) => { if (o.isMesh) this.oclusao.registrar(o, !o.matrixWorldAutoUpdate && !o.isInstancedMesh, obj); });
     }
     for (const o of this.lotes.grupo.children) this.oclusao.registrar(o, true, 'lotes');   // um grupo por sala
+    if (this.fusao) console.info('Fusão:', JSON.stringify({ ...this.fusao.stats, desfeitos: undefined }), 'linhas', this.tabela.linhas.length, 'classes', this.tabela.classes.size, 'texturas', [...this.tabela.conjuntos].map(([k, c]) => k + ':' + c.imagens.length).join());
     console.info('Oclusão:', this.oclusao.alas.map((a) => a.nome + ' ' + [...a.grupos.values()].reduce((t, g) => t + g.malhas.length, 0) + ' peças, ' + a.abs.length + ' aberturas').join('; '));
     console.info('Lotes estáticos:', st.lotes, 'lotes com', st.fontes, 'peças; instâncias poupam', this.instancias.reduce((t, i) => t + i.chamadasEconomizadas(), 0), 'chamadas');
     // confere as originais depois de atualizar as matrizes e antes de desenhar (inclusive sombras)
     const antes = sc.onBeforeRender;
-    sc.onBeforeRender = (...a) => { this.lotes.checar(); for (const i of this.instancias) i.atualizar(); this.oclusao.atualizar(a[2]); antes.apply(sc, a); };
+    sc.onBeforeRender = (...a) => { this.lotes.checar(); this.tabela?.sincronizar(); for (const i of this.instancias) i.atualizar(); this.oclusao.atualizar(a[2]); antes.apply(sc, a); };
   }
   freeze(id, obj) {
     const d = this.registry.def(id);
@@ -308,6 +321,7 @@ class App {
     this.updateInterior(dt);
     this.audio.update(dt, this.time.state?.night);
     if (this.inspector.helper.visible) this.inspector.helper.update();
+    this.fusao?.checar();
     const tLog = performance.now() - t0;
     this.engine.render(dt);
     this._log = (this._log || 0) + tLog; this._nLog = (this._nLog || 0) + 1;

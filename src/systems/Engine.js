@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { instalarOrdemPorMaterial } from '../core/OrdemPorMaterial.js';
 import { luzesEmLaco } from '../core/LuzesDeArea.js';
 import { instalarRecorteTransmissao } from '../core/RecorteTransmissao.js';
 import { instalarCacheSombras } from '../core/CacheSombras.js';
@@ -14,6 +15,7 @@ import { SMAAPass } from 'three/examples/jsm/postprocessing/SMAAPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
+const PARAM = new URLSearchParams(globalThis.location?.search || '');   // só para medir/comparar
 export const QUALITY = {
   baixa: { label: 'Baixa (celulares)', pixelRatio: 0.8, shadows: true, shadowMap: 1024, ao: false, bloom: false, smaa: false, antialias: false, tex: 0.5 },
   media: { label: 'Média', pixelRatio: 1, shadows: true, shadowMap: 2048, ao: false, bloom: true, smaa: true, antialias: false, tex: 0.75 },
@@ -39,9 +41,10 @@ export class Engine {
     this.cacheSombras = instalarCacheSombras(r);
     // vidro com transmissão: só redesenha a parte da tela atrás dele
     this.recorte = instalarRecorteTransmissao(r);
+    if (isMobile || PARAM.has('ordem')) instalarOrdemPorMaterial(r);
     container.appendChild(r.domElement);
     RectAreaLightUniformsLib.init();
-    if (!new URLSearchParams(location.search).has('luzesOriginais')) luzesEmLaco();   // (parâmetro só para comparar)
+    if (!PARAM.has('luzesOriginais')) luzesEmLaco();   // (parâmetro só para comparar)
     this.scene = new THREE.Scene();
     this.scene.fog = new THREE.Fog(0xcfd8e2, 120, 900);
     this.camera = new THREE.PerspectiveCamera(70, 1, 0.05, 5000);

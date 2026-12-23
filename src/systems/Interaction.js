@@ -28,7 +28,7 @@ export class Interaction {
       else if (m === 'orbit') { this.updateHover(true); this.trigger(); }
     });
   }
-  interactables() { return this.ctx.interactables.filter((e) => e.obj.visible !== false).map((e) => e.obj); }
+  interactables() { return this.ctx.interactables.filter((e) => (e.obj.visible !== false || e.obj.userData.escondidaPelaFusao)).map((e) => e.obj); }
 
   // Esfera em mundo que contém as esferas que o próprio raycast de cada malha usa para descartar
   // (esfera da geometria × matrixWorld atual). Não atualiza matrizes nem calcula poses: só lê.

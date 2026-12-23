@@ -33,32 +33,30 @@ export function matrizDoRetangulo(r, out = new THREE.Matrix4()) {
 const ehAlvoDeTransmissao = (t) => !!t && t.isWebGLRenderTarget && t.texture.generateMipmaps && t.samples >= 4 && t.texture.minFilter === THREE.LinearMipmapLinearFilter && !t.isWebGLCubeRenderTarget;
 
 export function instalarRecorteTransmissao(renderer, { folga = 24 } = {}) {
-  const render = renderer.render, trocarAlvo = renderer.setRenderTarget, desenhar = renderer.renderBufferDirect;
+  const render = renderer.render, trocarAlvo = renderer.setRenderTarget;
   const api = { ligado: true, inteiras: 0, recortadas: 0, poupadas: 0, retangulo: null };
-  let cena = null, cam = null, recortando = false, feito = null, lado = '';
+  let cena = null, cam = null, feito = null, lado = '';
+  // durante a passada do vidro a lista de opacos fica só com os que caem no retângulo; depois volta inteira
+  // (a lista já ordenada é a mesma que a passada principal percorre em seguida)
+  let lista = null; const guardada = [];
+  const devolver = () => { if (!lista) return; lista.length = guardada.length; for (let i = 0; i < guardada.length; i++) lista[i] = guardada[i]; guardada.length = 0; lista = null; };
   const corte = new THREE.Frustum();
 
   renderer.render = function (s, c) {
     const cs = cena, cc = cam; cena = s; cam = c;
-    try { return render.call(renderer, s, c); } finally { cena = cs; cam = cc; recortando = false; }
+    try { return render.call(renderer, s, c); } finally { devolver(); cena = cs; cam = cc; }
   };
   renderer.setRenderTarget = function (alvo, face, mip) {
-    recortando = false;
+    devolver();
     if (api.ligado && cena && ehAlvoDeTransmissao(alvo)) {
       const tam = alvo.width + 'x' + alvo.height;
       if (feito !== alvo || lado !== tam) { feito = alvo; lado = tam; api.inteiras++; }   // 1ª vez neste tamanho: inteira
-      else recortando = recortar(alvo);
-      if (recortando) api.recortadas++;
+      else if (recortar(alvo)) api.recortadas++;
     }
     return trocarAlvo.call(renderer, alvo, face, mip);
   };
-  renderer.renderBufferDirect = function (camera, s, geo, mat, obj, grupo) {
-    if (recortando && camera === cam && obj.frustumCulled && obj.geometry && !corte.intersectsObject(obj)) { api.poupadas++; return; }
-    return desenhar.call(renderer, camera, s, geo, mat, obj, grupo);
-  };
-
   function recortar(alvo) {
-    const itens = renderer.renderLists.get(cena, 0).transmissive, r = [1, 1, -1, -1];
+    const rl = renderer.renderLists.get(cena, 0), itens = rl.transmissive, r = [1, 1, -1, -1];
     _m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
     for (const { object: o, geometry: g, material: m } of itens) {
       if (!g.boundingBox) g.computeBoundingBox();
@@ -74,6 +72,9 @@ export function instalarRecorteTransmissao(renderer, { folga = 24 } = {}) {
     api.retangulo = [x0, y0, x1 - x0, y1 - y0, w, h];
     const n = [x0 / w * 2 - 1, y0 / h * 2 - 1, Math.max(x1, x0 + 1) / w * 2 - 1, Math.max(y1, y0 + 1) / h * 2 - 1];
     corte.setFromProjectionMatrix(_r.multiplyMatrices(matrizDoRetangulo(n, _r), _m));
+    lista = rl.opaque; let k = 0;
+    for (let i = 0, l = lista.length; i < l; i++) { const it = lista[i]; guardada.push(it); if (!it.object.frustumCulled || corte.intersectsObject(it.object)) lista[k++] = it; }
+    api.poupadas += lista.length - k; lista.length = k;
     return true;
   }
   return api;
