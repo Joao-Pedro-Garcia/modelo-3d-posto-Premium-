@@ -3,6 +3,7 @@
 // =============================================================================
 import './style.css';
 import * as THREE from 'three';
+import { ArvoresLeves } from './core/ArvoresLeves.js';
 import { DetalheDistancia } from './core/DetalheDistancia.js';
 import { prepararMira } from './core/MiraRapida.js';
 import { LuzPronta } from './core/LuzPronta.js';
@@ -129,7 +130,8 @@ class App {
     }
     if (this.luzPronta && !SEM_DETALHE) {            // e menos triângulos no que está longe (DetalheDistancia.js)
       etapa(0.515, 'Preparando o que está longe…');
-      this.detalhe = new DetalheDistancia(); await this.detalhe.preparar(this.engine.scene, () => folga.ceder());
+      this.detalhe = new DetalheDistancia({ minimo: 1, fontesDe: (m) => this.lotes.lotes.find((l) => l.mesh === m)?.fontes.map((f) => f.o) });
+      const mata = this.registry.objects.get('ENTORNO_001'); if (mata) this.arvores = new ArvoresLeves(mata); await this.detalhe.preparar(this.engine.scene, () => folga.ceder());
       console.info('Detalhe:', JSON.stringify(this.detalhe.stats));
     }
     this.interaction = new Interaction(this.engine, this.ctx, this.player, this.input, this.ui);
@@ -366,6 +368,7 @@ class App {
     this.audio.update(dt, this.time.state?.night);
     if (this.inspector.helper.visible) this.inspector.helper.update();
     this.fusao?.checar();
+    this.engine.camera.updateMatrixWorld(); this.arvores?.atualizar(this.engine.camera);
     this.detalhe?.atualizar(this.engine.camera, this.engine.renderer.domElement.height);
     const tLog = performance.now() - t0;
     this.engine.render(dt);

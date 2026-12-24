@@ -98,6 +98,7 @@ export class Driving {
     }, () => this.soltarAlavanca());
     al.addEventListener('pointermove', (e) => { if (al.classList.contains('ap')) leva(e); });
   }
+  campo(f) { const c = this.engine.camera; if (f == null) { if (this._fov0 != null) { c.fov = this._fov0; this._fov0 = null; c.updateProjectionMatrix(); } return; } this._fov0 ??= c.fov; if (c.fov !== f) { c.fov = f; c.updateProjectionMatrix(); } }
   curvaVol(x) { x = Math.max(-1, Math.min(1, x)); return Math.sign(x) * Math.abs(x) ** 1.35; }
   vibrar(ms) { try { navigator.vibrate?.(ms); } catch { /* sem vibração */ } }
   // ------------------------------------------------------------------ alavanca na mão
@@ -161,7 +162,7 @@ export class Driving {
     this.player.driving = false;
     this.input.showTouch?.(true);
     this.active = null; this.api = null; this.g = null;
-    this.cockpit.detach();
+    this.cockpit.detach(); this.campo(null);
     this.box.classList.add('hidden'); this.showButton(true);
     this.player.setMode(this.prevMode === 'tp' ? 'tp' : 'fp');
     this.player.teleport([out.x, 1.7, out.z], [look.x, look.y, look.z]);
@@ -270,12 +271,14 @@ export class Driving {
     // câmera: atrás do carro ou no banco do motorista
     const cam = this.engine.camera, g = this.g;
     if (this.camMode === 0) {
+      this.campo(null);
       const back = g.localToWorld(new THREE.Vector3(-6.2, 2.4, 0)), look = g.localToWorld(new THREE.Vector3(3, 0.9, 0));
       cam.position.lerp(back, Math.min(1, dt * 4)); cam.lookAt(look);
     } else {
       const eye = this.api.driverEye || new THREE.Vector3(-0.25, 1.1, -0.38);
       cam.position.copy(g.localToWorld(eye.clone()));
-      const ahead = g.localToWorld(new THREE.Vector3(eye.x + 4, eye.y - 0.3, eye.z));
+      const ret = (cam.aspect || 1) < 0.9;      // em pé no celular: campo mais aberto e olhar um pouco mais baixo (aparecem volante, painel e câmbio)
+      this.campo(ret ? 84 : 66); const ahead = g.localToWorld(new THREE.Vector3(eye.x + 4, eye.y - (ret ? 0.95 : 0.5), eye.z + (ret ? 0.35 : 0.15)));
       // olhada rápida para a mão na alavanca / freio de mão (como um motorista de verdade)
       const gl = this.cockpit.glance();
       if (gl) ahead.lerp(cam.position.clone().add(gl.p.sub(cam.position).normalize().multiplyScalar(4)), gl.w);

@@ -127,14 +127,15 @@ parede('PAREDE_006', 'Parede de fundos Ala A', 'Edificação', [B.x0, A.zFundo],
 parede('PAREDE_007', 'Divisa Loja | Sanitário masculino', 'Sanitários', [-7.5, A.zFachada], [-7.5, A.zFundo], { int: 'ceramica_branca', ext: 'pintura_branca', status: 'estimado' });
 parede('PAREDE_008', 'Divisa Sanitário masc. | fem.', 'Sanitários', [-4.5, A.zFachada], [-4.5, A.zFundo], { ext: 'ceramica_branca', int: 'ceramica_branca', status: 'estimado' });
 parede('PAREDE_009', 'Divisa Sanitário fem. | Troca de Óleo', 'Troca de Óleo', [-1.5, A.zFundo], [-1.5, A.zFachada], { ext: 'ceramica_branca', int: 'ceramica_branca', status: 'estimado' });
-parede('PAREDE_010', 'Divisa Troca de Óleo | Caixa', 'Caixa', [4.5, A.zFundo], [4.5, A.zFachada], { ext: 'ceramica_branca', int: 'pintura_bege', status: 'estimado' });
+parede('PAREDE_010', 'Divisa Troca de Óleo | Caixa (acesso ao caixa pela troca de óleo)', 'Caixa', [4.5, A.zFundo], [4.5, A.zFachada], { ext: 'ceramica_branca', int: 'pintura_bege', status: 'parcial', aberturas: [{ em: 2.05, larg: 0.8, y0: 0, y1: 2.1, ref: 'PORTA_OLEO_CX' }], fonte: ['informação do proprietário'] });
+parede('PAREDE_024', 'Divisa Depósito do Caixa | Banheiro do escritório (faltava: o banheiro dava no caixa)', 'Caixa', [B.x0, A.zFundo], [B.x0, -15.2], { ext: 'pintura_branca', int: 'pintura_branca', status: 'estimado', fonte: ['informação do proprietário'] });
 parede('PAREDE_011', 'Fundo do Caixa', 'Caixa', [4.5, -15], [B.x0, -15], { ext: 'pintura_bege', int: 'pintura_branca', status: 'estimado', aberturas: [{ em: 2.3, larg: 0.8, y0: 0, y1: 2.1, ref: 'PORTA_CX_DEP' }] });
 
 // ============================================== EDIFICAÇÃO — ALA B ==========
 parede('PAREDE_012', 'Fachada Escritório (porta de vidro)', 'Escritório', [B.x0, -12], [B.x0, -9.8], { h: SITE.alturaFachada - P, ext: 'ceramica_branca', aberturas: [{ em: 0.7, larg: 0.95, y0: 0, y1: 2.2, ref: 'PORTA_ESC_001' }], fonte: ['foto07', 'video01'] });
 parede('PAREDE_013', 'Fachada Administração (vidro fumê)', 'Administração', [B.x0, -9.8], [B.x0, B.z1], { h: SITE.alturaFachada - P, ext: 'ceramica_branca', int: 'pintura_bege', aberturas: [{ em: 0.4, larg: 5.6, y0: 0.35, y1: 2.65, ref: 'VIDRO_ADM_001' }], fonte: ['foto07', 'foto15'] });
 parede('PAREDE_014', 'Parede sul Ala B', 'Administração', [B.x0, B.z1], [B.x1, B.z1], { h: SITE.alturaFachada - P, ext: 'ceramica_branca', int: 'pintura_bege', status: 'estimado' });
-parede('PAREDE_015', 'Parede leste Ala B — Diretoria (janela alta sobre o sofá)', 'Administração', [B.x1, B.z1], [B.x1, -9.8], { h: SITE.alturaFachada - P, ext: 'pintura_branca', int: 'pintura_bege', status: 'estimado', aberturas: [{ em: 1.7, larg: 1.0, y0: 1.45, y1: 2.35, ref: 'JANELA_DIR_001' }], fonte: ['video07'] });
+parede('PAREDE_015', 'Parede leste Ala B — Diretoria (janela alta)', 'Administração', [B.x1, B.z1], [B.x1, -9.8], { h: SITE.alturaFachada - P, ext: 'pintura_branca', int: 'pintura_bege', status: 'estimado', aberturas: [{ em: 1.7, larg: 1.0, y0: 1.45, y1: 2.35, ref: 'JANELA_DIR_001' }], fonte: ['video07'] });
 parede('PAREDE_015B', 'Parede leste Ala B — Sala de apoio e Arquivo (pintura branca, vídeo …1165 t = 10–14 s)', 'Escritório', [B.x1, -9.8], [B.x1, B.z0], { h: SITE.alturaFachada - P, ext: 'pintura_branca', int: 'pintura_branca', status: 'parcial', fonte: ['video06'] });
 parede('PAREDE_016', 'Divisa Caixa | Escritório (sem porta: aparador e mesa encostados — vídeo …1165)', 'Escritório', [B.x0, -15.2], [B.x0, -12], { ext: 'pintura_branca', int: 'pintura_branca', status: 'parcial', fonte: ['video01'] });
 parede('PAREDE_017', 'Divisa Escritório/Sala de apoio | Diretoria', 'Administração', [B.x0, -9.8], [B.x1, -9.8], { ext: 'pintura_bege', int: 'pintura_branca', aberturas: [{ em: 1.75, larg: 0.85, y0: 0, y1: 2.1, ref: 'PORTA_ADM_001' }], fonte: ['video01', 'video07', 'foto16'] });
@@ -160,6 +161,7 @@ porta('PORTA_ADM_001', 'Porta de vidro fumê — Escritório/Diretoria (ao lado 
 porta('PORTA_WCESC_001', 'Porta marrom (madeira envernizada) — banheiro, ao lado do armário preto', 'Escritório', [11.4, P, -15.2], 180, { w: 0.8, estilo: 'mel', abre: -95, fonte: ['video01', 'informação do proprietário'], status: 'fiel' });
 porta('PORTA_RACK_001', 'Porta marrom (madeira envernizada) — Arquivo, fundo da Sala de apoio', 'Escritório', [13.8, P, -15.2], 180, { w: 0.8, estilo: 'mel', abre: -95, fonte: ['video01', 'video06'], status: 'fiel' });
 porta('PORTA_WCDIR_001', 'Porta marrom (madeira envernizada) — banheiro da Diretoria', 'Administração', [13.4, P, -7.4], 0, { w: 0.8, estilo: 'mel', abre: -95, fonte: ['video07'], status: 'fiel' });
+porta('PORTA_OLEO_CX', 'Porta Troca de Óleo/Caixa (pelo depósito)', 'Troca de Óleo', [4.5, P, -15.95], -90, { w: 0.8, estilo: 'mel', abre: 95, fonte: ['informação do proprietário'], status: 'parcial' });
 porta('PORTA_CX_DEP', 'Porta Caixa/Depósito', 'Caixa', [6.8, P, -15], 0, { w: 0.8, estilo: 'mel', abre: -95, status: 'estimado' });
 add({ id: 'PORTA_ENROLAR_001', nome: 'Porta de aço de enrolar — Troca de Óleo', tipo: 'porta_enrolar', ambiente: 'Troca de Óleo', pos: [1.5, P, A.zFachada], dims: { w: 4.8, h: 2.85 }, material: 'metal_cinza', aberta: true, status: 'fiel', fonte: ['foto01'] });
 
@@ -239,24 +241,26 @@ esc({ id: 'ARQUIVO_ESC_001', nome: 'Arquivo (sala escura): estantes com pastas A
 
 // ========================================================= ADMINISTRAÇÃO ====
 // Diretoria atrás da vitrine “Administração”: x 8–15 · z −9,8…−3 (vídeo …1167 + fotos 15/16)
+// Disposição corrigida pelo proprietário em 24/12 (5 prints): mesa principal junto à persiana; sofá na parede
+// entre a porta e o frigobar; segunda mesa + estante na parede leste (onde estava o sofá), em volta da janela.
 const adm = (o) => add({ ambiente: 'Administração', status: 'fiel', fonte: ['video07', 'foto15', 'foto16'], ...o });
 adm({ id: 'TV_ADM_001', nome: 'TV com monitoramento (CFTV 25 canais) em painel de madeira + DVR (ao lado da porta)', tipo: 'tv_cftv', pos: [8.95, P, -9.72], rot: [0, 0, 0], dims: {}, material: 'madeira_tabaco', fonte: ['foto16', 'video07'] });
 adm({ id: 'PERSIANA_ADM_001', nome: 'Persiana horizontal de alumínio', tipo: 'persiana', pos: [B.x0 + 0.12, P, -9.4], rot: [0, -90, 0], dims: { w: 5.6, h: 2.3, y0: 0.35 }, material: 'aluminio', fonte: ['foto15', 'foto16'] });
-adm({ id: 'MESA_ADM_001', nome: 'Mesa do diretor (madeira café envernizada) com papéis, garrafa e calculadora', tipo: 'mesa_diretoria', pos: [11.15, P, -7.0], rot: [0, 90, 0], dims: { w: 1.9, h: 0.76, d: 0.85 }, material: 'madeira_cafe' });
-adm({ id: 'CADEIRA_ADM_001', nome: 'Cadeira presidente (couro preto)', tipo: 'cadeira_presidente', pos: [12.05, P, -7.0], rot: [0, -90, 0], dims: {}, material: 'couro_preto' });
-adm({ id: 'CADEIRA_ADM_002', nome: 'Cadeira de visitante (couro preto)', tipo: 'cadeira_visitante', pos: [10.1, P, -7.45], rot: [0, 90, 0], dims: {}, material: 'couro_preto' });
-adm({ id: 'CADEIRA_ADM_003', nome: 'Cadeira de visitante 2', tipo: 'cadeira_visitante', pos: [10.1, P, -6.55], rot: [0, 90, 0], dims: {}, material: 'couro_preto' });
-adm({ id: 'PLANTA_ADM_001', nome: 'Palmeira em vaso alto marrom (atrás da mesa do diretor)', tipo: 'vaso_planta', pos: [12.55, P, -9.4], dims: { h: 0.75, alto: true }, material: 'ceramica_vaso' });
-adm({ id: 'FRIGOBAR_ADM_001', nome: 'Frigobar com copos verdes', tipo: 'frigobar_copos', pos: [12.6, P, -8.7], rot: [0, -90, 0], dims: {}, material: 'plastico_branco' });
+adm({ id: 'MESA_ADM_001', nome: 'Mesa do diretor (madeira café envernizada) com papéis, garrafa e calculadora', tipo: 'mesa_diretoria', pos: [9.95, P, -4.9], rot: [0, 90, 0], dims: { w: 1.9, h: 0.76, d: 0.85 }, material: 'madeira_cafe' });
+adm({ id: 'CADEIRA_ADM_001', nome: 'Cadeira presidente (couro preto)', tipo: 'cadeira_presidente', pos: [10.85, P, -4.9], rot: [0, -90, 0], dims: {}, material: 'couro_preto' });
+adm({ id: 'CADEIRA_ADM_002', nome: 'Cadeira de visitante (couro preto)', tipo: 'cadeira_visitante', pos: [8.9, P, -5.35], rot: [0, 90, 0], dims: {}, material: 'couro_preto' });
+adm({ id: 'CADEIRA_ADM_003', nome: 'Cadeira de visitante 2', tipo: 'cadeira_visitante', pos: [8.9, P, -4.45], rot: [0, 90, 0], dims: {}, material: 'couro_preto' });
+adm({ id: 'PLANTA_ADM_001', nome: 'Palmeira em vaso alto marrom (parede sul, ao lado do aparador)', tipo: 'vaso_planta', pos: [12.2, P, -3.66], dims: { h: 0.75, alto: true }, material: 'ceramica_vaso' });
+adm({ id: 'FRIGOBAR_ADM_001', nome: 'Frigobar com copos verdes', tipo: 'frigobar_copos', pos: [12.6, P, -8.64], rot: [0, -90, 0], dims: {}, material: 'plastico_branco' });
 adm({ id: 'ARMARIO_ADM_001', nome: 'Armário alto de madeira com porta espelhada', tipo: 'armario_espelho', pos: [12.57, P, -7.95], rot: [0, -90, 0], dims: { w: 0.9, h: 2.4, d: 0.5 }, material: 'madeira_cafe' });
-adm({ id: 'MESA_ADM_002', nome: 'Segunda mesa (madeira escura envernizada) com duas cadeiras', tipo: 'mesa_diretoria', pos: [11.2, P, -4.45], rot: [0, 0, 0], dims: { w: 1.6, h: 0.76, d: 0.8 }, material: 'madeira_cafe' });
-adm({ id: 'CADEIRA_ADM_004', nome: 'Cadeira giratória (segunda mesa)', tipo: 'cadeira_escritorio', pos: [10.8, P, -3.7], rot: [0, 180, 0], dims: {}, material: 'tecido_preto' });
-adm({ id: 'CADEIRA_ADM_005', nome: 'Cadeira giratória 2 (segunda mesa)', tipo: 'cadeira_escritorio', pos: [11.6, P, -3.7], rot: [0, 180, 0], dims: {}, material: 'tecido_preto' });
-adm({ id: 'ESTANTE_ADM_001', nome: 'Estante de nichos com TV e armário baixo (parede sul)', tipo: 'estante_tv', pos: [11.0, P, -3.08], rot: [0, 180, 0], dims: { w: 2.8 }, material: 'madeira_cafe' });
+adm({ id: 'MESA_ADM_002', nome: 'Segunda mesa (madeira escura envernizada) com duas cadeiras', tipo: 'mesa_diretoria', pos: [13.55, P, -5.4], rot: [0, 90, 0], dims: { w: 1.6, h: 0.76, d: 0.8 }, material: 'madeira_cafe' });
+adm({ id: 'CADEIRA_ADM_004', nome: 'Cadeira giratória (segunda mesa)', tipo: 'cadeira_escritorio', pos: [14.3, P, -5.0], rot: [0, -90, 0], dims: {}, material: 'tecido_preto' });
+adm({ id: 'CADEIRA_ADM_005', nome: 'Cadeira giratória 2 (segunda mesa)', tipo: 'cadeira_escritorio', pos: [14.3, P, -5.8], rot: [0, -90, 0], dims: {}, material: 'tecido_preto' });
+adm({ id: 'ESTANTE_ADM_001', nome: 'Estante de nichos com TV e armário baixo (parede leste, em volta da janela alta)', tipo: 'estante_tv', pos: [14.92, P, -5.2], rot: [0, -90, 0], dims: { w: 2.8, vao: { tv: -0.23, nichos: 0.72, base: 0.27 } }, material: 'madeira_cafe' });
 adm({ id: 'APARADOR_ADM_001', nome: 'Aparador baixo de madeira (parede sul, canto leste)', tipo: 'aparador', pos: [13.6, P, -3.3], rot: [0, 180, 0], dims: { w: 1.5, h: 0.75, d: 0.45 }, material: 'madeira_tabaco' });
 adm({ id: 'LAMBRI_ADM_001', nome: 'Painel de madeira tabaco atrás do diretor (parede do banheiro)', tipo: 'lambri', pos: [12.81, P, -8.6], rot: [0, -90, 0], dims: { w: 2.35, h: 2.6 }, material: 'madeira_tabaco' });
-adm({ id: 'SOFA_ADM_001', nome: 'Sofá azul-marinho de couro sob a janela alta (parede leste)', tipo: 'sofa', pos: [14.5, P, -5.3], rot: [0, -90, 0], dims: { w: 1.9 }, material: 'couro_azul' });
-adm({ id: 'JANELA_DIR_001', nome: 'Janela alta de alumínio preto sobre o sofá', tipo: 'janela_alta', pos: [B.x1, P, -5.2], rot: [0, -90, 0], dims: { w: 1.0, h: 0.9, y0: 1.45 }, material: 'metal_preto' });
+adm({ id: 'SOFA_ADM_001', nome: 'Sofá azul-marinho de couro (parede norte, entre a porta e o frigobar)', tipo: 'sofa', pos: [11.61, P, -9.3], rot: [0, 0, 0], dims: { w: 1.9 }, material: 'couro_azul' });
+adm({ id: 'JANELA_DIR_001', nome: 'Janela alta de alumínio preto (entre a TV e os nichos da estante)', tipo: 'janela_alta', pos: [B.x1, P, -5.2], rot: [0, -90, 0], dims: { w: 1.0, h: 0.9, y0: 1.45 }, material: 'metal_preto' });
 adm({ id: 'AC_ADM_001', nome: 'Ar-condicionado split', tipo: 'ar_condicionado', pos: [B.x1 - 0.08, P + 2.45, -3.75], rot: [0, -90, 0], dims: {}, material: 'plastico_branco', status: 'estimado' });
 adm({ id: 'WC_DIR_001', nome: 'Banheiro da Diretoria: vaso preto, bancada branca com cuba preta de apoio, espelho', tipo: 'wc_diretoria', pos: [13.95, P, -8.6], dims: { x0: 12.9, x1: B.x1, z0: -9.8, z1: -7.4 }, material: 'louca_branca', status: 'parcial', fonte: ['video07'] });
 

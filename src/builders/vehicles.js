@@ -12,6 +12,8 @@
 // Frente = +X local. Lado da portinhola de combustível = +Z (voltado à bomba).
 // =============================================================================
 import * as THREE from 'three';
+import { volanteParado } from '../systems/Cockpit.js';
+import { CAB } from '../config/cabines.config.js';
 import { montarBocal } from './bocal.js';
 import { box, cyl, group, tube, rbox, plane, loft, extrude } from './helpers.js';
 import { M, carPaint, emissiveFor } from '../core/Materials.js';
@@ -594,6 +596,25 @@ function luzesProntas(g, model, L, posicao) {
   };
 }
 // cor da pintura escolhida pelo dono, por modelo pronto (só a lataria: material com verniz)
+// O volante que vem no modelo é soldado no painel (não gira): os triângulos dentro do cilindro dele saem e o da
+// cabine (que gira, com as mãos) entra no lugar quando se dirige. Fora do carro, um igual fica parado ali.
+function tirarVolante(g, model, glb) {
+  const c = CAB[glb]; if (!c?.mod) return;
+  const C = new THREE.Vector3(...(Array.isArray(c.mod) ? c.mod : c.volante)), t = THREE.MathUtils.degToRad(c.incl), eixo = new THREE.Vector3(-Math.cos(t), Math.sin(t), 0), R = (c.rmod || 0.215) * (c.raio || 1), alt = c.hmod || 0.09, v = new THREE.Vector3(), M = new THREE.Matrix4();
+  g.updateMatrixWorld(true); const inv = g.matrixWorld.clone().invert(), zona = new THREE.Box3().setFromCenterAndSize(C, new THREE.Vector3(0.45, 0.5, 0.5));
+  model.traverse((o) => {
+    if (!o.isMesh || Array.isArray(o.material)) return; const q = o.geometry, p = q.attributes.position; if (!q.boundingBox) q.computeBoundingBox(); M.multiplyMatrices(inv, o.matrixWorld);
+    if (!q.boundingBox.clone().applyMatrix4(M).intersectsBox(zona)) return;
+    const n = p.count, dentro = new Uint8Array(n); let algum = false;
+    for (let i = 0; i < n; i++) { v.fromBufferAttribute(p, i).applyMatrix4(M).sub(C); const h = v.dot(eixo); if (h > -alt * 0.62 && h < alt && v.addScaledVector(eixo, -h).length() < R) { dentro[i] = 1; algum = true; } }
+    if (!algum) return; const I = q.index, k = I ? I.count : n, fica = [];
+    for (let i = 0; i < k; i += 3) { const a = I ? I.getX(i) : i, b = I ? I.getX(i + 1) : i + 1, d2 = I ? I.getX(i + 2) : i + 2; if (!(dentro[a] && dentro[b] && dentro[d2])) fica.push(a, b, d2); }
+    if (fica.length === k) return; const u = q.clone(); u.setIndex(fica); u.userData = {}; o.geometry = u;
+  });
+}
+// vidros que vieram pretos opacos (de dentro não se via a rua): película escura transparente
+const VIDRO_PRETO = { 11: ['carroceria_19'] };
+let _pelicula; const PELICULA = () => (_pelicula ||= new THREE.MeshPhysicalMaterial({ name: 'pelicula', color: 0x0b0d10, roughness: 0.06, transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide }));
 const PNEU_BRANCO = new Set([3, 5]);
 let _borracha; const BORRACHA = () => (_borracha ||= new THREE.MeshStandardMaterial({ name: 'borracha_pneu', color: 0x17181a, roughness: 0.86, metalness: 0 }));
 const PINTURA = { 3: 0x0f45b0 };   // Mercedes SLS: azul
@@ -637,6 +658,9 @@ function veiculoPronto(d, ctx, spec, model) {
     let pneu = null, alt = 0; r.traverse((o) => { if (!o.isMesh || Array.isArray(o.material) || o.material.transparent) return; if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld), h = b.max.y - b.min.y; if (h > alt + 1e-3) { alt = h; pneu = o; } });
     if (pneu && PNEU_BRANCO.has(d.dims.glb) && !pneu.userData.borracha) { pneu.userData.borracha = true; pneu.material = BORRACHA(); }
   }
+  for (const n of VIDRO_PRETO[d.dims.glb] || []) model.traverse((o) => { if (o.isMesh && o.name === n) { o.material = PELICULA(); o.castShadow = false; } });
+  tirarVolante(g, model, d.dims.glb);
+  const volP = volanteParado(d.dims.glb); if (volP) { volP.userData.noMerge = true; g.add(volP); }
   const bocal = montarBocal(g, model, d.dims.glb || d.posicao, ctx);
   // sombra de contato e colisão (mesmas medidas do carro antigo)
   const ao = new THREE.Mesh(new THREE.PlaneGeometry(L * 1.08, W * 1.02), new THREE.MeshBasicMaterial({ map: aoTex(), transparent: true, depthWrite: false, opacity: 0.75 }));
@@ -650,7 +674,7 @@ function veiculoPronto(d, ctx, spec, model) {
     fuelPoint: () => g.localToWorld(flapLocal.clone().add(new THREE.Vector3(0, 0, 0.05))),
     fuelPointLocal: flapLocal.clone(),
     standPoint: () => g.localToWorld(flapLocal.clone().add(new THREE.Vector3(0.15, -flapLocal.y, 0.55))),
-    bocal,
+    bocal, volanteParado: volP,
     openFlap: (on, fim) => { if (bocal) bocal.abrir(on, fim); else fim?.(); }, setLights: (on) => { st.lights = on; luzes(on); }, setEngine: (on) => { st.engine = on; },
     get lights() { return st.lights; },
     glb: d.dims.glb,

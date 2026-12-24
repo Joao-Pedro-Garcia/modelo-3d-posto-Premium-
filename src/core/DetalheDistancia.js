@@ -52,7 +52,8 @@ export function reduzir(g, escala) {
 
 const _c = new THREE.Vector3(), _s = new THREE.Vector3(), _e = new THREE.Sphere(), _m = new THREE.Matrix4();
 export class DetalheDistancia {
-  constructor({ toleranciaPx = 0.8 } = {}) { this.tol = toleranciaPx; this.feitos = new Map(); this.itens = []; this.stats = { malhas: 0, geos: 0, ms: 0 }; }
+  // fontesDe(malha): peças originais de um lote (o detalhe vale pela mais próxima, não pela caixa do lote inteiro)
+  constructor({ toleranciaPx = 0.8, minimo = 0, fontesDe = null } = {}) { this.tol = toleranciaPx; this.minimo = minimo; this.fontesDe = fontesDe; this.vez = 0; this.feitos = new Map(); this.itens = []; this.stats = { malhas: 0, geos: 0, ms: 0 }; }
 
   async preparar(raiz, ceder = async () => {}) {
     if (!MeshoptSimplifier.supported) return; await MeshoptSimplifier.ready; raiz.updateMatrixWorld(true);
@@ -66,10 +67,13 @@ export class DetalheDistancia {
       if (!this.feitos.has(ch)) { if (!g.boundingBox) g.computeBoundingBox(); if (!g.boundingSphere) g.computeBoundingSphere(); const t = performance.now(); this.feitos.set(ch, reduzir(g, esc)); this.stats.ms += performance.now() - t; this.stats.geos++; await ceder(); }
       const niveis = this.feitos.get(ch); if (!niveis) continue;
       if (o.isInstancedMesh) o.computeBoundingSphere();
+      // pessoa: a sombra usa a versão mais leve (corpo inteiro numa mancha no chão), num corpo só para ela
+      if (o.isSkinnedMesh && o.castShadow) { const s = new THREE.SkinnedMesh(niveis.at(-1).geo, o.material); s.bind(o.skeleton, o.bindMatrix); s.position.copy(o.position); s.quaternion.copy(o.quaternion); s.scale.copy(o.scale); s.frustumCulled = false; s.castShadow = true; s.layers.mask = 1 << 29; s.userData = { detalhe: true, noPick: true, noMerge: true }; s.raycast = () => {}; o.castShadow = false; o.parent.add(s); }
       o.userData.detalhe = true; const parado = !o.matrixWorldAutoUpdate || o.parent?.name === 'lotes_estaticos';
       // clique, volante e física acertam sempre o modelo completo, esteja ele perto ou longe
       if (!Object.hasOwn(o, 'raycast')) { const raio = o.raycast; o.raycast = function (rc, h) { const g2 = this.geometry; this.geometry = g2.userData.base || g2; try { raio.call(this, rc, h); } finally { this.geometry = g2; } }; }
-      this.itens.push({ o, niveis, esc, atual: 0, folga: o.isSkinnedMesh ? 1 : o.isInstancedMesh && o.matrixWorldAutoUpdate ? 2 : 0, caixa: parado && !o.isInstancedMesh && !o.isSkinnedMesh ? g.boundingBox.clone().applyMatrix4(o.matrixWorld) : null });
+      const fs = parado ? this.fontesDe?.(o) : null, caixas = fs?.length > 1 && fs.length < 400 ? fs.map((f) => { if (!f.geometry.boundingBox) f.geometry.computeBoundingBox(); return f.geometry.boundingBox.clone().applyMatrix4(f.matrixWorld); }) : null;
+      this.itens.push({ o, niveis, esc, caixas, d: 0, atual: 0, folga: o.isSkinnedMesh ? 0.4 : o.isInstancedMesh && o.matrixWorldAutoUpdate ? 2 : 0, caixa: parado && !o.isInstancedMesh && !o.isSkinnedMesh ? g.boundingBox.clone().applyMatrix4(o.matrixWorld) : null });
     }
     this.stats.malhas = this.itens.length;
   }
@@ -77,14 +81,18 @@ export class DetalheDistancia {
   // antes de desenhar: altura = pontos da tela na vertical
   atualizar(camera, altura) {
     const k = altura / (2 * Math.tan(THREE.MathUtils.degToRad(camera.getEffectiveFOV()) / 2)) / this.tol; camera.getWorldPosition(_c);
+    const vez = this.vez = (this.vez + 1) % 5;
     for (let i = this.itens.length - 1; i >= 0; i--) {
       const it = this.itens[i], { o, niveis } = it;
       if (!o.parent) { this.itens.splice(i, 1); continue; }
       if (o.geometry !== niveis[it.atual].geo) { this.itens.splice(i, 1); delete o.userData.detalhe; continue; }   // o jogo trocou a forma: vale a dele
       let d;
-      if (it.caixa) d = it.caixa.distanceToPoint(_c);
+      if (it.caixas) {
+        if (i % 5 !== vez && it.ja) d = it.d;                        // peças de um lote: em rodízio, uma volta a cada 5 quadros
+        else { d = it.caixa.distanceToPoint(_c); if (d < 4) { let m = Infinity; for (const b of it.caixas) { const x = b.distanceToPoint(_c); if (x < m) { m = x; if (m <= 0) break; } } d = m; } it.d = d; it.ja = true; }
+      } else if (it.caixa) d = it.caixa.distanceToPoint(_c);
       else { _e.copy((o.isInstancedMesh || o.isSkinnedMesh) && o.boundingSphere ? o.boundingSphere : niveis[0].geo.boundingSphere).applyMatrix4(o.matrixWorld); d = _e.center.distanceTo(_c) - _e.radius - it.folga; }
-      let n = 0; for (let j = niveis.length - 1; j > 0; j--) { const e = niveis[j].erro * it.esc * k * (j > it.atual ? 1.1 : 1); if (d > e) { n = j; break; } }   // 10% de folga para não ficar trocando
+      let n = 0; for (let j = niveis.length - 1; j > 0; j--) { const e = niveis[j].erro * it.esc * k * (j > it.atual ? 1.1 : 1); if (d > e) { n = j; break; } } if (n < this.minimo && niveis[1].erro * it.esc < (o.isSkinnedMesh ? 0.008 : 0.0035)) n = Math.min(this.minimo, niveis.length - 1);   // 10% de folga para não ficar trocando
       if (n !== it.atual) { it.atual = n; o.geometry = niveis[n].geo; }
     }
   }

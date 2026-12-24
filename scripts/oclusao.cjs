@@ -9,7 +9,7 @@ const fs = require('fs'), path = require('path');
   p.on('pageerror', (e) => console.log('[pageerror]', e.message));
   await p.addInitScript(() => { try { localStorage.setItem('posto3d.qualidade', 'baixa'); } catch (e) {} });
   await p.goto(process.env.URL || 'http://localhost:4321/');
-  await p.waitForFunction(() => window.__posto && window.__posto.clock, null, { timeout: 15 * 60e3, polling: 2000 });
+  await p.waitForFunction(() => window.__posto?.pronto, null, { timeout: 15 * 60e3, polling: 2000 });
   const t = Date.now();
   const dados = await p.evaluate(() => { const a = window.__posto; a.engine.renderer.setAnimationLoop(null); return a.calcularOclusao(); });
   const saida = path.join(__dirname, '..', 'src', 'config', 'oclusao.json');

@@ -392,15 +392,15 @@ const PAREDE = [
   ['interruptor', [9.55, 1.1, -10.2], [0, 0, 1]],      // Sala 1, ao lado da porta da Diretoria
   ['tomada_dupla', [12.3, 0.3, -14.6], [0, 0, -1]],   // Sala de apoio, parede norte
   ['interruptor', [10.75, 1.1, -9.4], [0, 0, -1]],     // Diretoria, ao lado da porta
-  ['tomada_dupla', [9.3, 0.3, -3.6], [0, 0, 1]],      // Diretoria, parede sul (à esquerda da estante — vídeo …1167)
-  ['tomada_dupla', [12.6, 0.3, -3.6], [0, 0, 1]],     // Diretoria, entre a estante e o aparador
-  ['tomada_dupla', [14.6, 0.3, -6.6], [1, 0, 0]],     // Diretoria, parede leste, ao lado do sofá
+  ['tomada_dupla', [9.3, 0.3, -3.6], [0, 0, 1]],      // Diretoria, parede sul (à esquerda da planta — vídeo …1167)
+  ['tomada_dupla', [12.6, 0.3, -3.6], [0, 0, 1]],     // Diretoria, entre a planta e o aparador
+  ['tomada_dupla', [14.6, 0.3, -6.6], [1, 0, 0]],     // Diretoria, parede leste, sob o armário da estante
 ];
 export function detalhes_escritorio(d, ctx) {
   const g = group('detalhes_escritorio');
   const put = (name, x, y, z, ry = 0) => { const o = partG(name); if (!o) return null; o.position.set(x, y, z); o.rotation.y = ry; g.add(o); return o; };
-  // ---- mesa do diretor (MESA_ADM_001: centro 11,15 / −7,0, giro 90°, tampo a 0,76 m)
-  const dm = doMovel(11.15, -7.0, 90), H = 0.76, rd = THREE.MathUtils.degToRad(90);
+  // ---- mesa do diretor (MESA_ADM_001: centro 9,95 / −4,9, giro 90°, tampo a 0,76 m)
+  const dm = doMovel(9.95, -4.9, 90), H = 0.76, rd = THREE.MathUtils.degToRad(90);
   const onDesk = (name, x, z, ry, dy = 0) => { const [wx, wz] = dm(x, z); return put(name, wx, H + dy, wz, rd + ry); };
   onDesk('regua', -0.36, 0.34, 0.06);
   onDesk('grampeador', -0.86, 0.12, 0.35);
@@ -410,13 +410,13 @@ export function detalhes_escritorio(d, ctx) {
     const s = paperSheet(70 + i, 0.0003); const [wx, wz] = dm(x, z);
     s.position.set(wx, H + 0.0004 * i, wz); s.rotation.y = rd + r; g.add(s);
   });
-  // ---- estante da Diretoria (ESTANTE_ADM_001: centro 11,0 / −3,08, giro 180°; nichos de 1,15 m e 1,57 m)
-  const es = doMovel(11.0, -3.08, 180), sx = -0.2;
+  // ---- estante da Diretoria (ESTANTE_ADM_001: centro 14,92 / −5,2, giro −90°; nichos 0,72 m para a direita da janela)
+  const es = doMovel(14.92, -5.2, -90), sx = -0.2 + 0.72, re = -Math.PI / 2;
   // caixas no nicho de cima à esquerda (livros ficam embaixo à esquerda e em cima à direita);
   // profundidade reduzida a 0,28 m para caber no nicho de 0,30 m
-  [sx + 0.12, sx + 0.27].forEach((x) => { const [wx, wz] = es(x, 0.15); const b = put('caixa_arquivo', wx, 1.5825, wz, Math.PI); if (b) b.scale.z = 0.8; });
-  { const [wx, wz] = es(sx + 0.55, 0.12); put('porta_retrato', wx, 1.5825, wz, Math.PI + 0.25); }
-  { const [wx, wz] = es(sx + 1.0, 0.12); put('porta_retrato', wx, 1.1625, wz, Math.PI - 0.2); }
+  [sx + 0.12, sx + 0.27].forEach((x) => { const [wx, wz] = es(x, 0.15); const b = put('caixa_arquivo', wx, 1.5825, wz, re); if (b) b.scale.z = 0.8; });
+  { const [wx, wz] = es(sx + 0.55, 0.12); put('porta_retrato', wx, 1.5825, wz, re + 0.25); }
+  { const [wx, wz] = es(sx + 1.0, 0.12); put('porta_retrato', wx, 1.1625, wz, re - 0.2); }
   // ---- tomadas e interruptores: raio até a parede (procura a superfície uma vez, já com a cena pronta)
   let feito = false;
   ctx.onUpdate(() => {

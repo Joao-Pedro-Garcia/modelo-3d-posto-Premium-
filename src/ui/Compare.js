@@ -40,9 +40,9 @@ export const PRESETS = {
   video04: ['Escritório (…1165 4,5 s): quadros e porta preta dos funcionários', [9.3, 1.5, -11.6], [11.8, 1.7, -10.6], 69],
   video05: ['Escritório (…1165 6,6 s): porta de vidro com grade', [10.4, 1.5, -11.9], [8.0, 1.5, -10.6], 69],
   video06: ['Sala de apoio (…1165 12,5 s): multifuncional e porta marrom do Arquivo', [12.6, 1.5, -10.4], [13.4, 1.3, -15.2], 69],
-  video07: ['Diretoria (…1167 7,5 s): mesa, frigobar, armário espelhado', [10.0, 1.4, -8.4], [12.7, 1.1, -7.6], 69],
-  video08: ['Diretoria (…1167 9,5 s): segunda mesa e estante', [11.8, 1.5, -7.2], [11.0, 1.0, -3.2], 69],
-  video09: ['Diretoria (…1167 11,2 s): sofá sob a janela alta', [13.0, 1.4, -6.2], [15.0, 1.1, -5.0], 69],
+  video07: ['Diretoria (…1167 7,5 s): mesa, frigobar, armário espelhado', [10.0, 1.4, -7.0], [12.7, 1.1, -8.2], 69],
+  video08: ['Diretoria (…1167 9,5 s): segunda mesa e estante', [11.9, 1.5, -6.6], [14.6, 1.0, -5.0], 69],
+  video09: ['Diretoria (…1167 11,2 s): sofá', [11.2, 1.4, -7.6], [11.7, 0.9, -9.6], 69],
   video10: ['Banheiro da Diretoria (…1167 15,9 s): cuba preta e bancada branca', [13.65, 1.5, -7.75], [14.7, 1.0, -8.8], 69],
 };
 const LS = 'posto3d.presets.v1';

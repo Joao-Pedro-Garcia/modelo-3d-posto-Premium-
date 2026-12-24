@@ -604,7 +604,17 @@ export function estante_tv(d, ctx) {
   const wood = M('madeira_cafe');
   const y0 = 1.15;
   const eg = w === 2.8 && escPart('escD', 'estante_tv');   // Blender: TV, nichos, os mesmos livros, decoração, armário baixo com portas
-  if (eg) { g.add(eg); return g; }
+  if (eg) {
+    // janela no meio da parede: TV, nichos e armário baixo se afastam (deslocamentos em `vao`), sem mudar de tamanho
+    const v = d.dims.vao; if (!v) { g.add(eg); return g; }
+    eg.updateMatrixWorld(true);
+    eg.traverse((o) => {
+      if (!o.isMesh) return; const q = o.geometry, p = q.attributes.position, I = q.index, n = I ? I.count : p.count, sep = { base: [], tv: [], nichos: [] }, c = new THREE.Vector3();
+      for (let i = 0; i < n; i += 3) { const id = [0, 1, 2].map((k) => (I ? I.getX(i + k) : i + k)); c.set(0, 0, 0); for (const k of id) c.add(new THREE.Vector3().fromBufferAttribute(p, k)); c.divideScalar(3).applyMatrix4(o.matrixWorld); sep[c.y < 1.1 ? 'base' : c.x < -0.275 ? 'tv' : 'nichos'].push(...id); }
+      for (const [k, idx] of Object.entries(sep)) { if (!idx.length) continue; const gg = new THREE.BufferGeometry(); for (const [a, b] of Object.entries(q.attributes)) gg.setAttribute(a, b.clone()); gg.setIndex(idx); const m = new THREE.Mesh(gg.toNonIndexed(), o.material); m.applyMatrix4(o.matrixWorld); m.position.x += v[k]; m.castShadow = o.castShadow; m.receiveShadow = o.receiveShadow; m.name = k; g.add(m); }
+    });
+    return g;
+  }
   // TV à esquerda
   const tv = group('tv');
   tv.add(rbox(1.0, 0.58, 0.05, 0.008, MAT.plasticoGrafite(), {}));
