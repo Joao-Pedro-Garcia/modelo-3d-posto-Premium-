@@ -260,6 +260,17 @@ Ressalvas honestas:
   - Imagem com/sem fusão: baixa até 298 de 219 mil pixels por vista; alta (mesmo grão do GTAO) até 947 de 343 mil; bordas.
   - Jogo com/sem fusão: mira (256 direções), volante dos 6 carros, portas, abastecimento e pedido com o mesmo resultado.
   - Não conferido: aparelhos reais (quadros por segundo no POCO e no computador do dono).
-- Testes: `npm test` (vitest, 149 testes: + fusão, resolução automática, reflexos, + preparo, recorte do vidro, luzes de área, + oclusão, + cache de sombra, lotes, mesclagem, instâncias, + troca de óleo, caixa, totem/calibrador, pista, lanchonete) — carteira, maquininha, autoatendimento, rotatividade,
+- 24/12 (POCO abre mas continua travado e os botões demoram; plano por /grill-me: só no celular, luz e sombra prontas;
+  computador intacto; mostrar antes/depois e publicar só com aprovação). Medido em placa SIMULADA, formato do celular:
+  - Peso achado: luminárias calculadas ao vivo = metade do quadro no pátio e dois terços na loja; 2,9 M de triângulos.
+  - `src/core/LuzPronta.js`: luminárias e pontuais numa grade 3D de 45 cm (6 direções), calculada na abertura e ao trocar o horário.
+  - `src/core/DetalheDistancia.js`: menos triângulos no que está longe, com erro menor que 1 ponto da tela; clique usa o completo.
+  - Clicáveis que não saem do lugar entram nos lotes; texturas de relevo/rugosidade com filtro menor.
+  - Quadro: pátio 1185 → 489 ms, loja 1464 → 590, lanchonete 1611 → 670; pátio à noite 1422 → 634. Triângulos no pátio 2,86 → 1,12 M.
+    Processador no pátio (4x mais lento, uma medida; varia ±15): ~85 → 69 ms.
+  - Muda na imagem (só celular): reflexo nítido da luminária em superfície polida vira brilho suave; à noite some o corte
+    preto na base dos carros. `?completo` abre sem isto, `?leve` força no computador.
+  - Não conferido: aparelho real. Falha antiga vista: pneus do Mercedes aparecem brancos (também no computador).
+- Testes: `npm test` (vitest, 157 testes: + luz pronta, detalhe conforme a distância, + fusão, resolução automática, reflexos, + preparo, recorte do vidro, luzes de área, + oclusão, + cache de sombra, lotes, mesclagem, instâncias, + troca de óleo, caixa, totem/calibrador, pista, lanchonete) — carteira, maquininha, autoatendimento, rotatividade,
   câmbio/cabine e varredura da testeira. A revisão de código achou 2 defeitos graves e 6 importantes;
   todos corrigidos com teste antes (ver commit 9a64d45).
