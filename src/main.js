@@ -353,6 +353,7 @@ class App {
     this.selfService.update(dt);
     this.rotation.update(dt);
     this.lanchonete.update(dt);
+    this.ctx.updateDepois(dt);
     this.time.update(dt);
     this.updateInterior(dt);
     this.audio.update(dt, this.time.state?.night);

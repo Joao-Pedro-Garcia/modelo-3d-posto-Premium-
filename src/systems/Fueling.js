@@ -7,6 +7,7 @@
 // =============================================================================
 import * as THREE from 'three';
 import { FUELS, SIM } from '../config/fuels.config.js';
+import { MovimentoBico, poseLevar, poseColdre, poseBocal, ficarDiante } from '../core/MovimentoBico.js';
 
 const LS_HIST = 'posto3d.abastecimentos.v1';
 const LS_PRICES = 'posto3d.precos.v1';
@@ -75,44 +76,36 @@ export class Fueling {
     this.sessions[posNum] = s;
     pump.setDisplay(posNum, { pos: posNum, preco: fuel.preco, combustivel: fuel.curto, estado: 'livre' });
     if (!auto) this.ui.fuelStatus(s);
-    this.audio.beep(n.nozzle.getWorldPosition(new THREE.Vector3()));
-    const nzWorld = n.nozzle.getWorldPosition(new THREE.Vector3());
+    const nzWorld = n.nozzle.getWorldPosition(new THREE.Vector3()); this.audio.beep(nzWorld);
     // lado da bomba no referencial DA BOMBA (as ilhas podem estar giradas)
-    const pq = pump.group.getWorldQuaternion(new THREE.Quaternion());
-    const ldir = (x, z) => new THREE.Vector3(x, 0, z).applyQuaternion(pq);
-    const nzLocal = pump.group.worldToLocal(nzWorld.clone());
-    const side = Math.sign(nzLocal.z) || face.side;
-    const atPump = pump.group.localToWorld(new THREE.Vector3(nzLocal.x, 0, side * 0.98)); atPump.y = 0;
-    const toCar = car ? car.standPoint() : atPump.clone().add(ldir(0, side * 1.2));
-    toCar.y = 0;
-    const faceYaw = (p) => Math.atan2(p.x, p.z);
-    const goNozzle = (after) => {
-      if (!att) { after(); return; }
-      att.walkTo([atPump], after, faceYaw(ldir(0, -side)));
-    };
-    car?.openFlap(true);
-    goNozzle(() => {
-      // retira o bico do coldre
-      if (att) { att.holdPose(true); att.hand.attach(n.nozzle); n.nozzle.position.set(0, -0.06, 0.03); n.nozzle.rotation.set(-0.4, 0, 0); }
-      this.audio.noiseBurst?.(0.15, { freq: 800, vol: 0.15 });
-      s.state = 'levando';
-      const proceed = () => {
-        // insere no bocal do tanque
-        if (car) {
-          const flap = car.fuelPoint();
-          const normal = new THREE.Vector3(0, 0, 1).applyQuaternion(car.group.getWorldQuaternion(new THREE.Quaternion()));
-          this.engine.scene.attach(n.nozzle);
-          n.nozzle.position.copy(flap).addScaledVector(normal, 0.2).add(new THREE.Vector3(0, 0.05, 0));
-          n.nozzle.lookAt(flap.clone().addScaledVector(normal, -0.5).add(new THREE.Vector3(0, -0.15, 0)));
-        }
-        s.state = 'abastecendo';
-        if (!auto) this.audio.pumpStart(nzWorld);
-        if (!auto) this.ui.fuelStatus(s);
-      };
-      if (att) att.walkTo([atPump.clone().add(ldir(0, side * 0.2)), toCar], proceed, car ? faceYaw(car.fuelPoint().sub(toCar)) : null);
-      else proceed();
-    });
+    const fora = new THREE.Vector3(0, 0, n.side || face.side).applyQuaternion(pump.group.getWorldQuaternion(new THREE.Quaternion()));
+    const naBomba = ficarDiante(nzWorld, fora, 0.62); s.naBomba = naBomba;
+    const b = car?.bocal, mv = s.mv = new MovimentoBico(this.engine.scene, n.nozzle), levar = att ? poseLevar(att.group) : poseColdre(pump.group, n, 0.3);
+    if (n.mangueira) n.mangueira.carro = null;
+    const pontoCarro = car ? (b ? b.ponto() : car.fuelPoint()) : naBomba.pos.clone().addScaledVector(fora, 1.2), normalCarro = car ? (b ? b.normal() : new THREE.Vector3(0, 0, 1).applyQuaternion(car.group.getWorldQuaternion(new THREE.Quaternion()))) : fora.clone().negate();
+    const noCarro = ficarDiante(pontoCarro, normalCarro, 0.62); s.levar = levar; s.normalCarro = normalCarro;
+    const ruido = (f, v, d = 0.12) => { if (!auto) this.audio.noiseBurst?.(d, { freq: f, vol: v }); };
+    const andar = (pts, fim, olhar) => { if (att) att.walkTo(pts, fim, olhar); else fim(); };
+    andar([naBomba.pos], () => {
+      // mão fecha no bico, tira do coldre e só então anda
+      att?.segurar?.(n.nozzle);
+      mv.esperar(() => !att?.segurar || att.segurou).fazer(() => { ruido(800, 0.15, 0.15); }).ir(poseColdre(pump.group, n, 0.05, 0.09), 0.3).ir(levar, 0.5).fazer(() => {
+        s.state = 'levando';
+        andar([naBomba.pos.clone().addScaledVector(fora, 0.2), noCarro.pos], () => {
+          if (n.mangueira && car) this.barreira(n, pump, pontoCarro);
+          // mão esquerda abre a portinhola e tira a tampa
+          this.maoNaTampa(att, car, true);
+          mv.esperar(() => !att?.maoEsquerda || !b || att.alcancou).fazer(() => { ruido(420, 0.12); car?.openFlap(true); }).esperar(() => !b || b.aberta).fazer(() => att?.maoEsquerda?.(null))
+            .ir(poseBocal(car || { fuelPoint: () => pontoCarro, group: pump.group }, 0.17), 0.6).ir(poseBocal(car || { fuelPoint: () => pontoCarro, group: pump.group }, 0), 0.4)
+            .fazer(() => { ruido(300, 0.2, 0.1); s.state = 'abastecendo'; if (!auto) { this.audio.pumpStart(nzWorld); this.ui.fuelStatus(s); } });
+        }, noCarro.olhar);
+      });
+    }, naBomba.olhar);
   }
+  // mão esquerda do frentista na portinhola/tampa enquanto ela se move
+  maoNaTampa(att, car, on) { const b = car?.bocal; if (!b || !att?.maoEsquerda) return; att.maoEsquerda(on ? () => ({ ponto: b.pega(), normal: b.normal() }) : null); }
+  // a mangueira não atravessa a lataria: plano da lateral do carro no referencial da bomba
+  barreira(n, pump, ponto) { if (!n.mangueira) return; const l = pump.group.worldToLocal(ponto.clone()); n.mangueira.carro = { z: Math.abs(l.z), y: 1.2 - pump.group.position.y }; }
 
   stop(posNum) {
     if (this.selfService?.owns(posNum)) { this.selfService.soltar(); return; }
@@ -125,25 +118,16 @@ export class Fueling {
     if (!s.auto) { this.audio.pumpStop(); this.audio.beep(); }
     const pump = this.ctx.api[s.pumpId];
     pump.setDisplay(s.posNum, { pos: s.posNum, preco: s.fuel.preco, combustivel: s.fuel.curto, litros: s.litros, total: s.total, estado: 'finalizado' });
-    const n = s.n, att = s.att;
-    const putBack = () => {
-      pump.group.attach(n.nozzle);
-      n.nozzle.position.copy(n.home.pos); n.nozzle.rotation.copy(n.home.rot);
-      n.updateHose();
-      att?.holdPose(false);
-      s.car?.openFlap(false);
-      att?.goHome();
-      s.state = 'fim';
-      this.record(s);
+    const n = s.n, att = s.att, car = s.car, b = car?.bocal, mv = s.mv, ruido = (f, v, d = 0.12) => { if (!s.auto) this.audio.noiseBurst?.(d, { freq: f, vol: v }); };
+    const fimDevolver = () => {
+      pump.group.attach(n.nozzle); n.nozzle.position.copy(n.home.pos); n.nozzle.rotation.copy(n.home.rot);
+      att?.segurar?.(null); ruido(500, 0.12); if (n.mangueira) n.mangueira.carro = null;
+      mv.limpar(); mv.pose = null; s.mv = null; att?.goHome(); s.state = 'fim'; this.record(s);
     };
-    if (att) {
-      att.hand.attach(n.nozzle); n.nozzle.position.set(0, -0.06, 0.03); n.nozzle.rotation.set(-0.4, 0, 0);
-      const pq = pump.group.getWorldQuaternion(new THREE.Quaternion());
-      const side = Math.sign(n.home.pos.z) || 1;
-      const back = pump.group.localToWorld(new THREE.Vector3(n.home.pos.x, 0, side * 0.98)); back.y = 0;
-      const dir = new THREE.Vector3(0, 0, -side).applyQuaternion(pq);
-      att.walkTo([back], putBack, Math.atan2(dir.x, dir.z));
-    } else putBack();
+    const voltar = () => { const pts = [s.naBomba.pos]; const guardar = () => mv.ir(poseColdre(pump.group, n, 0.05, 0.09), 0.5).ir(poseColdre(pump.group, n), 0.3).fazer(fimDevolver); if (att) att.walkTo(pts, guardar, s.naBomba.olhar); else guardar(); };
+    mv.esperar(() => (s.pausa = (s.pausa || 0) + 1) > 8);
+    if (car) mv.ir(poseBocal(car, 0.17), 0.4);
+    mv.ir(s.levar, 0.5).fazer(() => this.maoNaTampa(att, car, true)).esperar(() => !att?.maoEsquerda || !b || att.alcancou).fazer(() => { car?.openFlap(false); }).esperar(() => !b || b.fechada).fazer(() => { ruido(260, 0.15, 0.08); att?.maoEsquerda?.(null); voltar(); });
   }
 
   record(s) {
@@ -161,7 +145,7 @@ export class Fueling {
 
   update(dt) {
     for (const s of Object.values(this.sessions)) {
-      if (s.state === 'levando' || s.state === 'devolvendo' || s.state === 'abastecendo') s.n.updateHose();
+      s.mv?.passo(dt);
       if (s.state !== 'abastecendo') continue;
       const rate = SIM.vazaoLitrosPorSegundo * SIM.aceleracao * (s.litros < 0.4 ? 0.4 : 1);
       s.litros = Math.min(s.alvo, s.litros + rate * dt);

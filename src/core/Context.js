@@ -12,6 +12,7 @@ export class BuildContext {
     this.collision = new CollisionWorld();
     this.interactables = [];     // {obj, elementId, label, action, icon}
     this.updaters = [];          // {elementId, fn(dt,t)}
+    this.depois = [];            // idem, depois dos sistemas do quadro (mãos, mangueiras: seguem o que já se moveu)
     this.roomLights = [];        // {elementId, group, light, baseIntensity}
     this.pendingColliders = [];  // malhas a registrar após posicionamento
     this.current = null;
@@ -44,6 +45,8 @@ export class BuildContext {
     return e;
   }
   onUpdate(fn) { this.updaters.push({ elementId: this.current, fn }); }
+  onDepois(fn) { this.depois.push({ elementId: this.current, fn }); }
+  updateDepois(dt) { for (const u of this.depois) u.fn(dt); }
   addRoomLight(group, light) {
     this.roomLights.push({ elementId: this.current, group, light, base: light.intensity });
     return light;
@@ -52,6 +55,7 @@ export class BuildContext {
     this.collision.removeElement(id);
     this.interactables = this.interactables.filter((e) => e.elementId !== id);
     this.updaters = this.updaters.filter((u) => u.elementId !== id);
+    this.depois = this.depois.filter((u) => u.elementId !== id);
     this.roomLights = this.roomLights.filter((l) => l.elementId !== id);
     delete this.api[id];
   }

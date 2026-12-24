@@ -3,6 +3,7 @@
 // placas, totem e painel de preços.
 // =============================================================================
 import * as THREE from 'three';
+import { Mangueira } from '../core/Mangueira.js';
 import { sweepRing } from './sweep.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { box, boxB, rbox, cyl, plane, decal, group, tube, extrude, sphere, mat, loft, mergeChildren } from './helpers.js';
@@ -601,8 +602,8 @@ export function bomba(d, ctx) {
       hose.castShadow = true;
       g.add(hose);
       const n = { fuel: f, nozzle: nz, home: { pos: nz.position.clone(), rot: nz.rotation.clone() }, outlet, hose, side: s };
-      n.updateHose = () => updateHose(g, n);
-      n.updateHose();
+      n.mangueira = new Mangueira(g, n, { w, h, z: dd * 0.44 });
+      (ctx.onDepois || ctx.onUpdate).call(ctx, (dt) => n.mangueira.passo(dt));
       nozzles[f.id] = n;
       ctx.interact(nz, { label: () => { const b = `Bico ${f.curto} — posição ${posNum}`; const ss = ctx.services.fueling?.selfService; return ss?.owns(posNum) ? ss.labelNozzle(f.id, b) : b; }, icon: '⛽', action: () => ctx.services.fueling?.open(d.id, posNum, f.id) });
     });
@@ -630,30 +631,6 @@ export function bomba(d, ctx) {
   ctx.api[d.id] = api;
   ctx.collider(g, w, h, dd * 0.75, 0, h / 2, 0);
   return g;
-}
-
-// recalcula a mangueira entre a saída superior e o bico (coordenadas da bomba)
-const _v = new THREE.Vector3();
-function updateHose(pumpGroup, n) {
-  const nz = n.nozzle;
-  nz.updateMatrix();
-  const end = n.nozzle.userData.hoseLocal.clone().applyMatrix4(nz.matrix);
-  if (nz.parent !== pumpGroup) {
-    nz.updateWorldMatrix(true, false);
-    end.copy(nz.userData.hoseLocal).applyMatrix4(nz.matrixWorld);
-    pumpGroup.updateWorldMatrix(true, false);
-    pumpGroup.worldToLocal(end);
-  }
-  const a = n.outlet;
-  const dist = a.distanceTo(end);
-  const sag = Math.max(0.15, 1.6 - dist * 0.55);
-  const mid1 = new THREE.Vector3(a.x, a.y - 0.25, a.z + n.side * 0.08);
-  const low = new THREE.Vector3((a.x + end.x) / 2, Math.max(0.2, Math.min(a.y, end.y) - sag), (a.z + end.z) / 2 + n.side * 0.25);
-  const mid2 = new THREE.Vector3(end.x, end.y - 0.18, end.z - n.side * 0.02);
-  const curve = new THREE.CatmullRomCurve3([a, mid1, low, mid2, end], false, 'centripetal');
-  const old = n.hose.geometry;
-  n.hose.geometry = new THREE.TubeGeometry(curve, 48, 0.0185, 10, false);
-  old.dispose();
 }
 
 // ============================================================ PLACA V-POWER =

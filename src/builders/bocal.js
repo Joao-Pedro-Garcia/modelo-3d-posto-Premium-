@@ -164,6 +164,8 @@ export function montarBocal(g, model, glb, ctx) {
     no: b, porta, tampa,
     abrir(on, fim) { st.alvo = on ? 1 : 0; st.fim = fim || null; if (st.p === st.alvo) { st.fim = null; fim?.(); } },
     get aberta() { return st.p > 0.98; }, get fechada() { return st.p < 0.02; }, get p() { return st.p; },
+    // onde a mão pega: borda livre da portinhola e, depois, a tampa
+    pega(out = new THREE.Vector3()) { return st.p < 0.36 ? porta.localToWorld(out.set(-GIRO.x - forma.hx + 0.004, 0, -GIRO.z + 0.004)) : tampa.localToWorld(out.set(0, 0, 0.026)); },
     ponto: (out = new THREE.Vector3()) => b.localToWorld(out.set(0, 0, 0.02)),
     normal: (out = new THREE.Vector3()) => out.set(0, 0, 1).transformDirection(b.matrixWorld),
     bico(recuo = 0, out = new THREE.Matrix4()) {

@@ -12,6 +12,7 @@
 // =============================================================================
 import * as THREE from 'three';
 import { capsula } from '../core/MiraRapida.js';
+import { Braco, pegaDoBico, doisOssos, orientar } from '../core/Braco.js';
 import { group, sphere, loft, loftGeo, tube, extrude, mergeChildren, rbox, box, decal } from './helpers.js';
 import { signTexture, BOLD_FONT, drawPecten, rand } from '../core/Textures.js';
 import { skinnedAsset } from '../core/Assets.js';
@@ -435,9 +436,8 @@ export function frentista(d, ctx) {
 // corpo escaneado com esqueleto Mixamo e animações (parado, andando, olhando),
 // uniforme repintado como nas fotos 02/03 (camisa e boné vermelhos, calça clara)
 // e boné modelado no Blender (blender/frentista_*.py). Mesma API do procedural.
-const HOLD_UP = new THREE.Vector3(0.12, -0.45, 1).normalize();   // braço segurando o bico (espaço do frentista)
-const HOLD_FORE = new THREE.Vector3(0.02, -0.12, 1).normalize();
-const _q = new THREE.Quaternion(), _qp = new THREE.Quaternion(), _v = new THREE.Vector3(), _Y = new THREE.Vector3(0, 1, 0);
+const suave = (k) => THREE.MathUtils.smootherstep(k, 0, 1);
+const _q = new THREE.Quaternion(), _qp = new THREE.Quaternion(), _v = new THREE.Vector3();
 function frentistaPronto(d, ctx, { scene: model, clips }, v) {
   const root = group('frentista');
   const holder = group('corpo'); root.add(holder);
@@ -466,12 +466,16 @@ function frentistaPronto(d, ctx, { scene: model, clips }, v) {
     }
   });
   const bone = (n) => { let b = null; model.traverse((o) => { if (!b && o.isBone && o.name.replace(/[^A-Za-z]/g, '').endsWith(n)) b = o; }); return b; };
-  const upArm = bone('mixamorigLeftArm'), foreArm = bone('mixamorigLeftForeArm'), handB = bone('mixamorigLeftHand'), headB = bone('mixamorigHead');
+  const handB = bone('mixamorigLeftHand'), headB = bone('mixamorigHead');
   // mão: ponto de fixação do bico com escala 1 e -Y ao longo dos dedos (como o procedural)
   const hand = group('mao'); handB.add(hand);
   model.updateMatrixWorld(true);
   const ws = handB.getWorldScale(new THREE.Vector3());
   hand.scale.set(1 / ws.x, 1 / ws.y, 1 / ws.z); hand.rotation.x = Math.PI; hand.position.y = 0.06 / ws.y;
+  const dedo = (n) => { let b = null; model.traverse((o) => { if (!b && o.isBone && o.name.startsWith(n + '_')) b = o; }); return b; };
+  const O = (l, n) => bone(`mixamorig${l}${n}`), dedosDe = (l) => Object.fromEntries([['polegar', 'Thumb'], ['indicador', 'Index'], ['medio', 'Middle'], ['anelar', 'Ring'], ['minimo', 'Pinky']].map(([k, n]) => [k, [1, 2, 3].map((i) => dedo(`mixamorig${l}Hand${n}${i}`))]));
+  const maos = { D: new Braco({ up: O('Right', 'Arm'), fo: O('Right', 'ForeArm'), mao: O('Right', 'Hand'), dedos: dedosDe('Right'), lado: 'D' }), E: new Braco({ up: O('Left', 'Arm'), fo: O('Left', 'ForeArm'), mao: O('Left', 'Hand'), dedos: dedosDe('Left'), lado: 'E' }) };
+  const pernas = ['Left', 'Right'].map((l) => ({ up: O(l, 'UpLeg'), fo: O(l, 'Leg'), pe: O(l, 'Foot'), p: new THREE.Vector3(), q: new THREE.Quaternion() }));
   // animações
   const mixer = new THREE.AnimationMixer(model);
   const act = {};
@@ -483,18 +487,8 @@ function frentistaPronto(d, ctx, { scene: model, clips }, v) {
   const st = { mode: 'idle', t: Math.random() * 10, path: null, onArrive: null, speed: 1.25, look: null, pose: 0, poseGoal: 0, w: 0, lw: 0, lookT: 6 + v * 3 };
   const homePos = new THREE.Vector3(); const homeRot = { y: 0 };
   const tmp = new THREE.Vector3();
-  const aim = (b, dirLocal, w) => {
-    // gira o osso para que seu eixo +Y aponte para dirLocal (espaço do frentista), com peso w
-    if (w <= 0.001) return;
-    _v.copy(dirLocal).applyQuaternion(root.getWorldQuaternion(_q));
-    b.parent.getWorldQuaternion(_qp).invert();
-    _v.applyQuaternion(_qp).normalize();
-    _q.setFromUnitVectors(_Y, _v);
-    b.quaternion.slerp(_q, w);
-  };
   ctx.onUpdate((dt) => {
     st.t += dt;
-    st.pose += (st.poseGoal - st.pose) * Math.min(1, dt * 4);
     let walking = st.manualWalk || 0;
     if (st.mode === 'walk' && st.path) {
       const target = st.path[0];
@@ -516,15 +510,38 @@ function frentistaPronto(d, ctx, { scene: model, clips }, v) {
     st.w += ((walking ? 1 : 0) - st.w) * Math.min(1, dt * 6);
     st.lookT -= dt;
     if (st.lookT < 0) st.lookT = 14 + Math.random() * 12;
-    const wantLook = look && !walking && st.pose < 0.1 && st.lookT < look.getClip().duration;
+    const wantLook = look && !walking && !st.bico && !st.esq && st.lookT < look.getClip().duration;
     st.lw += ((wantLook ? 1 : 0) - st.lw) * Math.min(1, dt * 2);
     walkA.setEffectiveWeight(st.w);
     if (look) look.setEffectiveWeight((1 - st.w) * st.lw);
     idle.setEffectiveWeight((1 - st.w) * (1 - st.lw));
     walkA.timeScale = 1;
     mixer.update(dt);
-    // segurando o bico: braço esquerdo à frente (sobre a animação)
-    if (st.pose > 0.001) { root.updateMatrixWorld(true); aim(upArm, HOLD_UP, st.pose); upArm.updateMatrixWorld(true); aim(foreArm, HOLD_FORE, st.pose); }
+  });
+  // mãos: a direita segura o bico onde ele estiver; a esquerda abre e fecha a tampinha. O corpo
+  // se inclina e dobra os joelhos o quanto faltar para alcançar (carros baixos).
+  const coluna = ['mixamorigSpine_', 'mixamorigSpine1_', 'mixamorigSpine2_'].map((n) => dedo(n.slice(0, -1))).filter(Boolean);
+  const pg = { D: { pos: new THREE.Vector3(), q: new THREE.Quaternion() }, E: { pos: new THREE.Vector3(), q: new THREE.Quaternion() } }, eixoX = new THREE.Vector3(), frente = new THREE.Vector3(), polo = new THREE.Vector3(), qg = new THREE.Quaternion();
+  st.wD = 0; st.wE = 0; st.dobra = 0; st.agacha = 0; st.bico = null; st.esq = null;
+  (ctx.onDepois || ctx.onUpdate).call(ctx, (dt) => {
+    if (st.bico) st.ultimo = st.bico;
+    st.wD += Math.max(-dt * 3, Math.min(dt * 2.6, (st.bico ? 1 : 0) - st.wD)); st.wE += Math.max(-dt * 3.2, Math.min(dt * 3.2, (st.esq ? 1 : 0) - st.wE));
+    if (st.wD <= 0 && st.wE <= 0 && st.dobra < 0.002 && st.agacha < 0.002) { st.dobra = st.agacha = 0; if (holder.position.y) holder.position.y = 0; return; }
+    root.updateWorldMatrix(true, false); eixoX.set(1, 0, 0).transformDirection(root.matrixWorld); frente.set(0, 0, 1).transformDirection(root.matrixWorld);
+    holder.position.y = 0; root.updateMatrixWorld(true);
+    if (st.dobra > 0.002 || st.agacha > 0.002) {
+      const u = st.dobra, j = st.agacha; for (const l of pernas) { l.pe.getWorldPosition(l.p); l.pe.getWorldQuaternion(l.q); }
+      holder.position.y = -j; holder.position.z = -0.35 * j - 0.08 * u; root.updateMatrixWorld(true);
+      for (const l of pernas) { doisOssos(l.up, l.fo, l.pe, l.p, frente); orientar(l.pe, l.q); }
+      for (const b of coluna) { b.parent.getWorldQuaternion(_qp); b.getWorldQuaternion(_q).premultiply(qg.setFromAxisAngle(eixoX, 0.62 * u / coluna.length)); b.quaternion.copy(_qp.invert().multiply(_q)); b.updateWorldMatrix(false, false); }
+      root.updateMatrixWorld(true);
+    } else holder.position.z = 0;
+    let falta = -1, alt = 9; const pisoY = root.getWorldPosition(_v).y;
+    if (st.wD > 0 && st.ultimo) { pegaDoBico(maos.D, st.ultimo, pg.D); if (st.bico) alt = pg.D.pos.y - pisoY; polo.set(0, -1, 0).addScaledVector(eixoX, -0.75).addScaledVector(frente, -0.35); falta = Math.max(falta, maos.D.alcancar(pg.D, polo, suave(st.wD))); }
+    if (st.wE > 0) { const a = st.esq?.() || st.ultEsq; if (a) { st.ultEsq = a; const y = _v.set(0, 1, 0).addScaledVector(a.normal, 0.5).normalize().clone(), z = a.normal.clone().multiplyScalar(-1).add(new THREE.Vector3(0, 0.45, 0)).normalize(); maos.E.punho(a.ponto.clone().addScaledVector(z, -0.075), new THREE.Vector3().crossVectors(z, a.normal).normalize().multiplyScalar(1), z, pg.E); if (st.esq) alt = Math.min(alt, pg.E.pos.y - pisoY); void y; polo.set(0, -1, 0).addScaledVector(eixoX, 0.75).addScaledVector(frente, -0.35); falta = Math.max(falta, maos.E.alcancar(pg.E, polo, suave(st.wE), 0.45)); } }
+    // agacha conforme a altura do alvo (tanque baixo); inclina o tronco pelo que faltar de alcance
+    const baixo = (st.bico || st.esq) && st.w < 0.4 ? THREE.MathUtils.clamp((0.98 - alt) * 0.75, 0, 0.32) : 0; st.agacha += Math.max(-dt * 0.45, Math.min(dt * 0.5, baixo - st.agacha));
+    const quer = (st.bico || st.esq) && st.w < 0.4 ? THREE.MathUtils.clamp(st.dobra + falta * 2.2, 0, 1) : 0; st.dobra += Math.max(-dt * 1.4, Math.min(dt * 1.8, quer - st.dobra));
   });
   const api = {
     group: root,
@@ -536,7 +553,9 @@ function frentistaPronto(d, ctx, { scene: model, clips }, v) {
       st.path = points.map((p) => (par ? par.worldToLocal(p.clone()) : p.clone()));
       st.onArrive = onArrive; st.look = lookYaw; st.mode = 'walk';
     },
-    holdPose(on) { st.poseGoal = on ? 1 : 0; },
+    holdPose() {},
+    segurar(bico) { st.bico = bico; }, get segurou() { return st.wD > 0.97; },
+    maoEsquerda(fn) { st.esq = fn; }, get alcancou() { return st.wE > 0.9; },
     goHome(onArrive) { const par = root.parent; const w = homePos.clone(); if (par) par.localToWorld(w); api.walkTo([w], () => { root.rotation.y = homeRot.y; onArrive && onArrive(); }); },
     setHome() { homePos.copy(root.position); homeRot.y = root.rotation.y; },
   };
