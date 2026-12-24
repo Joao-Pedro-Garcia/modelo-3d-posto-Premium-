@@ -271,6 +271,9 @@ Ressalvas honestas:
   - Muda na imagem (só celular): reflexo nítido da luminária em superfície polida vira brilho suave; à noite some o corte
     preto na base dos carros. `?completo` abre sem isto, `?leve` força no computador.
   - Não conferido: aparelho real. Falha antiga vista: pneus do Mercedes aparecem brancos (também no computador).
+- 24/12: Mercedes SLS (carro 3) prata → azul a pedido do dono (`PINTURA` em `src/builders/vehicles.js`; só a lataria). Publicado com o
+  modo leve no mesmo link, com aprovação do dono. Pendente: à noite, no celular, os quadros que refazem a sombra dos focos
+  fazem ~1.580 desenhos (os outros ~620) — os tempos da noite acima podem ser de quadros sem sombra refeita.
 - Testes: `npm test` (vitest, 157 testes: + luz pronta, detalhe conforme a distância, + fusão, resolução automática, reflexos, + preparo, recorte do vidro, luzes de área, + oclusão, + cache de sombra, lotes, mesclagem, instâncias, + troca de óleo, caixa, totem/calibrador, pista, lanchonete) — carteira, maquininha, autoatendimento, rotatividade,
   câmbio/cabine e varredura da testeira. A revisão de código achou 2 defeitos graves e 6 importantes;
   todos corrigidos com teste antes (ver commit 9a64d45).

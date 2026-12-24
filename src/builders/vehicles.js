@@ -592,6 +592,8 @@ function luzesProntas(g, model, L, posicao) {
     pool.material.opacity = on ? 0.22 : 0;
   };
 }
+// cor da pintura escolhida pelo dono, por modelo pronto (só a lataria: material com verniz)
+const PINTURA = { 3: 0x0f45b0 };   // Mercedes SLS: azul
 function veiculoPronto(d, ctx, spec, model) {
   const g = group('veiculo');
   model.traverse((o) => {
@@ -603,7 +605,7 @@ function veiculoPronto(d, ctx, spec, model) {
     // de pintura automotiva — metal 0,5, rugosidade 0,28 sob o verniz)
     // verniz espelhado (rugosidade 0) refletia o céu branco inteiro: verniz realista
     if (m && m.clearcoat > 0 && !m.userData.vernizOk) { m.clearcoat = Math.min(m.clearcoat, 0.6); m.clearcoatRoughness = Math.max(m.clearcoatRoughness, 0.12); m.envMapIntensity = Math.min(m.envMapIntensity ?? 1, 0.85); m.userData.vernizOk = true; }
-    if (m && m.clearcoat > 0 && !m.userData.pinturaOk) { m.metalnessMap = null; m.roughnessMap = null; m.metalness = Math.min(m.metalness, 0.5); m.roughness = 0.28; m.needsUpdate = true; m.userData.pinturaOk = true; }
+    if (m && m.clearcoat > 0 && !m.userData.pinturaOk) { m.metalnessMap = null; m.roughnessMap = null; m.metalness = Math.min(m.metalness, 0.5); m.roughness = 0.28; m.needsUpdate = true; m.userData.pinturaOk = true; if (PINTURA[d.dims.glb]) m.color.setHex(PINTURA[d.dims.glb]); }
   });
   // a lataria é o material metálico com mais vértices: se vier 100 % metal e lisa (espelho cromado,
   // caso da Mercedes prata), vira pintura automotiva — metal 0,5 e rugosidade 0,3
