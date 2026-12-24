@@ -44,12 +44,12 @@ export class Fueling {
     return null;
   }
   talk(posNum) {
-    if (this.selfService?.owns(posNum)) { this.ui.toast('Na posição 1 é você quem abastece a sua SW4 (autoatendimento): pague na maquininha presa na lateral da bomba.', 5200); return; }
+    if (this.selfService?.owns(posNum)) { this.ui.toast('Na posição 1 é você quem abastece a sua SW4 (autoatendimento): mire no bico e toque na mãozinha.', 5200); return; }
     const pid = this.findPump(posNum); if (pid) this.open(pid, posNum);
   }
 
   open(pumpId, posNum, fuelId) {
-    if (this.selfService?.owns(posNum)) { this.selfService.onPump(pumpId, fuelId); return; }
+    const ss = this.selfService; if (ss && (fuelId || ss.owns(posNum) || ss.segurando)) { ss.onPump(pumpId, fuelId, posNum); return; }   // mão do jogador
     if (this.rotation && !this.rotation.podeAbastecer(posNum)) { this.ui.toast('Esta vaga está sem cliente agora: o carro foi embora ou está chegando.'); return; }
     const s = this.sessions[posNum];
     if (s && s.state !== 'fim') { this.ui.fuelStatus(s); return; }
@@ -146,6 +146,7 @@ export class Fueling {
   update(dt) {
     for (const s of Object.values(this.sessions)) {
       s.mv?.passo(dt);
+      if (s.state === 'jogador') continue;
       if (s.state !== 'abastecendo') continue;
       const rate = SIM.vazaoLitrosPorSegundo * SIM.aceleracao * (s.litros < 0.4 ? 0.4 : 1);
       s.litros = Math.min(s.alvo, s.litros + rate * dt);

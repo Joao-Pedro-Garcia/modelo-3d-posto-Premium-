@@ -26,6 +26,7 @@ import { Fueling, loadPriceOverrides } from './systems/Fueling.js';
 import { Shop } from './systems/Shop.js';
 import { Wallet } from './systems/Wallet.js';
 import { CardTerminal } from './systems/CardTerminal.js';
+import { MaosJogador } from './systems/MaosJogador.js';
 import { SelfService } from './systems/SelfService.js';
 import { Rotation } from './systems/Rotation.js';
 import { Lanchonete } from './systems/Lanchonete.js';
@@ -143,6 +144,7 @@ class App {
     this.selfService = new SelfService(this);
     this.fueling.selfService = this.selfService;
     this.selfService.init();
+    this.maos = new MaosJogador(this.engine.scene, this.engine.camera); this.maos.montar();
     // rotatividade de clientes nas posições 2–6
     this.rotation = new Rotation(this);
     // lanchonete: atendente que prepara à vista e serve no balcão
@@ -152,6 +154,9 @@ class App {
     this.player.teleport([-1, 1.7, 7.5], [-4, 1.5, 0]);
     this.player.setMode('orbit');
     if (localStorage.getItem('posto3d.fps') !== '1') document.getElementById('fps').style.display = 'none'; else this.engine.ligarDiagnostico(true);
+    // mãos e cabine entram no preparo: pegar o bico ou entrar no carro não trava na primeira vez
+    const cab = this.driving.cockpit; cab.build(); cab.g.position.set(0, -40, 0); this.engine.scene.add(cab.g); if (this.maos.g) this.maos.g.visible = true;
+    this.luzPronta?.aplicar();
     // programas de luz e texturas prontos ANTES do primeiro quadro, sem travar a página
     etapa(0.52, 'Preparando luzes e materiais…');
     await tick();
@@ -172,6 +177,7 @@ class App {
     await pausa(30);
     window.__posto = this; // depuração/automação
     this.clock = new THREE.Clock();
+    cab.g.position.set(0, 0, 0); cab.detach();
     await this.primeiroQuadro();                    // ainda por trás da tela de carga
     this.ui.progress(1, 'Pronto');
     this.ui.hideLoading();
@@ -354,6 +360,7 @@ class App {
     this.rotation.update(dt);
     this.lanchonete.update(dt);
     this.ctx.updateDepois(dt);
+    this.maos?.update(dt, this.player.mode === 'fp' && !this.player.driving);
     this.time.update(dt);
     this.updateInterior(dt);
     this.audio.update(dt, this.time.state?.night);

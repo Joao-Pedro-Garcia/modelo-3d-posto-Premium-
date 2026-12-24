@@ -155,6 +155,11 @@ body.cmp-side #inspector { display: none; }
 .touch-btns { position: fixed; right: 18px; bottom: 26px; display: flex; flex-direction: column; gap: 10px; }
 .touch-btns button { width: 58px; height: 58px; border-radius: 50%; font-size: 24px; background: rgba(0,0,0,.4); }
 .touch-btns button.on { background: var(--y); }
+.touch-btns button { transition: transform .06s ease-out, background .08s; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.touch-btns button.ap { transform: scale(.88); background: rgba(251,206,7,.75); }
+.touch-btns [data-a=interact] { position: relative; width: 74px; height: 74px; font-size: 31px; margin-left: -16px; }
+.touch-btns [data-a=interact].alvo { background: rgba(200,16,46,.92); box-shadow: 0 0 0 3px #fff, 0 3px 12px rgba(0,0,0,.5); }
+.touch-btns [data-a=interact].alvo::after { content: attr(data-ic); position: absolute; right: -7px; top: -8px; width: 30px; height: 30px; border-radius: 50%; background: #fff; font-size: 18px; line-height: 30px; }
 
 @media (max-width: 900px) {
   .seg button span { display: none; }

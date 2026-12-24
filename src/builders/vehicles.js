@@ -594,6 +594,8 @@ function luzesProntas(g, model, L, posicao) {
   };
 }
 // cor da pintura escolhida pelo dono, por modelo pronto (só a lataria: material com verniz)
+const PNEU_BRANCO = new Set([3, 5]);
+let _borracha; const BORRACHA = () => (_borracha ||= new THREE.MeshStandardMaterial({ name: 'borracha_pneu', color: 0x17181a, roughness: 0.86, metalness: 0 }));
 const PINTURA = { 3: 0x0f45b0 };   // Mercedes SLS: azul
 function veiculoPronto(d, ctx, spec, model) {
   const g = group('veiculo');
@@ -630,6 +632,11 @@ function veiculoPronto(d, ctx, spec, model) {
     steer.userData = { spin: piv, side: 1, front: n.name.startsWith('roda_D'), noMerge: true };
     void side; wheels.push(steer);
   }
+  // pneus: em alguns modelos a borracha veio branca (cor da paleta + 100 % metal); a peça de maior raio da roda é o pneu
+  for (const r of model.children.filter((o) => /^(roda_|esterco)/.test(o.name))) {
+    let pneu = null, alt = 0; r.traverse((o) => { if (!o.isMesh || Array.isArray(o.material) || o.material.transparent) return; if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld), h = b.max.y - b.min.y; if (h > alt + 1e-3) { alt = h; pneu = o; } });
+    if (pneu && PNEU_BRANCO.has(d.dims.glb) && !pneu.userData.borracha) { pneu.userData.borracha = true; pneu.material = BORRACHA(); }
+  }
   const bocal = montarBocal(g, model, d.dims.glb || d.posicao, ctx);
   // sombra de contato e colisão (mesmas medidas do carro antigo)
   const ao = new THREE.Mesh(new THREE.PlaneGeometry(L * 1.08, W * 1.02), new THREE.MeshBasicMaterial({ map: aoTex(), transparent: true, depthWrite: false, opacity: 0.75 }));
@@ -649,6 +656,10 @@ function veiculoPronto(d, ctx, spec, model) {
     glb: d.dims.glb,
     driverEye: new THREE.Vector3(-L * 0.06, H * 0.74, -W * 0.2),
   };
+  if (bocal) {      // área da tampinha: alvo próprio da mãozinha (um pouco maior que ela)
+    const alvo = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.24, 0.1), new THREE.MeshBasicMaterial({ visible: false })); alvo.name = 'alvo_bocal'; alvo.position.z = 0.02; alvo.userData.isCollider = true; bocal.no.add(alvo);
+    ctx.interact(alvo, { label: () => ctx.services.fueling?.selfService?.bocalLabel(d.id) || 'Tampinha do tanque', icon: '⛽', prioridade: 1, action: () => ctx.services.fueling?.selfService?.bocalAction(d.id) });
+  }
   ctx.interact(model, {
     label: () => ctx.services.fueling?.selfService?.carLabel(d.id) || (d.posicao === 1 ? 'Dirigir a minha SW4' : 'Dirigir este carro'),
     icon: '🚗',

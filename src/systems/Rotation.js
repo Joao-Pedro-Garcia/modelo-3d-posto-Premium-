@@ -134,6 +134,7 @@ export class Rotation {
           }
           break;
         case 'abastecendo':
+          if (s?.jogador && s.state === 'fim' && !(s.litros > 0)) { v.fase = 'parado'; v.t = rnd(15, 30); break; }   // o jogador só pegou e devolveu o bico
           if (!s || s.state === 'fim') { v.fase = 'pagando'; v.t = rnd(3, 6); }
           break;
         case 'pagando':     // tempo de pagar e fechar a porta

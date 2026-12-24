@@ -29,7 +29,8 @@ export class Interaction {
       else if (m === 'orbit') { this.updateHover(true); this.trigger(); }
     });
   }
-  interactables() { return this.ctx.interactables.filter((e) => aparece(e.obj)).map((e) => e.obj); }
+  // o bico que está na mão não entra na mira
+  interactables() { const mao = this.ctx.services?.fueling?.selfService; const b = mao?.state === 'na_mao' ? mao.n?.nozzle : null; return this.ctx.interactables.filter((e) => e.obj !== b && aparece(e.obj)).map((e) => e.obj); }
 
   // Esfera em mundo que contém as esferas que o próprio raycast de cada malha usa para descartar
   // (esfera da geometria × matrixWorld atual). Não atualiza matrizes nem calcula poses: só lê.
@@ -84,13 +85,24 @@ export class Interaction {
       else ndc = new THREE.Vector2(0, 0);
       maxDist = m === 'fp' ? 3.2 : 3.2 + this.player.tpDist;
     } else { ndc = this.mouse; maxDist = 400; }
-    this.setHover(this.pick(ndc, maxDist));
+    this.setHover(m === 'fp' || m === 'tp' ? this.mirar(ndc, maxDist) : this.pick(ndc, maxDist));
+  }
+  // Mira com ajuda: o que está no centro vale; mas bico e tampinha (pequenos) ganham se estiverem
+  // bem perto do centro, e, sem nada no centro, vale o que estiver em volta. Um alvo só.
+  mirar(ndc, maxDist) {
+    const h = this.pick(ndc, maxDist); if (h?.spec.prioridade) return h;
+    const asp = this.engine.camera.aspect || 1, r1 = this.input.touch ? 0.05 : 0.02, volta = new THREE.Vector2(); let reserva = null;
+    for (const r of this.input.touch ? [r1, r1 * 2.1] : [r1]) for (let k = 0; k < 8; k++) {
+      const a = k * Math.PI / 4 + (r > r1 ? 0.39 : 0); volta.set(ndc.x + Math.cos(a) * r * (asp < 1 ? 1 / asp : 1) * 0.8, ndc.y + Math.sin(a) * r * (asp < 1 ? 1 : asp) * 0.8);
+      const q = this.pick(volta, maxDist); if (q?.spec.prioridade) return q; if (!h && !reserva && r === r1) reserva = q;
+    }
+    return h || reserva;
   }
   setHover(h) {
     this.hover = h;
-    if (!h) { this.ui.prompt(null); return; }
+    if (!h) { this.ui.prompt(null); this.input.mostrarAcao?.(null); return; }
     const label = typeof h.spec.label === 'function' ? h.spec.label(h.hit) : h.spec.label;
-    this.ui.prompt({ label, icon: h.spec.icon });
+    this.ui.prompt({ label, icon: h.spec.icon }); this.input.mostrarAcao?.(h.spec.icon);
   }
   trigger() {
     if (!this.hover) return false;
@@ -102,7 +114,8 @@ export class Interaction {
   update(dt) {
     this.acc += dt;
     if (this.acc > 0.1) { this.acc = 0; this.updateHover(); }
-    if (this.input.consumeAction('tap')) { this.updateHover(true); this.trigger(); this.input.tapPoint = null; }
+    // em 1ª/3ª pessoa quem age é a mãozinha, no que está na mira; o toque na tela só olha em volta
+    if (this.input.consumeAction('tap')) { const m = this.player.mode; if (m !== 'fp' && m !== 'tp') { this.updateHover(true); this.trigger(); } this.input.tapPoint = null; }
     if (this.input.actions.has('interact')) {
       this.input.actions.delete('interact');
       if (!this.player.seated) { this.updateHover(); if (this.trigger()) this.input.actions.delete('stand'); }

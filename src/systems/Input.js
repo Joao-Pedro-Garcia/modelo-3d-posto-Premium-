@@ -4,6 +4,16 @@
 // =============================================================================
 import * as THREE from 'three';
 
+// Botão de toque sem atraso: age no instante em que o dedo encosta (não ao soltar), afunda na hora e
+// segue o dedo mesmo se ele escorregar para fora. aoSoltar: para botões de segurar.
+export function botao(el, aoTocar, aoSoltar = null) {
+  el.style.touchAction = 'none';
+  el.addEventListener('pointerdown', (e) => { if (e.button) return; e.preventDefault(); e.stopPropagation(); try { el.setPointerCapture(e.pointerId); } catch { /* ponteiro já solto */ } el.classList.add('ap'); aoTocar(e); });
+  const fim = (e) => { if (!el.classList.contains('ap')) return; el.classList.remove('ap'); aoSoltar?.(e); };
+  el.addEventListener('pointerup', fim); el.addEventListener('pointercancel', fim); el.addEventListener('lostpointercapture', fim);
+  el.addEventListener('contextmenu', (e) => e.preventDefault());
+}
+
 export class Input {
   constructor(dom) {
     this.dom = dom;
@@ -84,9 +94,13 @@ export class Input {
     this.dom.addEventListener('touchstart', (e) => { if (!this.lockAllowed) return; const t = e.changedTouches[0]; lookId = t.identifier; lx = t.clientX; ly = t.clientY; moved = 0; }, { passive: true });
     this.dom.addEventListener('touchmove', (e) => { if (!this.lockAllowed) return; for (const t of e.changedTouches) if (t.identifier === lookId) { this.look.x += (t.clientX - lx) * 2.2; this.look.y += (t.clientY - ly) * 2.2; moved += Math.abs(t.clientX - lx) + Math.abs(t.clientY - ly); lx = t.clientX; ly = t.clientY; } }, { passive: true });
     this.dom.addEventListener('touchend', (e) => { for (const t of e.changedTouches) if (t.identifier === lookId) { lookId = null; if (moved < 8 && this.lockAllowed) { this.tapPoint = { x: t.clientX, y: t.clientY }; this.actions.add('tap'); } } });
-    wrap.querySelectorAll('button').forEach((b) => {
-      b.addEventListener('touchstart', (e) => { e.preventDefault(); const a = b.dataset.a; if (a === 'run') { this.joyRun = !this.joyRun; b.classList.toggle('on', this.joyRun); } else { this.actions.add(a); if (a === 'interact') this.actions.add('stand'); } }, { passive: false });
-    });
+    wrap.querySelectorAll('button').forEach((b) => botao(b, () => {
+      const a = b.dataset.a; try { navigator.vibrate?.(10); } catch { /* sem vibração */ }
+      if (a === 'run') { this.joyRun = !this.joyRun; b.classList.toggle('on', this.joyRun); } else { this.actions.add(a); if (a === 'interact') this.actions.add('stand'); }
+    }));
+    this.btnAcao = wrap.querySelector('[data-a=interact]');
   }
+  // a mãozinha acende e mostra o que vai fazer quando há algo na mira
+  mostrarAcao(icone) { const b = this.btnAcao; if (!b || b._ic === icone) return; b._ic = icone; b.classList.toggle('alvo', !!icone); b.dataset.ic = icone || ''; }
   showTouch(v) { if (this.touchUI) this.touchUI.style.display = v ? '' : 'none'; }
 }

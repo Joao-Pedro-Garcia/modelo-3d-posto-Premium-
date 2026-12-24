@@ -605,7 +605,10 @@ export function bomba(d, ctx) {
       n.mangueira = new Mangueira(g, n, { w, h, z: dd * 0.44 });
       (ctx.onDepois || ctx.onUpdate).call(ctx, (dt) => n.mangueira.passo(dt));
       nozzles[f.id] = n;
-      ctx.interact(nz, { label: () => { const b = `Bico ${f.curto} — posição ${posNum}`; const ss = ctx.services.fueling?.selfService; return ss?.owns(posNum) ? ss.labelNozzle(f.id, b) : b; }, icon: '⛽', action: () => ctx.services.fueling?.open(d.id, posNum, f.id) });
+      const alvoBico = { label: () => { const b = `Bico ${f.curto} — posição ${posNum}`; const ss = ctx.services.fueling?.selfService; return ss ? ss.labelNozzle(f.id, b, posNum) : b; }, icon: '⛽', prioridade: 1, action: () => ctx.services.fueling?.open(d.id, posNum, f.id) };
+      ctx.interact(nz, { ...alvoBico });
+      // área do coldre: alvo folgado para pegar e, com ele vazio, para devolver o bico
+      const col = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.36, 0.16), new THREE.MeshBasicMaterial({ visible: false })); col.position.set(x, 1.09, s * (dd * 0.44 + 0.06)); col.userData.isCollider = true; col.name = 'alvo_coldre'; g.add(col); ctx.interact(col, { ...alvoBico });
     });
     // BOX (aplicativo) — placa roxa com código (foto 03)
     const boxTex = signTexture('box_' + d.codigoBox, 128, 192, (c, W, H) => {
@@ -618,8 +621,8 @@ export function bomba(d, ctx) {
     g.add(rbox(0.2, 0.3, 0.02, 0.006, 'plastico_preto', { x: w / 2 + 0.05, y: 1.75, z: s * 0.2, shadow: false }));
     g.add(decal(0.19, 0.28, boxTex, { x: w / 2 + 0.05, y: 1.75, z: s * 0.212, ry }));
     api.faces[posNum] = { side: s, display: dt, nozzles };
-    ctx.interact(disp, { label: () => { const ss = ctx.services.fueling?.selfService; return ss?.owns(posNum) ? (ss.state === 'na_mao' ? 'Devolver o bico à bomba' : `Bomba ${d.id.slice(-1)} — posição ${posNum}: autoatendimento`) : `Bomba ${d.id.slice(-1)} — posição ${posNum}: abastecer`; }, icon: '⛽', action: () => ctx.services.fueling?.open(d.id, posNum) });
-    ctx.interact(head, { label: () => (ctx.services.fueling?.selfService?.owns(posNum) && ctx.services.fueling.selfService.state === 'na_mao' ? 'Devolver o bico à bomba' : `Bomba — posição ${posNum}`), icon: '⛽', action: () => ctx.services.fueling?.open(d.id, posNum) });
+    ctx.interact(disp, { label: () => { const ss = ctx.services.fueling?.selfService; return ss?.segurando || ss?.owns(posNum) ? (ss.state === 'na_mao' ? 'Devolver o bico à bomba' : `Bomba ${d.id.slice(-1)} — posição ${posNum}: autoatendimento`) : `Bomba ${d.id.slice(-1)} — posição ${posNum}: abastecer`; }, icon: '⛽', action: () => ctx.services.fueling?.open(d.id, posNum) });
+    ctx.interact(head, { label: () => (ctx.services.fueling?.selfService?.state === 'na_mao' ? 'Devolver o bico à bomba' : `Bomba — posição ${posNum}`), icon: '⛽', action: () => ctx.services.fueling?.open(d.id, posNum) });
   }
   // etiqueta de lacre (detalhe) nas laterais
   for (const sx of [-1, 1]) g.add(box(0.005, 0.06, 0.1, 'acm_vermelho', { x: sx * (w / 2 + 0.001), y: 0.7, shadow: false }));

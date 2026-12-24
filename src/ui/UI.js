@@ -204,14 +204,17 @@ export class UI {
   fuelStatus(s) {
     const el = $('#fuelbox');
     const st = s.msg || { indo: 'Frentista indo até a bomba…', levando: 'Levando o bico até o veículo…', abastecendo: 'Abastecendo', devolvendo: 'Devolvendo o bico…', fim: 'Finalizado' }[s.state];
+    const num = [s.total.toFixed(2), s.litros.toFixed(3), s.fuel.preco.toFixed(3)].map((x) => x.replace('.', ',')), chave = [s.posNum, s.fuel.id || s.fuel.curto, s.state, st].join('|');
+    if (chave === this._fbChave && !el.classList.contains('hidden')) { el.querySelectorAll('.fb-lcd b').forEach((b, i) => { if (b.textContent !== num[i]) b.textContent = num[i]; }); return; }   // só os números: o botão Parar não some debaixo do dedo
+    this._fbChave = chave; clearTimeout(this._fbT);
     el.innerHTML = `<div class="fb-h">⛽ Posição ${s.posNum} · ${esc(s.fuel.curto)}</div>
       <div class="fb-lcd"><div><small>TOTAL R$</small><b>${s.total.toFixed(2).replace('.', ',')}</b></div><div><small>LITROS</small><b>${s.litros.toFixed(3).replace('.', ',')}</b></div><div><small>PREÇO/L</small><b>${s.fuel.preco.toFixed(3).replace('.', ',')}</b></div></div>
-      <div class="fb-st">${esc(st)}${s.state === 'abastecendo' ? ` · alvo ${s.alvo.toFixed(1).replace('.', ',')} L` : ''}</div>
+      <div class="fb-st">${esc(st)}${s.state === 'abastecendo' ? `${Number.isFinite(s.alvo) ? ` · alvo ${s.alvo.toFixed(1).replace('.', ',')} L` : ''}` : ''}</div>
       ${s.state === 'abastecendo' ? '<button class="danger" id="fb-stop">Parar</button>' : ''}${s.state === 'fim' ? '<button id="fb-close">Fechar</button>' : ''}`;
     el.classList.remove('hidden');
     $('#fb-stop', el)?.addEventListener('click', () => this.app.fueling.stop(s.posNum));
     $('#fb-close', el)?.addEventListener('click', () => el.classList.add('hidden'));
-    if (s.state === 'fim') setTimeout(() => el.classList.add('hidden'), 9000);
+    if (s.state === 'fim') this._fbT = setTimeout(() => { el.classList.add('hidden'); this._fbChave = ''; }, 5000);
   }
   // ------------------------------------------------------------ carteira
   openWallet() {

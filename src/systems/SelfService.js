@@ -1,23 +1,22 @@
 // =============================================================================
-// SelfService.js — autoatendimento na posição 1 (bomba 1): a SW4 é do jogador e
-// ninguém a abastece por ele. Passo a passo, como num posto real:
-//   1. paga na maquininha presa na lateral da bomba (cartão da carteira) →
-//      a bomba fica LIBERADA para o valor aprovado (pré-autorização);
-//   2. retira o bico do combustível escolhido (fica na mão, com a mangueira);
-//   3. encaixa o bico no bocal da SW4 (portinhola abre);
-//   4. aperta / solta o gatilho — o visor da bomba conta litros e R$ ao vivo
-//      (o mesmo visor que os frentistas usam nas outras posições);
-//   5. a trava automática para no valor pago ou com o tanque cheio;
-//   6. retira o bico e devolve ao coldre → cobrança do valor final, o que
-//      sobrou da reserva volta ao cartão, cupom e histórico.
+// SelfService.js — o jogador abastece com as próprias mãos, em qualquer bomba. Cada
+// toque na mãozinha faz UMA coisa: a do que está na mira.
+//   bico no coldre  → pega o bico (fica na mão, com a mangueira)
+//   tampinha        → com o bico na mão: abre, encaixa e abastece; sem o bico: abre/fecha
+//   abastecendo     → para; parado → tira o bico
+//   bomba           → devolve o bico
+// Na posição 1 (a SW4 é do jogador) dá para pagar antes na maquininha (a bomba trava
+// no valor) ou depois, ao devolver o bico. Nas outras posições quem paga é o cliente.
 // =============================================================================
 import * as THREE from 'three';
 import { FUELS, SIM } from '../config/fuels.config.js';
+import { MovimentoBico, poseColdre, poseBocal, poseLevar } from '../core/MovimentoBico.js';
 
 const POS = 1, CAR = 'VEICULO_001';
 const TANQUE = 80;                 // L (Toyota SW4)
 const LS_TANQUE = 'posto3d.sw4.tanque';
 const ALCANCE = 4.3;               // m da saída da mangueira até o jogador
+const _MAO = new THREE.Matrix4(), _P = new THREE.Vector3(), _QM = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.12, Math.PI - 0.1, 0, 'YXZ')), _UM = new THREE.Vector3(1, 1, 1);
 const brl = (v) => 'R$ ' + v.toFixed(2).replace('.', ',');
 
 export class SelfService {
@@ -27,15 +26,18 @@ export class SelfService {
     this.state = 'livre';
     this.litrosTanque = parseFloat(localStorage.getItem(LS_TANQUE) || '17.5');
     this._q = new THREE.Quaternion(); this._v = new THREE.Vector3();
+    this.pos = POS; this.carId = CAR; this.divida = null;
   }
-  owns(posNum) { return posNum === POS; }
+  owns(posNum) { return posNum === POS || (posNum === this.pos && this.segurando); }
+  get segurando() { return this.state === 'na_mao' || this.state === 'no_tanque' || this.state === 'abastecendo'; }
+  get meu() { return this.carId === CAR; }
   // consumo ao dirigir a SW4 (≈ 10 km/L, cidade): metros rodados → litros a menos no tanque
   consumir(metros) {
     this.litrosTanque = Math.max(0, this.litrosTanque - metros / 10000);
     localStorage.setItem(LS_TANQUE, String(this.litrosTanque));
   }
   get pump() { return this.ctx.api[this.pumpId]; }
-  get car() { return this.ctx.api[CAR]; }
+  get car() { return this.ctx.api[this.carId]; }
 
   // monta a maquininha no suporte, na lateral da bomba (lado −x da cabeça), virada para a posição 1
   init() {
@@ -55,23 +57,25 @@ export class SelfService {
     this.flap = null;
   }
   labelTerminal() {
+    if (this.divida) return `Maquininha — pagar ${brl(this.divida.total)}`;
     return this.state === 'livre' ? 'Maquininha — pagar o abastecimento (autoatendimento)' : 'Maquininha — pagamento já aprovado';
   }
 
   display(extra) {
     const f = this.fuel || FUELS[1];
-    this.pump?.setDisplay(POS, { pos: POS, preco: f.preco, combustivel: this.fuel ? f.curto : 'AUTOATENDIMENTO', litros: this.litros || 0, total: this.total || 0, ...extra });
+    this.pump?.setDisplay(this.pos, { pos: this.pos, preco: f.preco, combustivel: this.fuel || this.pos !== POS ? f.curto : 'AUTOATENDIMENTO', litros: this.litros || 0, total: this.total || 0, ...extra });
   }
   // compatível com UI.fuelStatus (mesma caixinha usada pelos frentistas)
   status() {
     const st = { autorizado: 'indo', na_mao: 'levando', no_tanque: 'levando', abastecendo: 'abastecendo', livre: 'fim' }[this.state] || 'fim';
-    const msg = { autorizado: 'Bomba liberada — retire o bico', na_mao: 'Bico na mão — encaixe no tanque da SW4', no_tanque: 'Bico no tanque — clique no bico para apertar o gatilho', abastecendo: 'Abastecendo (você)', livre: 'Finalizado' }[this.state];
-    return { posNum: POS, fuel: this.fuel || FUELS[1], total: this.total || 0, litros: this.litros || 0, alvo: this.alvo || 0, state: st, msg };
+    const msg = { autorizado: 'Bomba liberada — retire o bico', na_mao: 'Bico na mão — mire na tampinha do tanque', no_tanque: this.litros > 0.001 ? 'Parado — tire o bico e devolva à bomba' : 'Bico no tanque', abastecendo: 'Abastecendo (você)', livre: 'Finalizado' }[this.state];
+    return { posNum: this.pos, fuel: this.fuel || FUELS[1], total: this.total || 0, litros: this.litros || 0, alvo: this.alvo || 0, state: st, msg };
   }
   dica(msg) { this.ui.toast(msg, 5200); }
 
   // ------------------------------------------------------------ pagamento
   pagar() {
+    if (this.divida) { this.cobrarDivida(); return; }
     if (this.state !== 'livre') { this.dica('O pagamento já foi aprovado: retire o bico e abasteça a sua SW4.'); return; }
     this.terminal.pagar({
       titulo: 'BOMBA 1 · POS 1', completar: 400,
@@ -85,90 +89,140 @@ export class SelfService {
   }
 
   // ------------------------------------------------------------ bomba (bicos, visor)
-  onPump(pumpId, fuelId) {
-    switch (this.state) {
-      case 'livre':
-        this.dica('Autoatendimento: pague primeiro na maquininha presa na lateral da bomba (o cartão está na sua carteira 👛).'); break;
-      case 'autorizado':
-        if (fuelId) this.pegarBico(fuelId); else this.dica('Bomba liberada: clique no bico do combustível para retirá-lo.'); break;
-      case 'na_mao': this.devolver(); break;
-      case 'no_tanque': case 'abastecendo':
-        if (fuelId === this.fuel?.id) this.gatilho(); else this.dica('O bico está no tanque da SW4.'); break;
-      default: break;
+  onPump(pumpId, fuelId, posNum = POS) {
+    if (this.segurando) {
+      if (this.state === 'na_mao') { if (pumpId === this.pumpId) this.devolver(); else this.dica('Este bico é da outra bomba.'); }
+      else if (fuelId === this.fuel?.id && pumpId === this.pumpId) this.bocalAction(this.carId);
+      else this.dica('O bico está no tanque. Mire na tampinha para tirar.');
+      return;
     }
+    if (fuelId) { this.pegarBico(fuelId, posNum, pumpId); return; }
+    this.dica(this.divida ? `Falta pagar ${brl(this.divida.total)} na maquininha.` : 'Mire num bico e toque na mãozinha para pegar. Pague antes na maquininha ou depois de abastecer.');
   }
-  labelNozzle(fuelId, base) {
-    if (this.state === 'autorizado') return `Retirar o bico — ${FUELS.find((f) => f.id === fuelId)?.curto}`;
-    if ((this.state === 'no_tanque' || this.state === 'abastecendo') && fuelId === this.fuel?.id) return this.state === 'abastecendo' ? 'Soltar o gatilho' : 'Apertar o gatilho (abastecer)';
-    if (this.state === 'na_mao') return 'Devolver o bico à bomba';
-    if (this.state === 'livre') return `${base} — pague antes na maquininha`;
-    return base;
+  labelNozzle(fuelId, base, posNum = POS) {
+    const f = FUELS.find((x) => x.id === fuelId);
+    if (this.state === 'na_mao') return 'Devolver o bico';
+    if (this.segurando) return fuelId === this.fuel?.id && posNum === this.pos ? this.bocalLabel(this.carId) : base;
+    return `Pegar o bico — ${f?.curto || base}`;
   }
-  pegarBico(fuelId) {
-    const n = this.pump.faces[POS].nozzles[fuelId]; if (!n) return;
-    this.n = n; this.fuel = n.fuel; this.state = 'na_mao';
-    this.engine.scene.attach(n.nozzle);
-    this.display({ estado: 'autorizado' });
+  pegarBico(fuelId, posNum = POS, pumpId = null) {
+    if (this.segurando) return;
+    if (this.divida && posNum === POS) { this.dica(`Pague antes os ${brl(this.divida.total)} na maquininha.`); return; }
+    const s = this.app.fueling.sessions?.[posNum];
+    if (s && s.state !== 'fim') { this.dica('O frentista está atendendo este carro. Escolha outra bomba ou espere ele terminar.'); return; }
+    const pid = pumpId || this.app.fueling.findPump(posNum), n = this.ctx.api[pid]?.faces[posNum]?.nozzles[fuelId]; if (!n) return;
+    if (posNum !== POS && this.state === 'autorizado') this.finalizar();          // desistiu da posição 1: devolve a reserva
+    this.pos = posNum; this.pumpId = pid; this.carId = 'VEICULO_' + String(posNum).padStart(3, '0');
+    this.n = n; this.fuel = n.fuel; this.state = 'na_mao'; this.litros = 0; this.total = 0; this.alvo = 0;
+    if (posNum !== POS && this.app.fueling.sessions) this.sess = this.app.fueling.sessions[posNum] = { state: 'jogador', jogador: true, posNum, fuel: n.fuel, litros: 0, total: 0, alvo: 0 };
+    if (n.mangueira) n.mangueira.carro = null;
+    const mv = this.mv = new MovimentoBico(this.engine.scene, n.nozzle), g = this.pump.group;
+    this.app.maos?.segurar(n.nozzle); this.darLugar(true);
+    mv.ir(poseColdre(g, n, 0.05, 0.08), 0.18).ir((o) => this.poseMao(o), 0.32);
+    if (!this.app.maos) this.engine.scene.attach(n.nozzle);
+    this.display({ estado: 'autorizado' }); this.vibrar(18);
     this.audio.noiseBurst?.(0.15, { freq: 800, vol: 0.15 });
-    this.dica(`Bico de ${n.fuel.curto} na mão. Leve até a portinhola da SW4 e clique no carro para encaixar.`);
+    this.dica(`Bico de ${n.fuel.curto} na mão. Mire na tampinha do tanque e toque na mãozinha.`);
+  }
+  // o frentista desta posição sai da frente da tampinha enquanto o jogador abastece, e depois volta
+  darLugar(on) {
+    const at = this.ctx.api['FRENTISTA_' + String(this.pos).padStart(3, '0')], c = this.car; if (!at?.walkTo || !at.group) return;
+    if (!on) { if (this._saiu) { this._saiu = false; at.goHome?.(); } return; }
+    if (!c?.fuelPoint || at.busy) return;
+    const p = at.group.getWorldPosition(new THREE.Vector3()), b = c.fuelPoint(), d = p.clone().sub(b).setY(0); if (d.length() > 1.7) return;
+    const eixo = new THREE.Vector3(1, 0, 0).applyQuaternion(c.group.getWorldQuaternion(this._q)).setY(0).normalize(), s = Math.sign(d.dot(eixo)) || 1;
+    const alvo = b.clone().addScaledVector(eixo, s * 1.9).add(d.addScaledVector(eixo, -d.dot(eixo))); alvo.y = p.y; this._saiu = true; at.walkTo([alvo], () => {}, null);
+  }
+  vibrar(ms) { try { navigator.vibrate?.(ms); } catch { /* sem vibração */ } }
+  // bico na mão: 1ª pessoa → à direita e abaixo dos olhos; 3ª pessoa → na mão do boneco
+  poseMao(out) {
+    const p = this.app.player; if (p.mode === 'tp' && p.avatar) return poseLevar(p.avatar)(out);
+    const c = this.engine.camera, t = performance.now() * 0.001, anda = Math.min(1, (this._vel || 0) / 2.2);
+    c.updateMatrixWorld(); return out.multiplyMatrices(c.matrixWorld, _MAO.compose(_P.set(0.19 * Math.min(1, 0.58 + 0.34 * (c.aspect || 1)) + Math.sin(t * 5.5) * 0.006 * anda, -0.225 + Math.abs(Math.sin(t * 5.5)) * 0.01 * anda + Math.sin(t * 1.4) * 0.002, -0.55), _QM, _UM));
   }
   devolver() {
     const n = this.n; if (!n) return;
-    this.pump.group.attach(n.nozzle);
-    n.nozzle.position.copy(n.home.pos); n.nozzle.rotation.copy(n.home.rot);
-    n.updateHose();
+    const mv = this.mv || new MovimentoBico(this.engine.scene, n.nozzle);
+    const g = this.pump.group, fim = () => { mv.limpar(); mv.pose = null; g.attach(n.nozzle); n.nozzle.position.copy(n.home.pos); n.nozzle.rotation.copy(n.home.rot); this.app.maos?.segurar(null); this.mvFim = null; if (n.mangueira) n.mangueira.carro = null; };
+    if (this.app.maos) { this.mvFim = mv.limpar().ir(poseColdre(g, n, 0.05, 0.08), 0.3).ir(poseColdre(g, n), 0.18).fazer(fim); } else fim();
+    this.mv = null; this.vibrar(18);
     this.audio.noiseBurst?.(0.12, { freq: 500, vol: 0.12 });
-    this.car?.openFlap(false);
+    this.car?.openFlap(false); this.darLugar(false);
     this.finalizar();
   }
 
-  // ------------------------------------------------------------ carro (bocal)
+  // ------------------------------------------------------------ carro
+  // na lataria (fora da tampinha): só ajuda se o jogador está com o bico
   carLabel(id) {
-    if (id !== CAR) return null;
-    if (this.state === 'na_mao') return 'Encaixar o bico no tanque da SW4';
-    if (this.state === 'no_tanque') return 'Retirar o bico do tanque';
-    if (this.state === 'abastecendo') return 'Abastecendo… (solte o gatilho no bico)';
+    if (id === this.carId && this.segurando && this.pertoDoBocal(id, 1.5)) return this.bocalLabel(id);
+    if (this.state === 'na_mao') return 'Mire na tampinha do tanque para abastecer';
     return null;
   }
   carAction(id) {
-    if (id !== CAR) return false;
-    if (this.state === 'na_mao') {
-      const fp = this.car.fuelPoint();
-      if (fp.distanceTo(this.engine.camera.position) > 2.4) { this.dica('Chegue mais perto da portinhola de combustível.'); return true; }
-      this.encaixar(); return true;
-    }
-    if (this.state === 'no_tanque') { this.state = 'na_mao'; this.engine.scene.attach(this.n.nozzle); this.car?.openFlap(false); this.dica('Bico retirado. Devolva-o à bomba (clique na bomba).'); return true; }
-    if (this.state === 'abastecendo') { this.dica('Solte o gatilho antes de retirar o bico.'); return true; }
+    if (this.state === 'na_mao' || (this.segurando && id === this.carId)) { if (this.state !== 'na_mao' || this.pertoDoBocal(id, 1.5)) this.bocalAction(id); else this.dica('Mire na tampinha do tanque, na lateral do carro.'); return true; }
     return false;
+  }
+  pertoDoBocal(id, d) { const c = this.ctx.api[id]; return !!c?.fuelPoint && c.fuelPoint().distanceTo(this.engine.camera.position) < d; }
+  bocalLabel(id) {
+    const c = this.ctx.api[id];
+    if (this.state === 'na_mao') return 'Encaixar o bico e abastecer';
+    if (this.segurando && id === this.carId) return this.state === 'abastecendo' ? 'Parar de abastecer' : 'Tirar o bico do tanque';
+    return c?.bocal && !c.bocal.fechada ? 'Fechar a tampinha' : 'Abrir a tampinha';
+  }
+  bocalAction(id) {
+    const c = this.ctx.api[id]; if (!c) return;
+    if (this.state === 'na_mao') {
+      if (!this.pertoDoBocal(id, 2.6)) { this.dica('Chegue mais perto da tampinha do tanque.'); return; }
+      if (this.ocupado(id)) { this.dica('O frentista está abastecendo este carro.'); return; }
+      this.encaixar(id); this.aoEncaixar = () => this.gatilho(); if (!this.mv) { this.aoEncaixar(); this.aoEncaixar = null; } return;
+    }
+    if (this.segurando && id === this.carId) {
+      if (this.state === 'abastecendo') { this.soltar(); return; }
+      this.aoEncaixar = null; this.state = 'na_mao'; this.vibrar(18); this.audio.noiseBurst?.(0.1, { freq: 420, vol: 0.14 });
+      if (this.mv) this.mv.limpar().ir(poseBocal(c, 0.17), 0.28).ir((o) => this.poseMao(o), 0.35); else this.engine.scene.attach(this.n.nozzle);
+      if (this.app.maos) this.app.maos.segurar(this.n.nozzle);
+      this.dica('Bico na mão. Mire na bomba e toque na mãozinha para devolver.'); return;
+    }
+    if (this.ocupado(id)) { this.dica('O frentista está abastecendo este carro.'); return; }
+    if (!c.bocal) { c.openFlap?.(true); return; }
+    this.abrirTampinha(c, c.bocal.fechada);
+  }
+  ocupado(id) { return Object.values(this.app.fueling.sessions || {}).some((s) => s.car && s.car === this.ctx.api[id] && s.state !== 'fim' && s.state !== 'jogador'); }
+  abrirTampinha(c, on) {
+    const b = c.bocal, m = this.app.maos; this.vibrar(12); this.audio.noiseBurst?.(0.1, { freq: on ? 420 : 260, vol: 0.14 });
+    m?.maoEsquerda(() => ({ ponto: b.pega(), normal: b.normal() })); c.openFlap(on, () => m?.maoEsquerda(null));
   }
   // bloqueia dirigir com o bico no tanque; com o bico na mão, devolve antes
   podeDirigir(id) {
-    if (id !== CAR) return true;
+    if (this.segurando && id === this.carId && this.state !== 'na_mao') { this.dica('Tire o bico do tanque antes de sair com o carro.'); return false; }
+    this.ctx.api[id]?.bocal?.abrir(false);
+    if (id !== CAR) { if (this.state === 'na_mao') this.devolver(); return true; }
+    if (this.divida) { this.dica(`Falta pagar ${brl(this.divida.total)} na maquininha da bomba 1.`); return false; }
     if (this.state === 'no_tanque' || this.state === 'abastecendo') { this.dica('Retire o bico do tanque e devolva à bomba antes de sair com a SW4.'); return false; }
     if (this.state === 'na_mao') this.devolver();
     else if (this.state === 'autorizado') this.finalizar();   // foi embora sem abastecer: libera a reserva
     return true;
   }
-  encaixar() {
-    const car = this.car, n = this.n;
-    car.openFlap(true);
-    const flap = car.fuelPoint();
-    const normal = new THREE.Vector3(0, 0, 1).applyQuaternion(car.group.getWorldQuaternion(this._q));
-    this.engine.scene.attach(n.nozzle);
-    n.nozzle.position.copy(flap).addScaledVector(normal, 0.2).add(new THREE.Vector3(0, 0.05, 0));
-    n.nozzle.lookAt(flap.clone().addScaledVector(normal, -0.5).add(new THREE.Vector3(0, -0.15, 0)));
-    n.updateHose();
-    this.state = 'no_tanque';
-    this.alvo = Math.min(TANQUE - this.litrosTanque, this.aut.valor / this.fuel.preco);
-    this.audio.noiseBurst?.(0.1, { freq: 300, vol: 0.2 });
-    this.dica(`Encaixado. Tanque com ${this.litrosTanque.toFixed(1).replace('.', ',')} de ${TANQUE} L. Clique no bico para apertar o gatilho.`);
+  encaixar(id = this.carId) {
+    this.carId = id; const car = this.car, n = this.n, b = car.bocal;
+    this.state = 'no_tanque'; this.vibrar(12);
+    const cabe = this.meu ? TANQUE - this.litrosTanque : (this.falta ??= 18 + Math.random() * 24);
+    this.alvo = Math.min(cabe, this.aut && this.pos === POS ? this.aut.valor / this.fuel.preco : Infinity);
+    if (!this.mv) { car.openFlap(true); }
+    else {
+      if (n.mangueira && b) this.app.fueling.barreira?.(n, this.pump, b.ponto());
+      const chegou = () => { this.audio.noiseBurst?.(0.1, { freq: 300, vol: 0.2 }); this.vibrar(25); const f = this.aoEncaixar; this.aoEncaixar = null; f?.(); };
+      this.mv.limpar();
+      if (b && !b.aberta) { this.abrirTampinha(car, true); this.mv.esperar(() => b.aberta); } else car.openFlap(true);
+      this.mv.ir(poseBocal(car, 0.17), 0.35).ir(poseBocal(car, 0), 0.25).fazer(chegou);
+    }
     this.ui.fuelStatus(this.status());
   }
   gatilho() {
     if (this.state === 'no_tanque') {
       if (this.litros >= this.alvo - 1e-3) {
         const cheio = this.litrosTanque + this.litros >= TANQUE - 0.05;
-        this.dica(cheio ? 'O tanque está cheio. Retire o bico e devolva à bomba.' : 'O valor autorizado já foi abastecido. Retire o bico e devolva à bomba.');
+        this.dica(cheio ? 'O tanque está cheio. Tire o bico e devolva à bomba.' : 'O valor autorizado já foi abastecido. Tire o bico e devolva à bomba.');
         return;
       }
       this.state = 'abastecendo'; this.audio.pumpStart(this.n.nozzle.getWorldPosition(this._v));
@@ -185,36 +239,42 @@ export class SelfService {
 
   // ------------------------------------------------------------ fechamento
   finalizar() {
-    const aut = this.aut, litros = this.litros || 0;
-    this.state = 'livre';
-    if (!aut) return;
-    if (litros < 0.001) {
-      this.wallet.cancelar(aut.reserva);
-      this.display({ estado: 'livre' });
-      this.dica('Nada foi abastecido: a pré-autorização foi cancelada e o valor voltou ao cartão.');
-    } else {
-      this.litrosTanque = Math.min(TANQUE, this.litrosTanque + litros);
-      localStorage.setItem(LS_TANQUE, String(this.litrosTanque));
-      this.wallet.capturar(aut.reserva, this.total, `Abastecimento ${this.fuel.curto} · bomba 1`);
+    const aut = this.aut, litros = this.litros || 0, total = this.total || 0, meu = this.meu;
+    this.state = 'livre'; this.falta = undefined;
+    if (this.sess) { this.sess.litros = litros; this.sess.state = 'fim'; this.sess = null; }
+    if (meu && litros > 0.001) { this.litrosTanque = Math.min(TANQUE, this.litrosTanque + litros); localStorage.setItem(LS_TANQUE, String(this.litrosTanque)); }
+    const recibo = (pagamento, auto = false) => this.app.fueling.record({ pumpId: this.pumpId, posNum: this.pos, fuel: this.fuel, litros, total, pagamento, auto });
+    if (aut && this.pos === POS) {
+      if (litros < 0.001) { this.wallet.cancelar(aut.reserva); this.display({ estado: 'livre' }); this.dica('Nada foi abastecido: a pré-autorização foi cancelada e o valor voltou ao cartão.'); }
+      else {
+        this.wallet.capturar(aut.reserva, total, `Abastecimento ${this.fuel.curto} · bomba 1`); this.display({ estado: 'finalizado' }); recibo(aut.pagamento);
+        const sobra = aut.valor - total; if (sobra > 0.009) this.dica(`Cobrado ${brl(total)}. ${brl(sobra)} da pré-autorização voltaram ao cartão.`);
+      }
+      this.aut = null;
+    } else if (litros < 0.001) { this.display({ estado: 'livre' }); }
+    else {
       this.display({ estado: 'finalizado' });
-      const s = { pumpId: this.pumpId, posNum: POS, fuel: this.fuel, litros, total: this.total, pagamento: aut.pagamento };
-      this.app.fueling.record(s);
-      const sobra = aut.valor - this.total;
-      if (sobra > 0.009) this.dica(`Cobrado ${brl(this.total)}. ${brl(sobra)} da pré-autorização voltaram ao cartão.`);
+      if (this.pos === POS) { this.divida = { total, litros, fuel: this.fuel, pumpId: this.pumpId, recibo }; this.cobrarDivida(); }
+      else { recibo('Pago pelo cliente', true); this.dica(`Prontinho: ${litros.toFixed(1).replace('.', ',')} L (${brl(total)}). O cliente pagou e agradeceu!`); }
     }
-    this.aut = null; this.n = null;
-    this.ui.fuelStatus({ ...this.status(), state: 'fim' });
+    this.n = null;
+    this.ui.fuelStatus({ ...this.status(), state: 'fim', msg: undefined });
+    if (this.pos !== POS) { this.pos = POS; this.carId = CAR; this.pumpId = this.app.fueling.findPump(POS); this.fuel = null; this.litros = 0; this.total = 0; }
+  }
+  cobrarDivida() {
+    const d = this.divida; if (!d) return;
+    this.dica(`Agora pague ${brl(d.total)} na maquininha.`);
+    this.terminal.pagar?.({ titulo: 'BOMBA 1 · POS 1', valor: d.total, reserva: false, onAprovado: (info) => { this.divida = null; this.audio.beep(); d.recibo(info.pagamento); this.display({ estado: 'livre' }); }, onCancelar: () => this.dica('Quando quiser, pague na maquininha presa na lateral da bomba 1.') });
   }
 
   // ------------------------------------------------------------ quadro a quadro
   update(dt) {
-    const n = this.n;
+    const n = this.n, pj = this.app.player.pos;
+    if (this._pj) this._vel = (this._vel || 0) * 0.85 + 0.15 * Math.hypot(pj.x - this._pj.x, pj.z - this._pj.z) / Math.max(dt, 1e-3); this._pj = { x: pj.x, z: pj.z };
+    this.mv?.passo(dt); this.mvFim?.passo(dt);
+    // a mão larga o bico quando ele já está no tanque e o jogador se afasta
+    if (this.app.maos && n && this.state !== 'na_mao' && this.mv) this.app.maos.segurar(n.nozzle.getWorldPosition(this._v).distanceTo(this.engine.camera.position) < 1.25 ? n.nozzle : null);
     if (this.state === 'na_mao' && n) {
-      // bico na mão: à direita e abaixo da câmera, bico apontando para a frente
-      const cam = this.engine.camera;
-      n.nozzle.position.copy(cam.localToWorld(this._v.set(0.2, -0.26, -0.5)));
-      n.nozzle.quaternion.copy(cam.quaternion).multiply(this._q.setFromEuler(new THREE.Euler(0.35, Math.PI, 0)));
-      n.updateHose();
       // a mangueira tem comprimento: o jogador não passa do alcance
       const out = this.pump.group.localToWorld(n.outlet.clone());
       const p = this.app.player.pos, dx = p.x - out.x, dz = p.z - out.z, d = Math.hypot(dx, dz);
