@@ -66,6 +66,7 @@ export class LuzPronta {
     this.cena = cena; this.luzes = new Set(); this.vez = 0; this.chave = '';
     this.uni = {
       tLuz: { value: null }, uLuzMin: { value: new THREE.Vector3(CAIXA.x0, CAIXA.y0, CAIXA.z0) }, uLuzMax: { value: new THREE.Vector3(CAIXA.x0 + NX * PASSO, CAIXA.y0 + NY * PASSO, CAIXA.z0 + NZ * PASSO) }, uLuzNz: { value: NZ },
+      uLuzEsp: { value: new THREE.Vector4(0.2, 0.1, 0.45, 1) },      // brilho: mínimo, rugosidade onde começa e onde fica cheio, máximo
     };
     const t = this.uni.tLuz.value = new THREE.Data3DTexture(new Uint16Array(NX * NY * NZ * 6 * 4), NX, NY, NZ * 6);
     t.format = THREE.RGBAFormat; t.type = THREE.HalfFloatType; t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; t.unpackAlignment = 4; t.needsUpdate = true;
@@ -114,7 +115,7 @@ export class LuzPronta {
 
 export function comLuzPronta(f) {
   return f.replace('#include <common>', `#include <common>
-uniform highp sampler3D tLuz; uniform vec3 uLuzMin; uniform vec3 uLuzMax; uniform float uLuzNz;
+uniform highp sampler3D tLuz; uniform vec3 uLuzMin; uniform vec3 uLuzMax; uniform float uLuzNz; uniform vec4 uLuzEsp;
 vec3 luzDaGrade( vec3 q, float lado ) { return texture( tLuz, vec3( q.xy, ( clamp( q.z * uLuzNz, 0.5, uLuzNz - 0.5 ) + lado * uLuzNz ) / ( 6.0 * uLuzNz ) ) ).rgb; }
 vec3 luzPara( vec3 q, vec3 n ) { vec3 s = n * n; return s.x * luzDaGrade( q, n.x > 0.0 ? 0.0 : 1.0 ) + s.y * luzDaGrade( q, n.y > 0.0 ? 2.0 : 3.0 ) + s.z * luzDaGrade( q, n.z > 0.0 ? 4.0 : 5.0 ); }`)
     .replace('#include <lights_fragment_end>', `
@@ -126,9 +127,9 @@ vec3 luzPara( vec3 q, vec3 n ) { vec3 s = n * n; return s.x * luzDaGrade( q, n.x
 		irradiance += PI * lpA * luzPara( lpQ, lpN );
 		vec3 lpR = lpA * luzPara( lpQ, transformDirectionByInverseViewMatrix( reflect( - geometryViewDir, geometryNormal ), viewMatrix ) );
 		// liso: a luminária só aparece num ponto; o brilho médio espalhado deixaria vidros e verniz esbranquiçados
-		radiance += lpR * mix( 0.2, 1.0, smoothstep( 0.1, 0.45, material.roughness ) );
+		radiance += lpR * mix( uLuzEsp.x, uLuzEsp.w, smoothstep( uLuzEsp.y, uLuzEsp.z, material.roughness ) );
 		#ifdef USE_CLEARCOAT
-			clearcoatRadiance += lpR * mix( 0.2, 1.0, smoothstep( 0.1, 0.45, material.clearcoatRoughness ) );
+			clearcoatRadiance += lpR * mix( uLuzEsp.x, uLuzEsp.w, smoothstep( uLuzEsp.y, uLuzEsp.z, material.clearcoatRoughness ) );
 		#endif
 	}
 	#endif

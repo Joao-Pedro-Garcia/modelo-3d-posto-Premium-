@@ -67,6 +67,8 @@ export class DetalheDistancia {
       const niveis = this.feitos.get(ch); if (!niveis) continue;
       if (o.isInstancedMesh) o.computeBoundingSphere();
       o.userData.detalhe = true; const parado = !o.matrixWorldAutoUpdate || o.parent?.name === 'lotes_estaticos';
+      // clique, volante e física acertam sempre o modelo completo, esteja ele perto ou longe
+      if (!Object.hasOwn(o, 'raycast')) { const raio = o.raycast; o.raycast = function (rc, h) { const g2 = this.geometry; this.geometry = g2.userData.base || g2; try { raio.call(this, rc, h); } finally { this.geometry = g2; } }; }
       this.itens.push({ o, niveis, esc, atual: 0, folga: o.isSkinnedMesh ? 1 : o.isInstancedMesh && o.matrixWorldAutoUpdate ? 2 : 0, caixa: parado && !o.isInstancedMesh && !o.isSkinnedMesh ? g.boundingBox.clone().applyMatrix4(o.matrixWorld) : null });
     }
     this.stats.malhas = this.itens.length;

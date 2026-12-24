@@ -122,6 +122,8 @@ class App {
       etapa(0.51, 'Calculando a luz…');
       const lp = this.luzPronta = this.time.luzPronta = new LuzPronta(this.engine.scene);
       lp.recolher(); await lp.calcular(() => folga.ceder()); lp.trocar(); lp.aplicar();
+      // relevo e rugosidade: menos leituras por ponto (a cor continua com 4, que é o que se vê no piso ao longe)
+      this.engine.scene.traverse((o) => { for (const m of [o.material].flat()) if (m) for (const [k, n] of [['map', 4], ['normalMap', 2], ['roughnessMap', 2]]) if (m[k]?.anisotropy > n) { m[k].anisotropy = n; if (m[k].version) m[k].needsUpdate = true; } });
     }
     if (this.luzPronta && !SEM_DETALHE) {            // e menos triângulos no que está longe (DetalheDistancia.js)
       etapa(0.515, 'Preparando o que está longe…');
@@ -236,16 +238,18 @@ class App {
     this.tabela = SEM_FUSAO ? null : new TabelaMateriais();
     this.fusao = this.tabela && new Fusao(this.tabela);
     this.lotes = new LotesEstaticos(sc, { celula: 8, tabela: this.tabela, regiao: (bb) => this.oclusao.alaDe(bb) });
-    const fontes = [];
+    const fontes = [], leve = LEVE ?? this.engine.isMobile;
     for (const [id, obj] of this.registry.objects) {
       const tipo = this.registry.def(id)?.tipo;
+      // celular: o que é clicável mas nunca sai do lugar (mesas, caixa, banheiro…) também entra; o clique usa a original
+      const clicavel = leve && (tipo === 'sanitario' || !DYNAMIC.has(tipo));
       // o que anda pelo posto fica de fora; nos tipos com partes animadas entram só as peças fora das partes
       // interativas (se alguma mexer, o lote dela se desfaz antes do desenho do mesmo quadro — ver checar())
       if (MOVEIS.has(tipo) || NO_MERGE.has(tipo)) continue;
       obj.traverse((o) => {
         // colisores visíveis (paredes, pisos) entram: a colisão usa a original, que continua na cena
         if (!o.isMesh || o.userData.streetLight) return;
-        for (let q = o; q && q !== sc; q = q.parent) if (q.userData.interact || q.userData.noMerge || q.userData.spin) return;
+        for (let q = o; q && q !== sc; q = q.parent) if ((q.userData.interact && !clicavel) || q.userData.noMerge || q.userData.spin) return;
         if (this.lotes.candidata(o)) fontes.push({ o, id });
       });
     }
