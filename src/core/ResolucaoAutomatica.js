@@ -10,7 +10,7 @@ export class ResolucaoAutomatica {
   // aplicar(razao): muda a resolução; maximo: densidade da tela
   constructor({ aplicar, maximo = 3, inicial = 1.25, janela = 1200, alvoMs = 34 }) {
     this.aplicar = aplicar; this.degraus = DEGRAUS.filter((d) => d <= Math.max(0.8, maximo)); this.janela = janela; this.alvo = alvoMs;
-    this.i = Math.max(0, this.degraus.findLastIndex((d) => d <= inicial)); this.teste = null; this.subirEm = 0; this.descerEm = 0; this.limpar(0);
+    this.i = Math.max(0, this.degraus.findLastIndex((d) => d <= inicial)); this.teste = null; this.subirEm = 0; this.descerEm = 0; this.pausa = 30000; this.limpar(0);
   }
   get razao() { return this.degraus[this.i]; }
   limpar(agora) { this.t = []; this.ini = agora; this.pular = 4; }
@@ -25,7 +25,8 @@ export class ResolucaoAutomatica {
     if (this.teste) {
       const { de, antes, subiu } = this.teste; this.teste = null;
       if (subiu ? m > Math.max(this.alvo * 0.8, antes * 1.08) : m > antes * 0.9) {
-        if (subiu) this.subirEm = agora + 30000; else this.descerEm = agora + 30000;
+        // cada tentativa que não deu certo dobra a espera: a troca de resolução em si dá uma engasgada
+        if (subiu) { this.subirEm = agora + this.pausa; this.pausa = Math.min(this.pausa * 2.5, 6e5); } else this.descerEm = agora + 60000;
         this.ir(de, agora); return;
       }
     } else if (m > this.alvo && this.i > 0 && agora >= this.descerEm) { this.teste = { de: this.i, antes: m, subiu: false }; this.subirEm = agora + 30000; this.ir(this.i - 1, agora); return; }

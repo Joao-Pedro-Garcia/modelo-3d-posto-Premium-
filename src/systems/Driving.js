@@ -66,7 +66,11 @@ export class Driving {
 #drivebox .top button{padding:10px 13px;border-radius:12px;background:#000b;font:700 14px system-ui}
 #drivebox .dv-help{position:absolute;top:118px;left:14px;background:#0008;border-radius:10px;padding:8px 10px;font:12px system-ui;line-height:1.5}
 @media (pointer:coarse){#drivebox .dv-help{display:none}}
-@media (max-width:760px) and (orientation:portrait){#drivebox .dash{top:64px;bottom:auto;left:12px;transform:none}}`;
+@media (max-width:760px) and (orientation:portrait){#drivebox .dash{top:14px;bottom:auto;left:12px;transform:none}#drivebox .top{top:14px}}
+@media (max-height:480px){#drivebox .top{top:10px;flex-direction:row}#drivebox .alav{bottom:128px}#drivebox .dash{bottom:10px}}
+body.dirigindo .hud-top,body.dirigindo #crosshair,body.dirigindo #prompt{display:none}
+body.dirigindo #toasts{top:auto;bottom:300px}
+@media (max-height:480px){body.dirigindo #toasts{bottom:auto;top:58px}}`;
     document.head.appendChild(css);
     const b = document.createElement('button'); b.id = 'b-drive'; b.textContent = '🚗 Dirigir'; b.className = 'hidden';
     b.onclick = () => this.enterNearest();
@@ -148,8 +152,8 @@ export class Driving {
     // câmera já começa atrás do carro
     this.engine.camera.position.copy(this.g.localToWorld(new THREE.Vector3(-6.2, 2.4, 0)));
     api.setEngine?.(true); this.audio?.engine?.(id, true, this.g);
-    this.box.classList.remove('hidden'); this.showButton(false);
-    this.ui.toast?.('Você está no banco do motorista. Solte o freio de mão (🅿️ ou Espaço), arraste a alavanca até a 1ª (ou E) e acelere. Câmera de fora: 🎥 ou C.', 6500);
+    this.box.classList.remove('hidden'); this.showButton(false); document.body.classList.add('dirigindo');
+    this.ui.toast?.('Solte o freio de mão 🅿️, leve a alavanca até a 1ª e acelere.', 5000);
   }
   exit() {
     if (!this.active) return;
@@ -163,7 +167,7 @@ export class Driving {
     this.input.showTouch?.(true);
     this.active = null; this.api = null; this.g = null;
     this.cockpit.detach(); this.campo(null);
-    this.box.classList.add('hidden'); this.showButton(true);
+    this.box.classList.add('hidden'); this.showButton(true); document.body.classList.remove('dirigindo');
     this.player.setMode(this.prevMode === 'tp' ? 'tp' : 'fp');
     this.player.teleport([out.x, 1.7, out.z], [look.x, look.y, look.z]);
     this.ui.refreshHud?.();

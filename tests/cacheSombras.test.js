@@ -1,7 +1,7 @@
 // Cache do mapa de sombra: quem muda vira dinâmico e o cache estático é refeito sem ele.
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { VigiaSombras, CAMADA_ESTATICA, CAMADA_DINAMICA } from '../src/core/CacheSombras.js';
+import { assinatura, VigiaSombras, CAMADA_ESTATICA, CAMADA_DINAMICA } from '../src/core/CacheSombras.js';
 
 function cena() {
   const s = new THREE.Scene();
@@ -66,5 +66,12 @@ describe('cache de sombras', () => {
   it('mantém as camadas da câmera (camada 0) intactas', () => {
     const { s, a } = cena(); const v = new VigiaSombras(); v.varrer(s);
     expect(a.layers.isEnabled(0)).toBe(true);
+  });
+});
+
+describe('assinatura da luz', () => {
+  it('foco parado não parece ter mudado (antes refazia a sombra do posto inteiro à noite)', () => {
+    const l = new THREE.SpotLight(0xffffff, 40, 16, 1.2), v = new Float64Array(46).fill(NaN); l.updateMatrixWorld(); l.target.updateMatrixWorld();
+    expect(assinatura(l, v)).toBe(true); expect(assinatura(l, v)).toBe(false); l.position.x = 1; l.updateMatrixWorld(); expect(assinatura(l, v)).toBe(true);
   });
 });

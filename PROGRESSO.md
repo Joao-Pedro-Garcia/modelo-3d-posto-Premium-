@@ -274,6 +274,19 @@ Ressalvas honestas:
 - 24/12: Mercedes SLS (carro 3) prata → azul a pedido do dono (`PINTURA` em `src/builders/vehicles.js`; só a lataria). Publicado com o
   modo leve no mesmo link, com aprovação do dono. Pendente: à noite, no celular, os quadros que refazem a sombra dos focos
   fazem ~1.580 desenhos (os outros ~620) — os tempos da noite acima podem ser de quadros sem sombra refeita.
-- Testes: `npm test` (vitest, 157 testes: + luz pronta, detalhe conforme a distância, + fusão, resolução automática, reflexos, + preparo, recorte do vidro, luzes de área, + oclusão, + cache de sombra, lotes, mesclagem, instâncias, + troca de óleo, caixa, totem/calibrador, pista, lanchonete) — carteira, maquininha, autoatendimento, rotatividade,
+- 24/12, noite (dono conseguiu jogar no POCO; prints com 21–29 FPS na Diretoria, PowerVR, 183–229 desenhos, 0,62–0,75 M de triângulos):
+  - Tampinha do tanque: `src/builders/bocal.js` + `blender/bocal.py` + `src/config/bocais.json` (medir: `scripts/bocais.cjs`). Furo real na lataria dos 11
+    carros; BMW, SLS, Renegade e Toro usam a tampinha que o modelo já desenhava. Nos outros a posição é ESTIMADA.
+  - Bico, mãos e mangueira: `MovimentoBico.js`, `Braco.js` (IK + pega), `Mangueira.js` (corda simulada), `MaosJogador.js`.
+  - `SelfService.js`: jogador abastece em qualquer bomba; mãozinha = uma ação, a do alvo da mira; pagar antes ou depois (posição 1); nas outras o cliente paga.
+  - Direção: alavanca em H arrastável (`trilho`/`marchaEm` em Cockpit.js), volante analógico, giro do motor; posto do motorista por carro em
+    `src/config/cabines.config.js` (medido em cortes); o volante do modelo sai e entra o que gira. S10: para-brisa preto virou película.
+  - Mudança de posições PEDIDA pelo dono (5 prints): mesa principal (9,95/−4,9), 2ª mesa (13,55/−5,4), estante (parede leste, em volta da janela),
+    sofá (11,61/−9,3). Consequência: palmeira foi para a parede sul (12,2/−3,66) e o frigobar andou 6 cm.
+  - Caixa: PAREDE_024 fecha o banheiro do escritório (faltava parede); PORTA_OLEO_CX liga a troca de óleo ao depósito do caixa (posição estimada). Oclusão refeita.
+  - Desempenho: mira num carro 17–41 ms → < 1 ms (`MiraRapida.js`); noite 1584 → 659 desenhos (assinatura de foco com NaN refazia tudo); Diretoria
+    947 → 516 mil e pátio 1296 → 849 mil triângulos (`ArvoresLeves.js`, detalhe por peça no lote, sombra leve de pessoas).
+  - Conferido: 7 min simulados com 18 abastecimentos sem bico solto; caminhos a pé; toque com 3 dedos. Não conferido: aparelho real.
+- Testes: `npm test` (vitest, 162 testes: + alavanca, assinatura de foco, + luz pronta, detalhe conforme a distância, + fusão, resolução automática, reflexos, + preparo, recorte do vidro, luzes de área, + oclusão, + cache de sombra, lotes, mesclagem, instâncias, + troca de óleo, caixa, totem/calibrador, pista, lanchonete) — carteira, maquininha, autoatendimento, rotatividade,
   câmbio/cabine e varredura da testeira. A revisão de código achou 2 defeitos graves e 6 importantes;
   todos corrigidos com teste antes (ver commit 9a64d45).
