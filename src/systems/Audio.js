@@ -118,6 +118,10 @@ export class Audio {
   flush() { this.noiseBurst(3, { freq: 600, q: 0.5, vol: 0.25, brown: true }); }
   printer() { for (let i = 0; i < 14; i++) this.tone(900 + (i % 2) * 300, 0.06, { type: 'square', vol: 0.025, at: i * 0.08 }); return true; }
   horn(pos) { for (const [f, at] of [[420, 0], [520, 0], [420, 0.42], [520, 0.42]]) this.tone(f, 0.32, { type: 'sawtooth', vol: 0.05, pos, at }); }
+  embreagem() { this.noiseBurst(0.06, { freq: 320, q: 2, vol: 0.1 }); }
+  arranhar() { for (let i = 0; i < 5; i++) this.noiseBurst(0.05, { freq: 2100 + i * 90, q: 5, vol: 0.13, at: i * 0.055 }); }
+  // motor acompanha o giro (0–1) e a carga
+  rotacao(id, rpm, carga) { const l = this.loops['eng_' + id]; if (!l || !this.ctx) return; const t = this.ctx.currentTime, f = 34 + rpm * 118; l.o.frequency.setTargetAtTime(f, t, 0.05); l.o2.frequency.setTargetAtTime(f * 2.01, t, 0.05); l.f?.frequency.setTargetAtTime(300 + rpm * 900 + carga * 260, t, 0.08); l.g.gain.setTargetAtTime(0.085 + rpm * 0.05 + carga * 0.035, t, 0.08); }
   gearShift() { this.noiseBurst(0.08, { freq: 1400, q: 3, vol: 0.12 }); this.tone(220, 0.05, { type: 'square', vol: 0.03, at: 0.05 }); }
   handbrakeRatchet(up) { for (let i = 0; i < (up ? 6 : 2); i++) this.tone(2600, 0.025, { type: 'square', vol: 0.03, at: i * 0.07 }); this.noiseBurst(0.15, { freq: 900, q: 2, vol: 0.1, at: up ? 0.4 : 0 }); }
   cash() { this.tone(2400, 0.08, { type: 'square', vol: 0.05 }); this.tone(3200, 0.12, { type: 'square', vol: 0.05, at: 0.09 }); this.noiseBurst(0.3, { freq: 3000, vol: 0.08, at: 0.2 }); }
@@ -144,7 +148,7 @@ export class Audio {
     this.noiseBurst(0.6, { freq: 300, q: 1, vol: 0.2, pos, brown: true });
     o.connect(f); o2.connect(f); f.connect(g).connect(pos ? this.panner(pos) : this.master);
     o.start(); o2.start();
-    this.loops[k] = { o, o2, g };
+    this.loops[k] = { o, o2, g, f };
   }
   update(dt, timeOfDayNight) {
     if (!this.ctx) return;
