@@ -4,6 +4,7 @@
 import './style.css';
 import * as THREE from 'three';
 import { DetalheDistancia } from './core/DetalheDistancia.js';
+import { prepararMira } from './core/MiraRapida.js';
 import { LuzPronta } from './core/LuzPronta.js';
 import { applySkyOcclusion } from './core/SkyOcclusion.js';
 import { Engine } from './systems/Engine.js';
@@ -177,11 +178,13 @@ class App {
     this.ui.showMenu();
     diario.etapa('andando pelo posto');
     this.time.preparar = (comEstado) => prepararProgramas({ ...this.basePreparo(), ...this.engine.alvosDePrograma(), comEstado });
+    for (const { obj } of this.ctx.interactables) await prepararMira(obj, () => folga.ceder());
     this.congelarNos();
     this.engine.ligarResolucaoAutomatica();
     this.engine.renderer.setAnimationLoop(() => this.frame());
     this.pronto = true;
     // scripts/oclusao.cjs: mede as aberturas das alas na geometria atual → src/config/oclusao.json
+    this.medirBocal = async (glb, op) => { const { acharBocal } = await import('./builders/bocal.js'), v = this.registry.baseDef('VEICULO_002'); await this.garantirCarro(glb); v.dims.glb = glb; this.registry.build('VEICULO_002'); const o = this.registry.objects.get('VEICULO_002'); await prepararMira(o); return acharBocal(o, o.children[0], this.ctx.api.VEICULO_002.wheels, op); };   // scripts/bocais.cjs
     this.calcularOclusao = (opts) => calcularAberturas(this.registry, TIPOS_NAO_OCLUSORES, SALAS.map(([nome, x0, x1, z0, z1]) => ({ nome, caixa: [x0, 0, z0, x1, SITE.pisoEdificio + SITE.peDireito, z1] })), { ...opts, lista: this.oclusao.oclusores });
   }
   // o 1º quadro em pedaços: só sombras, só a cena, cada passada de pós-processamento, e por fim o quadro inteiro
@@ -218,6 +221,7 @@ class App {
     if (!obj) return;
     if (this.fusao) { const f = new Folga(8); await this.fusao.fundir(obj, 'carro', { ceder: () => f.ceder(), soRigidos: false }); applySkyOcclusion(this.engine.scene, this.skyOcc); }
     this.luzPronta?.aplicar(obj);
+    { const f = new Folga(8); await prepararMira(obj, () => f.ceder()); }
     if (this.detalhe) { const f = new Folga(8); await this.detalhe.preparar(obj, () => f.ceder()); }
     await prepararProgramas({ ...this.basePreparo(), ...this.engine.alvosDePrograma(), raiz: obj });
     await enviarTexturas({ renderer: this.engine.renderer, raiz: obj });

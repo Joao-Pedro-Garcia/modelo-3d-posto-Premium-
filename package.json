@@ -1,7 +1,7 @@
 {
   "name": "posto-premium-3d",
   "version": "1.0.0",
-  "description": "Reconstru\u00e7\u00e3o digital 3D interativa do Posto Premium (Shell)",
+  "description": "Reconstrução digital 3D interativa do Posto Premium (Shell)",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
@@ -20,7 +20,8 @@
   },
   "homepage": "https://github.com/Joao-Pedro-Garcia/modelo-3d-posto-Premium-#readme",
   "dependencies": {
-    "three": "^0.187.0"
+    "three": "^0.187.0",
+    "three-mesh-bvh": "^0.10.1"
   },
   "devDependencies": {
     "vite": "^8.4.4",

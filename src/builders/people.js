@@ -11,6 +11,7 @@
 // ombros, cotovelos, pescoço) animado proceduralmente. Frente = +Z local.
 // =============================================================================
 import * as THREE from 'three';
+import { capsula } from '../core/MiraRapida.js';
 import { group, sphere, loft, loftGeo, tube, extrude, mergeChildren, rbox, box, decal } from './helpers.js';
 import { signTexture, BOLD_FONT, drawPecten, rand } from '../core/Textures.js';
 import { skinnedAsset } from '../core/Assets.js';
@@ -541,6 +542,7 @@ function frentistaPronto(d, ctx, { scene: model, clips }, v) {
   };
   ctx.api[d.id] = api;
   ctx.collider(root, 0.5, 1.75, 0.4, 0, 0.88, 0, { dynamic: true, walk: false });
+  capsula(body, root, { altura: alt });
   ctx.interact(body, { label: 'Falar com o frentista', icon: '🧑‍🔧', action: () => ctx.services.fueling?.talk(d.posicao, d.id) });
   void headB;
   queueMicrotask(() => api.setHome());

@@ -12,6 +12,7 @@
 // Frente = +X local. Lado da portinhola de combustível = +Z (voltado à bomba).
 // =============================================================================
 import * as THREE from 'three';
+import { montarBocal } from './bocal.js';
 import { box, cyl, group, tube, rbox, plane, loft, extrude } from './helpers.js';
 import { M, carPaint, emissiveFor } from '../core/Materials.js';
 import { signTexture, BOLD_FONT } from '../core/Textures.js';
@@ -629,11 +630,12 @@ function veiculoPronto(d, ctx, spec, model) {
     steer.userData = { spin: piv, side: 1, front: n.name.startsWith('roda_D'), noMerge: true };
     void side; wheels.push(steer);
   }
+  const bocal = montarBocal(g, model, d.dims.glb || d.posicao, ctx);
   // sombra de contato e colisão (mesmas medidas do carro antigo)
   const ao = new THREE.Mesh(new THREE.PlaneGeometry(L * 1.08, W * 1.02), new THREE.MeshBasicMaterial({ map: aoTex(), transparent: true, depthWrite: false, opacity: 0.75 }));
   ao.rotation.x = -Math.PI / 2; ao.position.y = 0.012; ao.renderOrder = 1; g.add(ao);
   ctx.collider(g, L * 0.95, Math.min(H, 1.8), W * 0.92, (box3.min.x + box3.max.x) / 2, Math.min(H, 1.8) / 2, 0, { walk: false });
-  const flapLocal = new THREE.Vector3(-L * 0.3, Math.min(0.95, H * 0.56), W / 2 * 0.86);
+  const flapLocal = bocal ? bocal.no.position.clone() : new THREE.Vector3(-L * 0.3, Math.min(0.95, H * 0.56), W / 2 * 0.86);
   const st = { lights: false, engine: false };
   const luzes = luzesProntas(g, model, L, d.dims.glb || d.posicao);
   ctx.api[d.id] = {
@@ -641,7 +643,8 @@ function veiculoPronto(d, ctx, spec, model) {
     fuelPoint: () => g.localToWorld(flapLocal.clone().add(new THREE.Vector3(0, 0, 0.05))),
     fuelPointLocal: flapLocal.clone(),
     standPoint: () => g.localToWorld(flapLocal.clone().add(new THREE.Vector3(0.15, -flapLocal.y, 0.55))),
-    openFlap: () => {}, setLights: (on) => { st.lights = on; luzes(on); }, setEngine: (on) => { st.engine = on; },
+    bocal,
+    openFlap: (on, fim) => { if (bocal) bocal.abrir(on, fim); else fim?.(); }, setLights: (on) => { st.lights = on; luzes(on); }, setEngine: (on) => { st.engine = on; },
     get lights() { return st.lights; },
     glb: d.dims.glb,
     driverEye: new THREE.Vector3(-L * 0.06, H * 0.74, -W * 0.2),
