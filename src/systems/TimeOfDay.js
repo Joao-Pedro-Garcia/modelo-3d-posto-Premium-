@@ -5,6 +5,7 @@
 // =============================================================================
 import * as THREE from 'three';
 import { allEmissives } from '../core/Materials.js';
+import { Folga } from '../core/Preparo.js';
 
 // elev/azim em graus. Orientação: o pátio é voltado para o SUL (+Z); fictício.
 // Preenchimento do céu (hemi) calibrado pela razão física céu/sol de céu limpo
@@ -64,13 +65,15 @@ export class TimeOfDay {
     const atual = this.luzes(this.state), alvo = this.luzes(target), uniao = new Map();
     for (const [l, a] of atual) { const b = alvo.get(l); uniao.set(l, { v: a.v || b.v, s: a.s || b.s }); }
     const igual = (x, y) => [...x].every(([l, a]) => a.v === y.get(l).v && a.s === y.get(l).s);
-    if (igual(atual, alvo)) { this.preparando = this.engine.prepararReflexo(name).then(comecar, comecar); return; }
+    // celular: a luz pronta do horário novo é calculada agora e entra no meio da transição
+    const acesas = this._acesas, pronto = async () => { await this.engine.prepararReflexo(name); if (acesas) { const f = new Folga(6); await this.luzPronta.calcular(() => f.ceder(), acesas); } };
+    if (igual(atual, alvo)) { this.preparando = pronto().then(comecar, comecar); return; }
     this.uniao = uniao; this.apply(this.state);
     const com = (m) => (f) => { this.porLuzes(m); try { return f(); } finally { if (this._mostradas) this.porLuzes(this._mostradas); else this.apply(this.state); } };
     this._mostradas = atual; this.porLuzes(atual);
     this.preparando = (async () => {
       try {
-        await this.engine.prepararReflexo(name);
+        await pronto();
         if (!igual(atual, uniao)) await this.preparar(com(uniao));
         if (vez === this.vez && !igual(alvo, uniao)) await this.preparar(com(alvo));
       } catch (e) { console.warn('Preparo do horário:', e); }
@@ -81,7 +84,8 @@ export class TimeOfDay {
   luzes(p) {
     const guarda = this.uniao, mostr = this._mostradas; this.uniao = null; this._mostradas = null;
     this.apply(p);
-    const r = new Map(); this.engine.scene.traverse((o) => { if (o.isLight && !o.isAmbientLight && !o.isHemisphereLight) r.set(o, { v: o.visible, s: o.castShadow }); });
+    const r = new Map(); this.engine.scene.traverse((o) => { if (o.isLight && o.layers.mask && !o.isAmbientLight && !o.isHemisphereLight) r.set(o, { v: o.visible, s: o.castShadow }); });
+    this._acesas = this.luzPronta?.acesas();
     this.uniao = guarda; this._mostradas = mostr;
     this.apply(this.state);
     return r;
@@ -100,6 +104,7 @@ export class TimeOfDay {
     }
     this.state = s;
     this.apply(s);
+    if (k >= 0.5) this.luzPronta?.trocar();
     if (k >= 1) { this.anim = null; if (this.uniao) { this.uniao = null; this.apply(s); } this.engine.updateEnvironment(this.api()?.sky, this.current); }
   }
   apply(p) {

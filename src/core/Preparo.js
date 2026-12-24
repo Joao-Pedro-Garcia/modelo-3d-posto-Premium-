@@ -126,7 +126,7 @@ export async function aquecer({ renderer, cena, camera, raiz = cena, alvos = [nu
   const gl = renderer.getContext(), bit = 1 << CAMADA_AQUECER;
   const malhas = [], luzes = [];
   raiz.traverseVisible((o) => { if ((o.isMesh || o.isPoints || o.isLine || o.isSprite) && o.material) malhas.push(o); });
-  cena.traverseVisible((o) => { if (o.isLight) luzes.push(o); });
+  cena.traverseVisible((o) => { if (o.isLight && o.layers.mask) luzes.push(o); });
   // junta as que usam o mesmo material: cada fatia traz poucos programas novos
   const ordem = new Map(); malhas.forEach((o) => { const m = Array.isArray(o.material) ? o.material[0] : o.material; const k = m.type + (m.transmission > 0) + m.transparent + m.side + !!m.map + !!m.normalMap + !!m.roughnessMap + !!m.metalnessMap + m.uuid; ordem.set(o, k); });
   malhas.sort((a, b) => (ordem.get(a) < ordem.get(b) ? -1 : 1));

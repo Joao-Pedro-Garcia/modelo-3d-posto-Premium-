@@ -82,7 +82,7 @@ export class VigiaSombras {
 
   gravar(o, r) {
     r.m.set(o.matrixWorld.elements);
-    const g = o.geometry;
+    const g = o.geometry?.userData.base || o.geometry;   // versão reduzida de longe (DetalheDistancia) conta como a mesma peça
     r.geo = g; r.ver = g?.attributes?.position?.version ?? -1; r.dc = g?.drawRange?.count ?? -1;
     r.iver = o.instanceMatrix ? o.instanceMatrix.version : -1; r.n = o.isInstancedMesh ? o.count : -1;
     r.mat = o.material; r.mv = Array.isArray(o.material) ? true : o.material?.visible !== false;
@@ -91,7 +91,7 @@ export class VigiaSombras {
   mudou(o, r) {
     const e = o.matrixWorld.elements, m = r.m;
     for (let i = 0; i < 16; i++) if (e[i] !== m[i]) return true;
-    const g = o.geometry;
+    const g = o.geometry?.userData.base || o.geometry;
     if (g !== r.geo || (g?.attributes?.position?.version ?? -1) !== r.ver || (g?.drawRange?.count ?? -1) !== r.dc) return true;
     if (o.material !== r.mat || (!Array.isArray(o.material) && (o.material?.visible !== false) !== r.mv)) return true;
     if (o.instanceMatrix && (o.instanceMatrix.version !== r.iver || o.count !== r.n)) return true;

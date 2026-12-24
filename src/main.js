@@ -3,6 +3,8 @@
 // =============================================================================
 import './style.css';
 import * as THREE from 'three';
+import { DetalheDistancia } from './core/DetalheDistancia.js';
+import { LuzPronta } from './core/LuzPronta.js';
 import { applySkyOcclusion } from './core/SkyOcclusion.js';
 import { Engine } from './systems/Engine.js';
 import { BuildContext } from './core/Context.js';
@@ -43,6 +45,8 @@ import dadosOclusao from './config/oclusao.json';
 const DYNAMIC = new Set(['atendente', 'balcao_atendimento', 'porta', 'porta_enrolar', 'veiculo', 'frentista', 'bomba', 'geladeira', 'maquina_cafe', 'persiana', 'sanitario', 'iluminacao', 'ruas', 'entorno']);
 // tipos que não podem ter malhas mescladas (articulados/animados por inteiro)
 // elementos que se deslocam pelo posto (nunca entram nos lotes estáticos)
+const LEVE = ((q) => (q.has('leve') ? true : q.has('completo') ? false : null))(new URLSearchParams(globalThis.location?.search || ''));   // null: conforme o aparelho
+const SEM_DETALHE = new URLSearchParams(globalThis.location?.search || '').has('semDetalhe');
 const SEM_FUSAO = new URLSearchParams(globalThis.location?.search || '').has('semFusao');   // só para comparar
 const MOVEIS = new Set(['veiculo', 'frentista', 'atendente', 'porta', 'porta_enrolar']);
 // salas (células da oclusão), pelas paredes do cadastro: [nome, x0, x1, z0, z1]. Uma sala dentro de
@@ -114,6 +118,16 @@ class App {
     this.time.set(localStorage.getItem('posto3d.periodo') || 'tarde', { instant: true });
     this.engine.applyQuality(this.engine.qualityName, false);
     this.time.set(this.time.current, { instant: true });
+    if (LEVE ?? this.engine.isMobile) {              // celular: luminárias já calculadas numa grade (LuzPronta.js)
+      etapa(0.51, 'Calculando a luz…');
+      const lp = this.luzPronta = this.time.luzPronta = new LuzPronta(this.engine.scene);
+      lp.recolher(); await lp.calcular(() => folga.ceder()); lp.trocar(); lp.aplicar();
+    }
+    if (this.luzPronta && !SEM_DETALHE) {            // e menos triângulos no que está longe (DetalheDistancia.js)
+      etapa(0.515, 'Preparando o que está longe…');
+      this.detalhe = new DetalheDistancia(); await this.detalhe.preparar(this.engine.scene, () => folga.ceder());
+      console.info('Detalhe:', JSON.stringify(this.detalhe.stats));
+    }
     this.interaction = new Interaction(this.engine, this.ctx, this.player, this.input, this.ui);
     this.inspector = new Inspector(this);
     this.compare = new Compare(this);
@@ -173,7 +187,7 @@ class App {
     const e = this.engine, r = e.renderer, gl = r.getContext(), cam = e.camera, camadas = cam.layers.mask;
     const passo = async (f) => { f(); await cerca(gl); };
     // camada só com as luzes: o desenho atualiza o mapa de sombra e mais nada
-    const bit = 1 << 28, luzes = []; e.scene.traverse((o) => { if (o.isLight) luzes.push(o); });
+    const bit = 1 << 28, luzes = []; e.scene.traverse((o) => { if (o.isLight && o.layers.mask) luzes.push(o); });
     await passo(() => {
       luzes.forEach((l) => { l.layers.mask |= bit; }); cam.layers.mask = bit; r.setRenderTarget(e._alvoLinear);
       try { r.render(e.scene, cam); } finally { r.setRenderTarget(null); cam.layers.mask = camadas; luzes.forEach((l) => { l.layers.mask &= ~bit; }); }
@@ -201,6 +215,8 @@ class App {
   async prepararCarro(obj) {
     if (!obj) return;
     if (this.fusao) { const f = new Folga(8); await this.fusao.fundir(obj, 'carro', { ceder: () => f.ceder(), soRigidos: false }); applySkyOcclusion(this.engine.scene, this.skyOcc); }
+    this.luzPronta?.aplicar(obj);
+    if (this.detalhe) { const f = new Folga(8); await this.detalhe.preparar(obj, () => f.ceder()); }
     await prepararProgramas({ ...this.basePreparo(), ...this.engine.alvosDePrograma(), raiz: obj });
     await enviarTexturas({ renderer: this.engine.renderer, raiz: obj });
     await cerca(this.engine.renderer.getContext());
@@ -282,6 +298,7 @@ class App {
     }
     this.time.collect(); this.time.apply(this.time.state);
     if (this.skyOcc) applySkyOcclusion(this.engine.scene, this.skyOcc);
+    if (this.luzPronta) { this.luzPronta.recolher(); this.luzPronta.aplicar(); this.luzPronta.calcular(() => pausa(0)).then((ok) => ok && this.luzPronta.trocar()); }
     this.inspector?.highlight();
   }
   setMode(m) {
@@ -333,6 +350,7 @@ class App {
     this.audio.update(dt, this.time.state?.night);
     if (this.inspector.helper.visible) this.inspector.helper.update();
     this.fusao?.checar();
+    this.detalhe?.atualizar(this.engine.camera, this.engine.renderer.domElement.height);
     const tLog = performance.now() - t0;
     this.engine.render(dt);
     this._log = (this._log || 0) + tLog; this._nLog = (this._nLog || 0) + 1;
